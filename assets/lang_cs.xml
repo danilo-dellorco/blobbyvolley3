@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<language>
+	<string english = "ok" translation = "OK" />
+	<string english = "cancel" translation = "Zrušit" />
+	<string english = "yes" translation = "Ano" />
+	<string english = "no" translation = "Ne" />
+	<string english = "really quit?" translation = "Skutečně ukončit?" />
+	<string english = "continue" translation = "Pokračovat" />
+
+	<string english = "online game" translation = "Internetová hra" />
+	<string english = "lan game" translation = "Hra v místní síti" />
+	<string english = "start" translation = "Spustit" />
+	<string english = "options" translation = "Volby" />
+	<string english = "watch replay" translation = "Přehrát záznam hry" />
+	<string english = "credits" translation = "Zásluhy" />
+	<string english = "exit" translation = "Ukončit" />
+	
+	<string english = "programmers:" translation = "Programátoři:" />
+	<string english = "graphics:" translation = "Grafika:" />
+	<string english = "special thanks at:" translation = "Zvláštní poděkování:" />
+
+	<string english = "show again" translation = "Podívat se ještě jednou" />
+	<string english = "play" translation = "Přehrát" />
+	<string english = "delete" translation = "Smazat" />
+	<string english = "info" translation = "Informace" />
+	<string english = "duration:" translation = "Doba trvání:" />
+	<string english = "result:" translation = "Výsledek:" />
+	<string english = "checksum error" translation = "Chyba v kontrolním součtu" />
+	<string english = "file is corrupt" translation = "Soubor je poškozen" />
+	<string english = "version error" translation = "Chyba ve verzi" />
+	<string english = "file is outdated" translation = "Soubor je zastaralý" />
+	<string english = "receiving replay..." translation = "Přijímá se opakovaný záznam..." />
+	<string english = "name of the replay:" translation = "Název opakovaného záznamu:" />
+	<string english = "save replay" translation = "Uložit opakovaný záznam" />
+	
+	<string english = "has won the game!" translation = "vyhrál" />
+	<string english = "try again" translation = "Ještě jednou" />
+	<string english = "waiting for opponent..." translation = "Čeká se na protihráče" />
+	<string english = "opponent left the game" translation = "Protihráč opustil hru" />
+	<string english = "game paused" translation = "Hra pozastavena" />
+	<string english = "quit" translation = "Odejít" />
+	
+	<string english = "scan for servers" translation = "Vyhledat server" />
+	<string english = "direct connect" translation = "Přímé spojení" />
+	<string english = "server info" translation = "Informace o serveru" />
+	<string english = "waiting player: " translation = "Čekající hráč: " />
+	<string english = "host game" translation = "Hostit hru" />
+	<string english = "connecting to server ..." translation = "Připojuje se k serveru..." />
+	<string english = "disconnected from server" translation = "Odpojen od serveru" />
+	<string english = "connection failed" translation = "Chyba spojení" />
+	<string english = "server full" translation = "Server plný" />
+	<string english = " by " translation = " od " />
+	<string english = "challenger: " translation = "Vyzyvatel: " />
+	<string english = "games: " translation = "Hry: " />
+	<string english = "random" translation = "Náhodná" />
+	<string english = "rules: " translation = "Pravidla: " />
+	<string english = "speed: " translation = "Rychlost: " />
+	<string english = "stay on server" translation = "Zůstat na serveru" />
+	<string english = "join game" translation = "Připojit se ke hře" />
+	<string english = "leave game" translation = "Opustit hru" />
+	<string english = "open game" translation = "Otevřít hru" />
+	<string english = "points: " translation = "Body: " />
+
+	<string english = "touch input type:" translation = "Dotykový zadávací režim:" />
+	<string english = "arrow keys" translation = "Klávesy šipek" />
+	<string english = "swipe" translation = "tahem" />
+	<string english = "input options" translation = "Ovládání hráčů" />
+	<string english = "graphic options" translation = "Grafika" />
+	<string english = "misc options" translation = "Další volby" />
+	<string english = "video settings" translation = "Nastavení obrazu" />
+	<string english = "fullscreen mode" translation = "Režim celé obrazovky" />
+	<string english = "window mode" translation = "Okenní režim" />
+	<string english = "render device" translation = "Vykreslovací zařízení" />
+	<string english = "show shadow" translation = "Ukázat stíny" />
+	<string english = "graphic style" translation = "grafický styl" />
+	<string english = "blob colors" translation = "Barvy kapkovitých hráčů" />
+	<string english = "left player" translation = "Hráč nalevo" />
+	<string english = "right player" translation = "Hráč napravo" />
+	
+	<string english = "red" translation = "Červená" />
+	<string english = "green" translation = "Zelená" />
+	<string english = "blue" translation = "Modrá" />
+	<string english = "morphing blob?" translation = "Hráč měnící barvu?" />
+	<string english = "keyboard" translation = "Klávesnice" />
+	<string english = "mouse" translation = "Myš" />
+	<string english = "joystick" translation = "Joystick" />
+	<string english = "jump button" translation = "Výskok" />
+	<string english = "set all" translation = "Nastavit vše" />
+	<string english = "left key" translation = "Pohyb vlevo" />
+	<string english = "right key" translation = "Pohyb vpravo" />
+	<string english = "jump key" translation = "Výskok" />
+	<string english = "left button" translation = "Pohyb vlevo" />
+	<string english = "right button" translation = "Pohyb vpravo" />
+	<string english = "press mouse button for" translation = "Stiskněte tlačítko myši pro" />
+	<string english = "press key for" translation = "Stiskněte klávesu pro" />
+	<string english = "moving left" translation = "pohyb doleva" />
+	<string english = "moving right" translation = "pohyb doprava" />
+	<string english = "jumping" translation = "výskok" />
+	<string english = "press button for" translation = "Stiskněte tlačítko pro" />
+	<string english = "background:" translation = "Pozadí:" />
+	<string english = "volume:" translation = "Hlasitost:" />
+	<string english = "mute" translation = "Ztlumit" />
+	<string english = "show fps" translation = "Ukázat počet snímků za sekundu" />
+	<string english = "contact effects" translation = "efekty kontaktu" />
+	<string english = "network side:" translation = "Strana sítě:" />
+	<string english = "left" translation = "Vlevo" />
+	<string english = "right" translation = "Vpravo" />
+	<string english = "gamespeed:" translation = "Rychlost hry:" />
+	<string english = "very slow" translation = "Velice pomalá" />
+	<string english = "slow" translation = "Pomalá" />
+	<string english = "default" translation = "Výchozí" />
+	<string english = "fast" translation = "Rychlá" />
+	<string english = "very fast" translation = "Velice rychlá" />
+	
+	<string english = "language" translation = "Jazyk" />
+	<string english = "bot strength" translation = "Náročnost hry" />
+	<string english = "weak" translation = "Jednoduchá" />
+	<string english = "medium" translation = "Střední" />
+	<string english = "strong" translation = "Těžká" />
+	<string english = "rules:" translation = "Pravidla:" />
+	
+	<string english = "please visit https://blobbyvolley.de for a new version of blobby volley" translation = "Navštivte, prosím, https://blobbyvolley.de kvůli nové verzi Blobby Volley" />
+
+	<!-- Blobby Volley Enhanced -->
+	<string english = "settings" translation = "nastaveni" />
+	<string english = "game" translation = "hra" />
+	<string english = "graphics" translation = "grafika" />
+	<string english = "controls" translation = "ovladani" />
+	<string english = "network" translation = "sit" />
+	<string english = "left blob" translation = "levy blob" />
+	<string english = "right blob" translation = "pravy blob" />
+	<string english = "rainbow" translation = "duha" />
+	<string english = "left name" translation = "leve jmeno" />
+	<string english = "right name" translation = "prave jmeno" />
+	<string english = "advanced keys" translation = "pokrocile klavesy" />
+	<string english = "back" translation = "zpet" />
+	<string english = "new game" translation = "nova hra" />
+	<string english = "human" translation = "clovek" />
+	<string english = "points to win" translation = "body k vyhre" />
+	<string english = "play!" translation = "hrat!" />
+	<string english = "expert" translation = "expert" />
+	<string english = "your ip:" translation = "tvoje ip:" />
+	<string english = "screen" translation = "obrazovka" />
+	<string english = "stretched" translation = "roztazeny" />
+	<string english = "4:3 bands" translation = "4:3 pruhy" />
+	<string english = "customize blob" translation = "upravit bloba" />
+	<string english = "colour" translation = "barva" />
+	<string english = "eyes" translation = "oci" />
+	<string english = "nose" translation = "nos" />
+	<string english = "mouth" translation = "pusa" />
+	<string english = "extras" translation = "doplnky" />
+	<string english = "hat" translation = "klobouk" />
+	<string english = "none" translation = "zadne" />
+	<string english = "ball" translation = "mic" />
+	<string english = "special abilities" translation = "specialni schopnosti" />
+	<string english = "choose your ability" translation = "vyber si schopnost" />
+	<string english = "attack" translation = "utok" />
+	<string english = "defence" translation = "obrana" />
+	<string english = "power shot" translation = "silna rana" />
+	<string english = "jetpack" translation = "jetpack" />
+	<string english = "mini blob" translation = "mini blob" />
+	<string english = "guardian orbs" translation = "ochranne koule" />
+	<string english = "shield" translation = "stit" />
+	<string english = "your next touch fires the ball much faster" translation = "dalsi dotek vystreli mic mnohem rychleji" />
+	<string english = "ninja" translation = "ninja" />
+	<string english = "a shadow blob sets the ball up for you, its set on the 2nd touch gives you a super smash; it smashes on the 3rd" translation = "stinovy blob ti nahrava, jeho nahravka na 2. dotek ti da super smec; na 3. smecuje" />
+	<string english = "for a few seconds hold jump to fly up" translation = "par sekund: drz skok a letis nahoru" />
+	<string english = "your opponent shrinks for a few seconds" translation = "souper se na par sekund zmensi" />
+	<string english = "the ball slows down for a few seconds" translation = "mic na par sekund zpomali" />
+	<string english = "saves one point: the ball bounces off your floor or goal" translation = "zachrani bod: mic se odrazi od tve podlahy nebo branky" />
+	<string english = "extra touches" translation = "doteky navic" />
+	<string english = "heavy ball" translation = "tezky mic" />
+	<string english = "super wall" translation = "superzed" />
+	<string english = "giant blob" translation = "obri blob" />
+	<string english = "up to two touches beyond the three, until the rally ends" translation = "az dva doteky navic k trem, do konce vymeny" />
+	<string english = "your next touch makes the ball heavy: weak reception, then lighter" translation = "tvuj dalsi dotek zatizi mic: slaby prijem, pak lehci" />
+	<string english = "a wall in mid-air in your half sends the attacks back" translation = "zed ve vzduchu na tve strane vraci utoky" />
+	<string english = "you grow much bigger and jump higher for a few seconds" translation = "na nekolik sekund jsi mnohem vetsi a skaces vys" />
+	<string english = "saved!" translation = "zachraneno!" />
+	<string english = "recharge" translation = "nabiti" />
+	<string english = "ability recharge" translation = "nabiti schopnosti" />
+	<string english = "double tap: ability" translation = "dvojite klepnuti: schopnost" />
+	<string english = "statistics" translation = "statistiky" />
+	<string english = "blobby volley 3:" translation = "blobby volley 3:" />
+	<string english = "power draft" translation = "draft schopnosti" />
+	<string english = "vibration" translation = "vibrace" />
+	<string english = "vibrate on hits" translation = "vibrace pri doteku" />
+	<string english = "vibrate on powers" translation = "vibrace u schopnosti" />
+	<string english = "vibrate on points" translation = "vibrace pri bodu" />
+	<string english = "won" translation = "vyhrano" />
+	<string english = "restart" translation = "znovu" />
+	<string english = "matches played" translation = "odehrane zapasy" />
+	<string english = "matches won" translation = "vyhrane zapasy" />
+	<string english = "points scored" translation = "ziskane body" />
+	<string english = "powers used" translation = "pouzite schopnosti" />
+	<string english = "longest rally" translation = "nejdelsi vymena" />
+	<string english = "achievements" translation = "uspechy" />
+	<string english = "achievement unlocked:" translation = "odemceny uspech:" />
+	<string english = "first victory" translation = "prvni vyhra" />
+	<string english = "win a match" translation = "vyhraj zapas" />
+	<string english = "perfect game" translation = "dokonaly zapas" />
+	<string english = "win without conceding a point" translation = "vyhraj bez ztraty bodu" />
+	<string english = "comeback" translation = "obrat" />
+	<string english = "win after being 5 points behind" translation = "vyhraj po ztrate 5 bodu" />
+	<string english = "power user" translation = "expert na schopnosti" />
+	<string english = "use 50 powers" translation = "pouzij 50 schopnosti" />
+	<string english = "collector" translation = "sberatel" />
+	<string english = "use every power at least once" translation = "pouzij kazdou schopnost" />
+	<string english = "marathon" translation = "maraton" />
+	<string english = "a rally with 15 crossings of the net" translation = "vymena s 15 prechody site" />
+	<string english = "champion" translation = "sampion" />
+	<string english = "change power" translation = "zmenit schopnost" />
+	<string english = "vs bot" translation = "proti botovi" />
+	<string english = "vs player" translation = "proti hraci" />
+	<string english = "pause" translation = "pauza" />
+	<string english = "resume" translation = "pokracovat" />
+	<string english = "restart match" translation = "restartovat" />
+	<string english = "quit match" translation = "ukoncit zapas" />
+	<string english = "story" translation = "pribeh" />
+	<string english = "the great liberation" translation = "velke osvobozeni" />
+	<string english = "chapter" translation = "kapitola" />
+	<string english = "challenge" translation = "vyzva" />
+	<string english = "the ball is free again!" translation = "mic je zase volny!" />
+	<string english = "final" translation = "finale" />
+	<string english = "skip" translation = "preskocit" />
+	<string english = "retry" translation = "znovu" />
+	<string english = "story map" translation = "mapa" />
+	<string english = "threat" translation = "hrozba" />
+	<string english = "no powers for anyone" translation = "zadne schopnosti pro nikoho" />
+	<string english = "you" translation = "ty" />
+	<string english = "the end" translation = "konec" />
+	<string english = "erase progress?" translation = "smazat postup?" />
+	<string english = "boss" translation = "boss" />
+	<string english = "powers" translation = "schopnosti" />
+	<string english = "beat the emperor" translation = "poraz cisare" />
+	<string english = "story: four tournaments and a final boss, every rival stronger." translation = "pribeh: ctyri turnaje a posledni boss, kazdy souper silnejsi." />
+	<string english = "unlocked: the classic background!" translation = "odemceno: klasicke pozadi!" />
+	<string english = "audio" translation = "zvuk" />
+	<string english = "music in menus" translation = "hudba v menu" />
+	<string english = "music in matches" translation = "hudba v zapase" />
+	<string english = "music volume" translation = "hlasitost hudby" />
+	<string english = "frame rate" translation = "snimkova frekvence" />
+	<string english = "changelog" translation = "zmeny" />
+	<string english = "reset story progress" translation = "vynulovat pribeh" />
+	<string english = "glow" translation = "zare" />
+	<string english = "win the story to unlock" translation = "vyhraj pribeh pro odemceni" />
+	<string english = "duplicate!" translation = "duplikat!" />
+	<!-- match effects -->
+	<string english = "impact effects" translation = "efekty uderu" />
+	<string english = "final point cinematic" translation = "zaverecny zpomaleny zaber" />
+	<string english = "replay" translation = "zaznam" />
+	<string english = "tap to skip" translation = "klepni pro preskoceni" />
+	<!-- coin toss before the match -->
+	<string english = "coin toss" translation = "hod mincí" />
+	<string english = "call it: blob or ball?" translation = "vyber si: blob nebo míč?" />
+	<string english = "blob face" translation = "blob" />
+	<string english = "ball face" translation = "míč" />
+	<string english = "you won the toss: you serve first" translation = "vyhrál jsi los: podáváš první" />
+	<string english = "serves first" translation = "podává první" />
+	<string english = "rising tempo" translation = "rostouci tempo" />
+	<string english = "side out: serve changes" translation = "zmena podani" />
+	<string english = "save match" translation = "uložit zápas" />
+	<string english = "match saved" translation = "zápas uložen" />
+	<string english = "saved matches" translation = "uložené zápasy" />
+	<string english = "no matches yet: save a match to find it here" translation = "zatím žádné zápasy: uložte zápas a najdete ho zde" />
+	<!-- stats sets / arrow controls -->
+	<string english = "set scores" translation = "skóre setů" />
+	<string english = "show arrows" translation = "zobrazit šipky" />
+	<string english = "arrow vibration" translation = "vibrace šipek" />
+	<!-- quick chat -->
+	<string english = "chat and emotes" translation = "chat a emoce" />
+	<string english = "t: open  1-8: emotes  f1-f8: phrases" translation = "t: otevřít  1-8: emoce  f1-f8: fráze" />
+	<string english = "nice shot!" translation = "pěkná rána!" />
+	<string english = "oops" translation = "jejda" />
+	<string english = "gg" translation = "gg" />
+	<string english = "wow!" translation = "páni!" />
+	<string english = "too easy" translation = "moc snadné" />
+	<string english = "not bad" translation = "není to špatné" />
+	<string english = "come on!" translation = "do toho!" />
+	<string english = "lucky!" translation = "to je štěstí!" />
+	<string english = "is ready" translation = "je připraven" />
+	<string english = "is ready (chat off)" translation = "je připraven (chat vypnutý)" />
+	<string english = "say hello!" translation = "pozdrav!" />
+	<string english = "send" translation = "odeslat" />
+	<string english = "leave" translation = "odejít" />
+	<string english = "ready" translation = "připraven" />
+	<!-- dark self -->
+	<string english = "dark self" translation = "temné já" />
+	<string english = "everything you could become" translation = "vše, čím by ses mohl stát" />
+	<string english = "face the dark self" translation = "postav se temnému já" />
+	<string english = "face the dark self again" translation = "znovu se postav temnému já" />
+	<string english = "with your blobby" translation = "se svým blobbym" />
+	<string english = "as the emperor" translation = "jako císař" />
+	<string english = "dark aura" translation = "temná aura" />
+	<!-- suspended matches -->
+	<string english = "suspend match" translation = "přerušit zápas" />
+	<string english = "suspend: before your serve or after a set" translation = "přerušit: před tvým podáním nebo po setu" />
+	<!-- the emperor's last stand -->
+	<string english = "play as the transformed emperor?" translation = "hrát za proměněného císaře?" />
+	<string english = "the emperor" translation = "císař" />
+	<string english = "total defeat" translation = "naprostá porážka" />
+	<string english = "the emperor's last stand" translation = "císařův poslední boj" />
+	<string english = "unlocked: the emperor's aura!" translation = "odemčeno: císařova aura!" />
+	<string english = "unlocked: the dark beach!" translation = "odemčeno: temná pláž!" />
+	<!-- the new advanced serve -->
+	<string english = "underhand" translation = "spodem" />
+	<string english = "hold jump: the arrow" translation = "drž skok: šipka" />
+	<string english = "let go: the toss" translation = "pusť: nadhoz" />
+	<string english = "toss" translation = "nadhoz" />
+	<!-- training menu, tutorial, set break, underhand button -->
+	<string english = "green button: underhand" translation = "zelené tlačítko: spodem" />
+	<string english = "serve: free" translation = "podání: volné" />
+	<string english = "serve: perfect float" translation = "podání: perfektní plachta" />
+	<string english = "serve: perfect spike" translation = "podání: perfektní smeč" />
+	<string english = "serve: skyball" translation = "podání: skyball" />
+	<string english = "play next set" translation = "hrát další set" />
+	<string english = "serve: underhand" translation = "podání: spodem" />
+	<string english = "training" translation = "trénink" />
+	<string english = "tutorial" translation = "výuka" />
+	<string english = "free training" translation = "volný trénink" />
+	<string english = "serve training" translation = "trénink podání" />
+	<string english = "receive training" translation = "trénink příjmu" />
+	<string english = "the basics, one task at a time" translation = "základy, jeden úkol po druhém" />
+	<string english = "play freely: no score, quick powers" translation = "hraj volně: bez skóre, rychlé schopnosti" />
+	<string english = "you serve again and again" translation = "podáváš znovu a znovu" />
+	<string english = "the bot serves, you receive" translation = "bot podává, ty přijímáš" />
+	<string english = "learned" translation = "naučeno" />
+	<string english = "learned!" translation = "naučeno!" />
+	<string english = "next lesson" translation = "další lekce" />
+	<string english = "move" translation = "pohyb" />
+	<string english = "over the net" translation = "přes síť" />
+	<string english = "pass to yourself" translation = "nahrávka sobě" />
+	<string english = "smash" translation = "smeč" />
+	<string english = "serve" translation = "podání" />
+	<string english = "underhand serve" translation = "podání spodem" />
+	<string english = "receive" translation = "příjem" />
+	<string english = "walk to the yellow mark" translation = "dojdi ke žluté značce" />
+	<string english = "jump: 3 times" translation = "skoč: 3krát" />
+	<string english = "send the ball over the net" translation = "pošli míč přes síť" />
+	<string english = "touch it twice, then send it over" translation = "dotkni se ho dvakrát, pak ho pošli přes síť" />
+	<string english = "jump fixes the arrow, hold to charge, hit the toss over" translation = "skok zafixuje šipku, drž pro nabití, pošli nadhoz přes síť" />
+	<string english = "green button, then serve from below over the net" translation = "zelené tlačítko, pak podání spodem přes síť" />
+	<string english = "send the bot's serve back over the net" translation = "vrať podání bota zpět přes síť" />
+	<string english = "tap the power button to use your power" translation = "klepni na tlačítko schopnosti pro její použití" />
+	<string english = "the rules, the powers, the serve" translation = "pravidla, schopnosti, podání" />
+	<!-- LAN: the pause asked during a rally -->
+	<string english = "pause asked" translation = "žádost o pauzu" />
+	<string english = "before the next serve, or when the other player accepts" translation = "před dalším podáním, nebo až druhý hráč přijme" />
+	<string english = "plays on: pause at the next serve" translation = "pokračuje: pauza při dalším podání" />
+	<string english = "asks for a pause" translation = "žádá o pauzu" />
+	<string english = "accept" translation = "přijmout" />
+	<string english = "play on" translation = "hrát dál" />
+	<!-- the tutorial: sections, physics lessons, advanced lessons -->
+	<string english = "the basics" translation = "základy" />
+	<string english = "move, jump, hit, serve" translation = "pohyb, skok, úder, podání" />
+	<string english = "the physics" translation = "fyzika" />
+	<string english = "every shot: the angle, the walls, the block" translation = "každý úder: úhel, stěny, blok" />
+	<string english = "advanced and new" translation = "pokročilé a nové" />
+	<string english = "smash, rising tempo, powers, every serve" translation = "smeč, rostoucí tempo, schopnosti, každé podání" />
+	<string english = "optional" translation = "volitelné" />
+	<string english = "hold jump to fly high, tap it for a short hop" translation = "drž skok pro vysoký skok, ťukni pro malý poskok" />
+	<string english = "the ball right above your head goes straight up: play it again" translation = "míč přímo nad hlavou letí kolmo vzhůru: zahraj ho znovu" />
+	<string english = "classic serve" translation = "klasické podání" />
+	<string english = "serve the floating ball over the net" translation = "podej vznášející se míč přes síť" />
+	<string english = "stand a little behind it and jump: the further back you are, the flatter it flies" translation = "stoupni si kousek za něj a skoč: čím víc vzadu, tím plošší let" />
+	<string english = "the angle of the hit" translation = "úhel úderu" />
+	<string english = "from the ground, send the ball over the net" translation = "ze země pošli míč přes síť" />
+	<string english = "every hit has the same speed: the ball leaves straight away from the centre of your body. wait on the mark and do not jump" translation = "každý úder má stejnou rychlost: míč letí přímo od středu tvého těla. čekej na značce a neskákej" />
+	<string english = "off your back wall" translation = "od tvé zadní stěny" />
+	<string english = "hit the ball backwards: off your wall, over the net" translation = "udeř míč dozadu: od své stěny přes síť" />
+	<string english = "the ball flies over you: jump and meet it behind your head. the wall mirrors the shot forwards" translation = "míč letí nad tebou: skoč a trefi ho za hlavou. stěna úder zrcadlí dopředu" />
+	<string english = "the corner squeeze" translation = "míč v rohu" />
+	<string english = "send the ball out of the corner without jumping" translation = "dostaň míč z rohu bez skoku" />
+	<string english = "wait on the mark. when the ball drops into the corner, walk into your wall: squeezed between you and the wall, it pops over the net" translation = "čekej na značce. když míč spadne do rohu, jdi proti své stěně: sevřený mezi tebou a stěnou vyletí přes síť" />
+	<string english = "block" translation = "blok" />
+	<string english = "block the smash back over the net" translation = "zablokuj smeč zpět přes síť" />
+	<string english = "stay on the mark, a little back from the net. jump early and hold: be up before the ball arrives" translation = "zůstaň na značce, kousek od sítě. skoč brzy a drž: buď nahoře dřív, než míč přiletí" />
+	<string english = "challenge: the dead ball" translation = "výzva: mrtvý míč" />
+	<string english = "drop the ball dead just past the net" translation = "nech míč spadnout mrtvý hned za sítí" />
+	<string english = "push against the net and stop. the ball starts with your jump: hold it, and let the ball hit the bottom of your body on top of the net" translation = "přitiskni se k síti a zastav. míč vyletí s tvým skokem: drž ho a nech míč trefit spodek tvého těla nahoře na síti" />
+	<string english = "smash a flat, fast ball over the net" translation = "zasmečuj plochý rychlý míč přes síť" />
+	<string english = "jump from the mark and meet the ball with the bottom of your body: it leaves flat or down, the fastest shot there is" translation = "skoč ze značky a trefi míč spodkem těla: letí plochý nebo dolů, nejrychlejší úder ve hře" />
+	<string english = "raise the tempo to level 2" translation = "zvyš tempo na úroveň 2" />
+	<string english = "smashes and returns at once speed the ball up, more touches slow it down. the pips at the top show the level" translation = "smeče a přímé returny míč zrychlují, víc doteků ho zpomaluje. tečky nahoře ukazují úroveň" />
+	<string english = "perfect float" translation = "dokonalý float" />
+	<string english = "serve a perfect float" translation = "podej dokonalý float" />
+	<string english = "hold jump to charge and let go with the gauge at the very bottom: the ball sways, then dives" translation = "drž skok pro nabití a pusť, když je ukazatel úplně dole: míč se zavlní a pak se střemhlav zřítí" />
+	<string english = "perfect spike" translation = "dokonalý spike" />
+	<string english = "serve a perfect spike" translation = "podej dokonalý spike" />
+	<string english = "hold jump to charge and let go with the gauge at the very top: a fast serve down into the court" translation = "drž skok pro nabití a pusť, když je ukazatel úplně nahoře: rychlé podání dolů do hřiště" />
+	<string english = "skyball" translation = "skyball" />
+	<string english = "serve a skyball" translation = "podej skyball" />
+	<string english = "green button, then let go with the gauge at the very top: the ball goes up into the sky and drops almost straight" translation = "zelené tlačítko, pak pusť s ukazatelem úplně nahoře: míč vyletí do nebe a spadne skoro kolmo" />
+	<string english = "unlocked: the graduate's cap!" translation = "odemčeno: absolventská čepice!" />
+	<string english = "every lesson, the challenge too: a cap for your blob" translation = "každá lekce, i výzva: čepice pro tvého bloba" />
+</language>

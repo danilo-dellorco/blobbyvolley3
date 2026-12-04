@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<language>
+	<string english = "ok" translation = "ok" />
+	<string english = "cancel" translation = "abbrechen" />
+	<string english = "yes" translation = "ja" />
+	<string english = "no" translation = "nein" />
+	<string english = "really quit?" translation = "wirklich beenden?" />
+	<string english = "continue" translation = "fortsetzen" />
+
+	<string english = "online game" translation = "onlinespiel" />
+	<string english = "lan game" translation = "lan-spiel" />
+	<string english = "start" translation = "start" />
+	<string english = "options" translation = "optionen" />
+	<string english = "watch replay" translation = "spiel ansehen" />
+	<string english = "credits" translation = "credits" />
+	<string english = "exit" translation = "beenden" />
+	
+	<string english = "programmers:" translation = "programmierer:" />
+	<string english = "graphics:" translation = "grafik:" />
+	<string english = "special thanks at:" translation = "besonderer dank an:" />
+
+	<string english = "show again" translation = "nochmal ansehen" />
+	<string english = "play" translation = "abspielen" />
+	<string english = "delete" translation = "löschen" />
+	<string english = "info" translation = "info" />
+	<string english = "duration:" translation = "dauer:" />
+	<string english = "result:" translation = "ergebnis:" />
+	<string english = "checksum error" translation = "checksum error" />
+	<string english = "file is corrupt" translation = "datei beschädigt" />
+	<string english = "version error" translation = "version error" />
+	<string english = "file is outdated" translation = "datei veraltet" />
+	<string english = "receiving replay..." translation = "empfange replay..." />
+	<string english = "name of the replay:" translation = "name des replays:" />
+	<string english = "save replay" translation = "replay speichern" />
+	
+	<string english = "has won the game!" translation = "hat gewonnen" />
+	<string english = "try again" translation = "nochmal" />
+	<string english = "waiting for opponent..." translation = "warte auf mitspieler" />
+	<string english = "opponent left the game" translation = "gegner hat das spiel verlassen" />
+	<string english = "game paused" translation = "spiel pausiert" />
+	<string english = "quit" translation = "verlassen" />
+	
+	<string english = "scan for servers" translation = "server suchen" />
+	<string english = "direct connect" translation = "direktverbindung" />
+	<string english = "server info" translation = "serverinfo" />
+	<string english = "waiting player: " translation = "wartender spieler: " />
+	<string english = "host game" translation = "spiel hosten" />
+	<string english = "connecting to server ..." translation = "verbindungsaufbau..." />
+	<string english = "disconnected from server" translation = "verbindung unterbrochen" />
+	<string english = "connection failed" translation = "verbindungsfehler" />
+	<string english = "server full" translation = "server voll" />
+	<string english = " by " translation = " von " />
+	<string english = "challenger: " translation = "Forderer: " />
+	<string english = "games: " translation = "Spiele: " />
+	<string english = "random" translation = "beliebig" />
+	<string english = "rules: " translation = "Regeln: " />
+	<string english = "speed: " translation = "Tempo: " />
+	<string english = "stay on server" translation = "auf server bleiben" />
+	<string english = "join game" translation = "Spiel beitreten" />
+	<string english = "leave game" translation = "Spiel verlassen" />
+	<string english = "open game" translation = "Spiel öffnen" />
+	<string english = "points: " translation = "Punkte: " />
+
+	<string english = "touch input type:" translation = "Toucheingabemodus:" />
+	<string english = "arrow keys" translation = "Pfeiltasten" />
+	<string english = "swipe" translation = "wischen" />
+	<string english = "input options" translation = "eingabeoptionen" />
+	<string english = "graphic options" translation = "grafikoptionen" />
+	<string english = "misc options" translation = "weitere optionen" />
+	<string english = "video settings" translation = "video" />
+	<string english = "fullscreen mode" translation = "vollbild" />
+	<string english = "window mode" translation = "fenster" />
+	<string english = "render device" translation = "render device" />
+	<string english = "show shadow" translation = "zeige schatten" />
+	<string english = "graphic style" translation = "grafikstil" />
+	<string english = "blob colors" translation = "blobbyfarben" />
+	<string english = "left player" translation = "linker spieler" />
+	<string english = "right player" translation = "rechter spieler" />
+	
+	<string english = "red" translation = "rot" />
+	<string english = "green" translation = "grün" />
+	<string english = "blue" translation = "blau" />
+	<string english = "morphing blob?" translation = "morphing blob?" />
+	<string english = "keyboard" translation = "tastatur" />
+	<string english = "mouse" translation = "maus" />
+	<string english = "joystick" translation = "joystick" />
+	<string english = "jump button" translation = "springen" />
+	<string english = "set all" translation = "alle setzen" />
+	<string english = "left key" translation = "taste links" />
+	<string english = "right key" translation = "taste rechts" />
+	<string english = "jump key" translation = "taste sprung" />
+	<string english = "left button" translation = "button links" />
+	<string english = "right button" translation = "button rechts" />
+	<string english = "press mouse button for" translation = "maustaste drücken für" />
+	<string english = "press key for" translation = "taste drücken für" />
+	<string english = "moving left" translation = "nach links" />
+	<string english = "moving right" translation = "nach rechts" />
+	<string english = "jumping" translation = "springen" />
+	<string english = "press button for" translation = "taste drücken für" />
+	<string english = "background:" translation = "hintergrund:" />
+	<string english = "volume:" translation = "lautstärke:" />
+	<string english = "mute" translation = "stumm" />
+	<string english = "show fps" translation = "fps" />
+	<string english = "contact effects" translation = "kontakt-effekte" />
+	<string english = "network side:" translation = "netzwerkseite:" />
+	<string english = "left" translation = "links" />
+	<string english = "right" translation = "rechts" />
+	<string english = "gamespeed:" translation = "Geschwindigkeit:" />
+	<string english = "very slow" translation = "sehr langsam" />
+	<string english = "slow" translation = "langsam" />
+	<string english = "default" translation = "normal" />
+	<string english = "fast" translation = "schnell" />
+	<string english = "very fast" translation = "sehr schnell" />
+
+	<string english = "language" translation = "sprache" />
+	<string english = "bot strength" translation = "Spielstaerke" />
+	<string english = "weak" translation = "einfach" />
+	<string english = "medium" translation = "mittel" />
+	<string english = "strong" translation = "schwer" />
+	<string english = "rules:" translation = "Regeln:" />
+	
+	<string english = "please visit https://blobbyvolley.de for a new version of blobby volley" translation = "Besuche https://blobbyvolley.de für eine neue Version von blobby volley" />
+
+	<!-- Blobby Volley Enhanced -->
+	<string english = "settings" translation = "einstellungen" />
+	<string english = "game" translation = "spiel" />
+	<string english = "graphics" translation = "grafik" />
+	<string english = "controls" translation = "steuerung" />
+	<string english = "network" translation = "netzwerk" />
+	<string english = "left blob" translation = "linker blob" />
+	<string english = "right blob" translation = "rechter blob" />
+	<string english = "rainbow" translation = "regenbogen" />
+	<string english = "left name" translation = "linker name" />
+	<string english = "right name" translation = "rechter name" />
+	<string english = "advanced keys" translation = "erweiterte tasten" />
+	<string english = "back" translation = "zurück" />
+	<string english = "new game" translation = "neues spiel" />
+	<string english = "human" translation = "mensch" />
+	<string english = "points to win" translation = "punkte zum sieg" />
+	<string english = "play!" translation = "spielen!" />
+	<string english = "expert" translation = "experte" />
+	<string english = "your ip:" translation = "deine ip:" />
+	<string english = "screen" translation = "bildschirm" />
+	<string english = "stretched" translation = "gestreckt" />
+	<string english = "4:3 bands" translation = "4:3 mit balken" />
+	<string english = "customize blob" translation = "blob anpassen" />
+	<string english = "colour" translation = "farbe" />
+	<string english = "eyes" translation = "augen" />
+	<string english = "nose" translation = "nase" />
+	<string english = "mouth" translation = "mund" />
+	<string english = "extras" translation = "extras" />
+	<string english = "hat" translation = "hut" />
+	<string english = "none" translation = "keine" />
+	<string english = "ball" translation = "ball" />
+	<string english = "special abilities" translation = "spezialfahigkeiten" />
+	<string english = "choose your ability" translation = "wahle deine fahigkeit" />
+	<string english = "attack" translation = "angriff" />
+	<string english = "defence" translation = "abwehr" />
+	<string english = "power shot" translation = "powerschuss" />
+	<string english = "jetpack" translation = "jetpack" />
+	<string english = "mini blob" translation = "mini-blob" />
+	<string english = "guardian orbs" translation = "schutzkugeln" />
+	<string english = "shield" translation = "schild" />
+	<string english = "your next touch fires the ball much faster" translation = "dein nachster treffer schiesst den ball viel schneller" />
+	<string english = "ninja" translation = "ninja" />
+	<string english = "a shadow blob sets the ball up for you, its set on the 2nd touch gives you a super smash; it smashes on the 3rd" translation = "ein schattenblob legt dir den ball auf, sein zuspiel beim 2. kontakt gibt dir einen superschmetterball; beim 3. schmettert er" />
+	<string english = "for a few seconds hold jump to fly up" translation = "ein paar sekunden lang: sprung halten, um nach oben zu fliegen" />
+	<string english = "your opponent shrinks for a few seconds" translation = "dein gegner schrumpft fur ein paar sekunden" />
+	<string english = "the ball slows down for a few seconds" translation = "der ball wird ein paar sekunden langsamer" />
+	<string english = "saves one point: the ball bounces off your floor or goal" translation = "rettet einen punkt: der ball prallt von deinem boden oder tor ab" />
+	<string english = "extra touches" translation = "extra-beruhrungen" />
+	<string english = "heavy ball" translation = "schwerer ball" />
+	<string english = "super wall" translation = "supermauer" />
+	<string english = "giant blob" translation = "riesenblob" />
+	<string english = "up to two touches beyond the three, until the rally ends" translation = "bis zu zwei berührungen über die drei hinaus, bis zum ende des ballwechsels" />
+	<string english = "your next touch makes the ball heavy: weak reception, then lighter" translation = "dein nachster treffer macht den ball schwer: schwache annahme, dann leichter" />
+	<string english = "a wall in mid-air in your half sends the attacks back" translation = "eine mauer in der luft in deiner halfte wehrt angriffe ab" />
+	<string english = "you grow much bigger and jump higher for a few seconds" translation = "du wirst viel größer und springst ein paar sekunden lang höher" />
+	<string english = "saved!" translation = "gerettet!" />
+	<string english = "recharge" translation = "aufladen" />
+	<string english = "ability recharge" translation = "aufladezeit" />
+	<string english = "double tap: ability" translation = "doppeltipp: fahigkeit" />
+	<string english = "statistics" translation = "statistik" />
+	<string english = "blobby volley 3:" translation = "blobby volley 3:" />
+	<string english = "power draft" translation = "kraft-draft" />
+	<string english = "vibration" translation = "vibration" />
+	<string english = "vibrate on hits" translation = "vibrieren bei treffern" />
+	<string english = "vibrate on powers" translation = "vibrieren bei kraften" />
+	<string english = "vibrate on points" translation = "vibrieren bei punkten" />
+	<string english = "won" translation = "gewonnen" />
+	<string english = "restart" translation = "neu starten" />
+	<string english = "matches played" translation = "spiele" />
+	<string english = "matches won" translation = "gewonnene spiele" />
+	<string english = "points scored" translation = "erzielte punkte" />
+	<string english = "powers used" translation = "eingesetzte krafte" />
+	<string english = "longest rally" translation = "langster ballwechsel" />
+	<string english = "achievements" translation = "erfolge" />
+	<string english = "achievement unlocked:" translation = "erfolg freigeschaltet:" />
+	<string english = "first victory" translation = "erster sieg" />
+	<string english = "win a match" translation = "gewinne ein spiel" />
+	<string english = "perfect game" translation = "perfektes spiel" />
+	<string english = "win without conceding a point" translation = "gewinne ohne gegenpunkt" />
+	<string english = "comeback" translation = "aufholjagd" />
+	<string english = "win after being 5 points behind" translation = "gewinne nach 5 punkten ruckstand" />
+	<string english = "power user" translation = "kraftprotz" />
+	<string english = "use 50 powers" translation = "setze 50 krafte ein" />
+	<string english = "collector" translation = "sammler" />
+	<string english = "use every power at least once" translation = "nutze jede kraft einmal" />
+	<string english = "marathon" translation = "marathon" />
+	<string english = "a rally with 15 crossings of the net" translation = "ein ballwechsel mit 15 netzuberquerungen" />
+	<string english = "champion" translation = "champion" />
+	<string english = "change power" translation = "kraft wechseln" />
+	<string english = "vs bot" translation = "gegen bot" />
+	<string english = "vs player" translation = "gegen spieler" />
+	<string english = "pause" translation = "pause" />
+	<string english = "resume" translation = "weiter" />
+	<string english = "restart match" translation = "neu starten" />
+	<string english = "quit match" translation = "spiel beenden" />
+	<string english = "story" translation = "geschichte" />
+	<string english = "the great liberation" translation = "die grosse befreiung" />
+	<string english = "chapter" translation = "kapitel" />
+	<string english = "challenge" translation = "herausfordern" />
+	<string english = "the ball is free again!" translation = "der ball ist wieder frei!" />
+	<string english = "final" translation = "finale" />
+	<string english = "skip" translation = "weiter" />
+	<string english = "retry" translation = "nochmal" />
+	<string english = "story map" translation = "karte" />
+	<string english = "threat" translation = "gefahr" />
+	<string english = "no powers for anyone" translation = "keine kräfte für niemanden" />
+	<string english = "you" translation = "du" />
+	<string english = "the end" translation = "ende" />
+	<string english = "erase progress?" translation = "fortschritt löschen?" />
+	<string english = "boss" translation = "boss" />
+	<string english = "powers" translation = "kräfte" />
+	<string english = "beat the emperor" translation = "besiege den kaiser" />
+	<string english = "story: four tournaments and a final boss, every rival stronger." translation = "geschichte: vier turniere und ein endboss, jeder gegner stärker." />
+	<string english = "unlocked: the classic background!" translation = "freigeschaltet: der klassische hintergrund!" />
+	<string english = "audio" translation = "audio" />
+	<string english = "music in menus" translation = "musik in menüs" />
+	<string english = "music in matches" translation = "musik im spiel" />
+	<string english = "music volume" translation = "musiklautstärke" />
+	<string english = "frame rate" translation = "bildrate" />
+	<string english = "changelog" translation = "änderungen" />
+	<string english = "reset story progress" translation = "geschichte zurücksetzen" />
+	<string english = "glow" translation = "leuchten" />
+	<string english = "win the story to unlock" translation = "gewinne die geschichte" />
+	<string english = "duplicate!" translation = "doppelt!" />
+	<!-- match effects -->
+	<string english = "impact effects" translation = "aufprall-effekte" />
+	<string english = "final point cinematic" translation = "finale in zeitlupe" />
+	<string english = "replay" translation = "wiederholung" />
+	<string english = "tap to skip" translation = "tippen zum weiter" />
+	<!-- coin toss before the match -->
+	<string english = "coin toss" translation = "münzwurf" />
+	<string english = "call it: blob or ball?" translation = "wähle: blob oder ball?" />
+	<string english = "blob face" translation = "blob" />
+	<string english = "ball face" translation = "ball" />
+	<string english = "you won the toss: you serve first" translation = "münzwurf gewonnen: du schlägst zuerst auf" />
+	<string english = "serves first" translation = "schlägt zuerst auf" />
+	<string english = "rising tempo" translation = "steigendes tempo" />
+	<string english = "side out: serve changes" translation = "aufschlagwechsel: kein punkt" />
+	<string english = "interface" translation = "schnittstelle" />
+	<string english = "save match" translation = "match speichern" />
+	<string english = "match saved" translation = "match gespeichert" />
+	<string english = "saved matches" translation = "gespeicherte spiele" />
+	<string english = "no matches yet: save a match to find it here" translation = "noch keine spiele: speichere ein spiel, um es hier zu finden" />
+	<!-- stats sets / arrow controls -->
+	<string english = "set scores" translation = "satzergebnisse" />
+	<string english = "show arrows" translation = "pfeile anzeigen" />
+	<string english = "arrow vibration" translation = "pfeil-vibration" />
+	<!-- quick chat -->
+	<string english = "chat and emotes" translation = "chat und emotes" />
+	<string english = "t: open  1-8: emotes  f1-f8: phrases" translation = "t: öffnen  1-8: emotes  f1-f8: sätze" />
+	<string english = "nice shot!" translation = "schöner schlag!" />
+	<string english = "oops" translation = "ups" />
+	<string english = "gg" translation = "gg" />
+	<string english = "wow!" translation = "wow!" />
+	<string english = "too easy" translation = "zu leicht" />
+	<string english = "not bad" translation = "nicht schlecht" />
+	<string english = "come on!" translation = "los!" />
+	<string english = "lucky!" translation = "glück gehabt!" />
+	<string english = "is ready" translation = "ist bereit" />
+	<string english = "is ready (chat off)" translation = "ist bereit (chat aus)" />
+	<string english = "say hello!" translation = "sag hallo!" />
+	<string english = "send" translation = "senden" />
+	<string english = "leave" translation = "verlassen" />
+	<string english = "ready" translation = "bereit" />
+	<!-- dark self -->
+	<string english = "dark self" translation = "dunkles ich" />
+	<string english = "everything you could become" translation = "alles, was du werden könntest" />
+	<string english = "face the dark self" translation = "stell dich dem dunklen ich" />
+	<string english = "face the dark self again" translation = "stell dich erneut dem dunklen ich" />
+	<string english = "with your blobby" translation = "mit deinem blobby" />
+	<string english = "as the emperor" translation = "als kaiser" />
+	<string english = "dark aura" translation = "dunkle aura" />
+	<!-- suspended matches -->
+	<string english = "suspend match" translation = "spiel unterbrechen" />
+	<string english = "suspend: before your serve or after a set" translation = "unterbrechen: vor deinem aufschlag oder nach einem satz" />
+	<!-- the emperor's last stand -->
+	<string english = "play as the transformed emperor?" translation = "als verwandelter kaiser spielen?" />
+	<string english = "the emperor" translation = "der kaiser" />
+	<string english = "total defeat" translation = "totale niederlage" />
+	<string english = "the emperor's last stand" translation = "das letzte gefecht des kaisers" />
+	<string english = "unlocked: the emperor's aura!" translation = "freigeschaltet: die aura des kaisers!" />
+	<string english = "unlocked: the dark beach!" translation = "freigeschaltet: der dunkle strand!" />
+	<!-- the new advanced serve -->
+	<string english = "underhand" translation = "von unten" />
+	<string english = "hold jump: the arrow" translation = "sprung halten: der pfeil" />
+	<string english = "let go: the toss" translation = "loslassen: der wurf" />
+	<string english = "toss" translation = "wurf" />
+	<!-- training menu, tutorial, set break, underhand button -->
+	<string english = "green button: underhand" translation = "grüne taste: von unten" />
+	<string english = "serve: free" translation = "aufschlag: frei" />
+	<string english = "serve: perfect float" translation = "aufschlag: perfekter float" />
+	<string english = "serve: perfect spike" translation = "aufschlag: perfekter schmetterball" />
+	<string english = "serve: skyball" translation = "aufschlag: skyball" />
+	<string english = "play next set" translation = "nächsten satz spielen" />
+	<string english = "serve: underhand" translation = "aufschlag: von unten" />
+	<string english = "training" translation = "training" />
+	<string english = "tutorial" translation = "anleitung" />
+	<string english = "free training" translation = "freies training" />
+	<string english = "serve training" translation = "aufschlagtraining" />
+	<string english = "receive training" translation = "annahmetraining" />
+	<string english = "the basics, one task at a time" translation = "die grundlagen, eine aufgabe nach der anderen" />
+	<string english = "play freely: no score, quick powers" translation = "frei spielen: keine punkte, schnelle kräfte" />
+	<string english = "you serve again and again" translation = "du schlägst immer wieder auf" />
+	<string english = "the bot serves, you receive" translation = "der bot schlägt auf, du nimmst an" />
+	<string english = "learned" translation = "gelernt" />
+	<string english = "learned!" translation = "gelernt!" />
+	<string english = "next lesson" translation = "nächste lektion" />
+	<string english = "move" translation = "bewegen" />
+	<string english = "over the net" translation = "übers netz" />
+	<string english = "pass to yourself" translation = "zuspiel zu dir selbst" />
+	<string english = "smash" translation = "schmettern" />
+	<string english = "serve" translation = "aufschlag" />
+	<string english = "underhand serve" translation = "aufschlag von unten" />
+	<string english = "receive" translation = "annahme" />
+	<string english = "walk to the yellow mark" translation = "geh zur gelben markierung" />
+	<string english = "jump: 3 times" translation = "springen: 3-mal" />
+	<string english = "send the ball over the net" translation = "spiel den ball übers netz" />
+	<string english = "touch it twice, then send it over" translation = "berühr ihn zweimal, dann spiel ihn rüber" />
+	<string english = "jump fixes the arrow, hold to charge, hit the toss over" translation = "sprung fixiert den pfeil, halten zum laden, schlag den wurf rüber" />
+	<string english = "green button, then serve from below over the net" translation = "grüne taste, dann von unten übers netz aufschlagen" />
+	<string english = "send the bot's serve back over the net" translation = "spiel den aufschlag des bots zurück übers netz" />
+	<string english = "tap the power button to use your power" translation = "tippe auf die kraft-taste, um deine kraft zu nutzen" />
+	<string english = "the rules, the powers, the serve" translation = "die regeln, die kräfte, der aufschlag" />
+	<!-- LAN: the pause asked during a rally -->
+	<string english = "pause asked" translation = "pause angefragt" />
+	<string english = "before the next serve, or when the other player accepts" translation = "vor dem nächsten aufschlag, oder wenn der andere spieler annimmt" />
+	<string english = "plays on: pause at the next serve" translation = "spielt weiter: pause beim nächsten aufschlag" />
+	<string english = "asks for a pause" translation = "bittet um pause" />
+	<string english = "accept" translation = "annehmen" />
+	<string english = "play on" translation = "weiterspielen" />
+	<!-- export / import of the user data -->
+	<string english = "export / import data" translation = "daten exportieren / importieren" />
+	<string english = "export data" translation = "daten exportieren" />
+	<string english = "data exported to" translation = "daten exportiert nach" />
+	<string english = "export failed" translation = "export fehlgeschlagen" />
+	<string english = "import from:" translation = "importieren aus:" />
+	<string english = "no saved data found" translation = "keine gesicherten daten gefunden" />
+	<string english = "import data" translation = "daten importieren" />
+	<string english = "your settings and story progress will be replaced" translation = "einstellungen und story-fortschritt werden ersetzt" />
+	<string english = "saved matches are added to yours" translation = "gespeicherte spiele kommen zu deinen dazu" />
+	<string english = "then the game closes: open it again" translation = "danach schließt sich das spiel: öffne es erneut" />
+	<string english = "import" translation = "importieren" />
+	<string english = "cannot read the file" translation = "datei kann nicht gelesen werden" />
+	<string english = "this is not a blobby volley 3 backup" translation = "das ist keine blobby volley 3 sicherung" />
+	<string english = "made by a newer version: update the game first" translation = "von einer neueren version erstellt: aktualisiere zuerst das spiel" />
+	<string english = "the file is damaged" translation = "die datei ist beschädigt" />
+	<string english = "could not write the data" translation = "daten konnten nicht geschrieben werden" />
+	<string english = "data imported" translation = "daten importiert" />
+	<string english = "files restored" translation = "dateien wiederhergestellt" />
+	<string english = "the game closes now: open it again" translation = "das spiel schließt sich jetzt: öffne es erneut" />
+	<string english = "choose a file..." translation = "datei wählen..." />
+	<!-- the tutorial: sections, physics lessons, advanced lessons -->
+	<string english = "the basics" translation = "die grundlagen" />
+	<string english = "move, jump, hit, serve" translation = "laufen, springen, schlagen, aufschlagen" />
+	<string english = "the physics" translation = "die physik" />
+	<string english = "every shot: the angle, the walls, the block" translation = "jeder schlag: der winkel, die wände, der block" />
+	<string english = "advanced and new" translation = "fortgeschritten und neu" />
+	<string english = "smash, rising tempo, powers, every serve" translation = "schmettern, steigendes tempo, kräfte, jeder aufschlag" />
+	<string english = "optional" translation = "optional" />
+	<string english = "hold jump to fly high, tap it for a short hop" translation = "halte springen für einen hohen sprung, tippe für einen kleinen hüpfer" />
+	<string english = "the ball right above your head goes straight up: play it again" translation = "der ball genau über deinem kopf fliegt senkrecht hoch: spiel ihn noch einmal" />
+	<string english = "classic serve" translation = "klassischer aufschlag" />
+	<string english = "serve the floating ball over the net" translation = "schlag den schwebenden ball übers netz auf" />
+	<string english = "stand a little behind it and jump: the further back you are, the flatter it flies" translation = "stell dich etwas dahinter und spring: je weiter hinten, desto flacher fliegt er" />
+	<string english = "the angle of the hit" translation = "der winkel des schlags" />
+	<string english = "from the ground, send the ball over the net" translation = "vom boden aus: schlag den ball übers netz" />
+	<string english = "every hit has the same speed: the ball leaves straight away from the centre of your body. wait on the mark and do not jump" translation = "jeder schlag hat dieselbe geschwindigkeit: der ball fliegt gerade weg von der mitte deines körpers. warte auf der markierung und spring nicht" />
+	<string english = "off your back wall" translation = "über deine rückwand" />
+	<string english = "hit the ball backwards: off your wall, over the net" translation = "schlag den ball nach hinten: an deine wand, übers netz" />
+	<string english = "the ball flies over you: jump and meet it behind your head. the wall mirrors the shot forwards" translation = "der ball fliegt über dich: spring und triff ihn hinter dem kopf. die wand spiegelt den schlag nach vorn" />
+	<string english = "the corner squeeze" translation = "der ball in der ecke" />
+	<string english = "send the ball out of the corner without jumping" translation = "hol den ball ohne zu springen aus der ecke" />
+	<string english = "wait on the mark. when the ball drops into the corner, walk into your wall: squeezed between you and the wall, it pops over the net" translation = "warte auf der markierung. fällt der ball in die ecke, lauf gegen deine wand: eingeklemmt zwischen dir und der wand springt er übers netz" />
+	<string english = "block" translation = "block" />
+	<string english = "block the smash back over the net" translation = "blocke den schmetterball zurück übers netz" />
+	<string english = "stay on the mark, a little back from the net. jump early and hold: be up before the ball arrives" translation = "bleib auf der markierung, etwas vom netz weg. spring früh und halte: sei oben, bevor der ball kommt" />
+	<string english = "challenge: the dead ball" translation = "herausforderung: der tote ball" />
+	<string english = "drop the ball dead just past the net" translation = "lass den ball direkt hinter dem netz tot fallen" />
+	<string english = "push against the net and stop. the ball starts with your jump: hold it, and let the ball hit the bottom of your body on top of the net" translation = "drück dich ans netz und bleib stehen. der ball startet mit deinem sprung: halte ihn und lass den ball oben am netz die unterseite deines körpers treffen" />
+	<string english = "smash a flat, fast ball over the net" translation = "schmettere einen flachen, schnellen ball übers netz" />
+	<string english = "jump from the mark and meet the ball with the bottom of your body: it leaves flat or down, the fastest shot there is" translation = "spring von der markierung und triff den ball mit der unterseite deines körpers: er fliegt flach oder nach unten, der schnellste schlag überhaupt" />
+	<string english = "raise the tempo to level 2" translation = "bring das tempo auf stufe 2" />
+	<string english = "smashes and returns at once speed the ball up, more touches slow it down. the pips at the top show the level" translation = "schmetterbälle und direkte rückschläge machen den ball schneller, mehr berührungen bremsen ihn. die punkte oben zeigen die stufe" />
+	<string english = "perfect float" translation = "perfekter float" />
+	<string english = "serve a perfect float" translation = "schlag einen perfekten float auf" />
+	<string english = "hold jump to charge and let go with the gauge at the very bottom: the ball sways, then dives" translation = "halte springen zum laden und lass los, wenn die anzeige ganz unten ist: der ball schwankt und taucht dann ab" />
+	<string english = "perfect spike" translation = "perfekter spike" />
+	<string english = "serve a perfect spike" translation = "schlag einen perfekten spike auf" />
+	<string english = "hold jump to charge and let go with the gauge at the very top: a fast serve down into the court" translation = "halte springen zum laden und lass los, wenn die anzeige ganz oben ist: ein schneller aufschlag nach unten ins feld" />
+	<string english = "skyball" translation = "skyball" />
+	<string english = "serve a skyball" translation = "schlag einen skyball auf" />
+	<string english = "green button, then let go with the gauge at the very top: the ball goes up into the sky and drops almost straight" translation = "grüne taste, dann loslassen, wenn die anzeige ganz oben ist: der ball steigt in den himmel und fällt fast senkrecht" />
+	<string english = "unlocked: the graduate's cap!" translation = "freigeschaltet: der doktorhut!" />
+	<string english = "every lesson, the challenge too: a cap for your blob" translation = "jede lektion, auch die herausforderung: ein hut für deinen blob" />
+</language>

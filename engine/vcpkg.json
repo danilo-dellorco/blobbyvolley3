@@ -1,0 +1,11 @@
+{
+  "$comment": "Windows (MSVC) dependencies of the desktop build: tools/build/build_windows.ps1. Boost, Lua and tinyxml2 are vendored; Android and Linux do not read this file.",
+  "name": "blobby3",
+  "version-string": "0",
+  "builtin-baseline": "e847a87ca2cf996c461f2c9d58f7ed0c53872649",
+  "dependencies": [
+    "sdl2",
+    "physfs",
+    "zlib"
+  ]
+}

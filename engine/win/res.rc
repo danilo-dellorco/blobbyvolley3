@@ -1,0 +1,3 @@
+// Windows resources of blobby.exe and blobby-server.exe: the icon
+// (blobby.ico from art/icon_1024.png). Compiled under MSVC (src/CMakeLists.txt).
+IDI_ICON1 ICON "blobby.ico"

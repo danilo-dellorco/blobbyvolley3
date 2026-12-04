@@ -1,0 +1,13 @@
+v3.6.0
+prima release di blobby volley 3.
+piattaforme:
+- android (arm64, arm a 32 bit, x86_64), windows (zip, senza installazione) e linux (da compilare).
+- windows: tastiera per entrambi i blob, gamepad, schermo intero con f11 o alt+invio.
+gioco:
+- la fisica classica di blobby volley 2, con 10 poteri opzionali, scelta dei poteri, battuta avanzata, tempo crescente e partite da 1, 3 o 5 set.
+- modalita' storia, modalita' infinita, tutorial e allenamento, modalita' calcio.
+online:
+- lan tra android, windows e linux, con poteri, chat rapida ed emote.
+- server dedicato blobby-server con la partita blobby 3 completa: poteri, battuta avanzata, set, aspetto dei blob e hud della partita.
+stile:
+- stili grafici flat, pixel e comic, fino a 120 fps, editor del blob, 6 lingue.

@@ -1,0 +1,30 @@
+# Build outputs
+dist/
+
+# Local APKs (originals, splits, test builds) - publish releases on GitHub instead
+apks/
+*.apk
+*.apks
+
+# Signing keys: never commit
+keystore/
+*.jks
+*.keystore
+
+# Editor / OS
+.vscode/
+Thumbs.db
+desktop.ini
+__pycache__/
+
+# Engine build
+engine/third_party/
+engine/build-*/
+/build/
+/bench/
+
+# LAN debug monitor output (tools/local/lan_debug_monitor.ps1)
+/lan_debug_logs/
+
+# Personal notes, internal TODOs and plans: never committed
+/doc/dev/
