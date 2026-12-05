@@ -126,7 +126,9 @@ void MainMenuState::step_impl()
 	imgui.doOverlay(GEN_ID, Vector2(0.0, 0.0), Vector2(800.0, 600.0));
 	// a newer release on GitHub (UpdateChecker): the prompt in place of the menu
 	UpdateChecker::autoCheck();
-	if (UpdateChecker::shouldPrompt())
+	const UpdateChecker::Install install = UpdateChecker::installState();
+	if (UpdateChecker::shouldPrompt() || install == UpdateChecker::Install::Downloading ||
+	    install == UpdateChecker::Install::Installing || install == UpdateChecker::Install::Restart)
 	{
 		stepUpdatePrompt();
 		return;
@@ -191,13 +193,13 @@ void MainMenuState::step_impl()
 		switchState(new SettingsState());
 		return;
 	}
-	// after "not now": a button in the corner opens the release page
+	// after "not now": a button in the corner opens the prompt again
 	if (UpdateChecker::updateNotSkipped())
 	{
 		const std::string label = imgui.textMgr().translate("update") + " v" + UpdateChecker::latestVersion();
 		const float w = std::max(220.f, (float)RenderManager::textWidth(label) + 48.f);
 		if (ui::button(imgui, Vector2(20.f + w / 2, 46.f), label, true))
-			UpdateChecker::openReleasePage();
+			UpdateChecker::reopenPrompt();
 	}
 	// exit (also the back key)
 	if (ui::iconButton(imgui, Vector2(752, 46), "gfx/menu_exit.bmp", 56.f) || is_exiting())
@@ -206,9 +208,11 @@ void MainMenuState::step_impl()
 
 void MainMenuState::stepUpdatePrompt()
 {
+	using Install = UpdateChecker::Install;
 	IMGUI& g = getIMGUI();
 	const TextManager& tm = g.textMgr();
 	const std::string latest = UpdateChecker::latestVersion();
+	const Install install = UpdateChecker::installState();
 
 	g.doOverlay(GEN_ID, Vector2(0, 0), Vector2(800, 600), Color(0, 0, 0), 0.55f);
 	const Vector2 p1(180, 100), p2(620, 525);
@@ -220,10 +224,53 @@ void MainMenuState::stepUpdatePrompt()
 	g.doText(GEN_ID, Vector2(400, 214), tm.translate("installed") + ": v" + BLOBBY3_VERSION,
 	         TF_ALIGN_CENTER | TF_SMALL_FONT);
 
-	if (ui::button(g, Vector2(400, 280), tm.translate("update"), true, 340))
+	// the download and the install: progress, no buttons
+	if (install == Install::Downloading || install == Install::Installing || install == Install::Restart)
 	{
-		UpdateChecker::dismissPrompt();
-		UpdateChecker::openReleasePage();
+		std::string line = tm.translate("installing...");
+		if (install == Install::Downloading)
+			line = tm.translate("downloading...");
+		else if (install == Install::Restart)
+			line = tm.translate("the game restarts...");
+		g.doText(GEN_ID, Vector2(400, 290), line, TF_ALIGN_CENTER);
+
+		const float progress = install == Install::Downloading ? UpdateChecker::installProgress() : 1.f;
+		const Vector2 b1(230, 345), b2(570, 375);
+		g.doOverlay(GEN_ID, b1, b2, Color(0, 0, 0), 0.7f);
+		if (progress >= 0.f)
+		{
+			g.doOverlay(GEN_ID, b1 + Vector2(3, 3), Vector2(b1.x + 3 + (b2.x - b1.x - 6) * progress, b2.y - 3),
+			            Color(255, 196, 40), 1.0f);
+			g.doText(GEN_ID, Vector2(400, 395), std::to_string(int(progress * 100.f + 0.5f)) + "%",
+			         TF_ALIGN_CENTER | TF_SMALL_FONT);
+		}
+		// Windows: the script replaces the files once the game has quit
+		if (install == Install::Restart)
+			getInputMgr().setEndBlobby();
+		return;
+	}
+
+	// the download, or the installer in-app (Android, Windows); elsewhere the release page
+	// tests: BV_UPDATE_NOW taps "update" on its own (the whole download and install)
+	const char* now = std::getenv("BV_UPDATE_NOW");
+	if (install == Install::Idle && now && *now && UpdateChecker::canInstall())
+	{
+		SDL_setenv("BV_UPDATE_NOW", "", 1);   // not again in the restarted game
+		UpdateChecker::startInstall();
+		return;
+	}
+	const bool failed = install == Install::Failed;
+	if (failed)
+		g.doText(GEN_ID, Vector2(400, 244), tm.translate("update failed"), TF_ALIGN_CENTER | TF_SMALL_FONT | TF_HIGHLIGHT);
+	if (ui::button(g, Vector2(400, 280), tm.translate(failed ? "retry" : "update"), true, 340))
+	{
+		if (UpdateChecker::canInstall())
+			UpdateChecker::startInstall();
+		else
+		{
+			UpdateChecker::dismissPrompt();
+			UpdateChecker::openReleasePage();
+		}
 		return;
 	}
 	// the release notes from GitHub, then back here
@@ -249,7 +296,6 @@ void MainMenuState::stepUpdatePrompt()
 		return;
 	}
 }
-
 const char* MainMenuState::getStateName() const
 {
 	return "MainMenuState";

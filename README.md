@@ -146,6 +146,15 @@ Experimental: the CMake setup is there but has not been tested on a Linux machin
 ./tools/build/build_linux.sh               # Builds blobby & blobby-server
 ```
 
+### Publishing a release
+With the APK and the Windows zip of the version in `VERSION` built, and the code pushed to `main`:
+
+```powershell
+./tools/build/publish_release.ps1 -NotesFile notes.md   # GitHub release + update/latest.json
+```
+
+The game checks `update/latest.json` on raw.githubusercontent.com (no API rate limit). On Android and Windows, Update downloads the new package and installs it: the APK goes to the system installer, the Windows build replaces its own files and restarts.
+
 ---
 
 ## Repository Layout
@@ -157,7 +166,7 @@ assets/            Game data: gfx/, backgrounds/, themes/, rules/, scripts/ (bot
 engine/            C++ engine & dedicated server (src/server/), RakNet, Lua, TinyXML2
   PATCHES.md       Summary of changes over upstream Blobby Volley 2
 tools/
-  build/           Build scripts (build_android.ps1, build_windows.ps1, build_linux.sh)
+  build/           Build scripts (build_android.ps1, build_windows.ps1, build_linux.sh, publish_release.ps1)
   assets/          Procedural graphic & sound generators (generate.py, pixel.py, comic.py, sounds.py)
   bench/           Headless match simulator & log analyzer (blobby-matchbench, analyze.py)
 doc/               Documentation: classic physics manual (PHYSICS.md), known issues (ISSUES.md), roadmap (TODO.md)

@@ -384,6 +384,10 @@
 	<string english = "not now" translation = "nicht jetzt" />
 	<string english = "skip version" translation = "version überspringen" />
 	<string english = "installed" translation = "installiert" />
+	<string english = "downloading..." translation = "wird heruntergeladen..." />
+	<string english = "installing..." translation = "wird installiert..." />
+	<string english = "the game restarts..." translation = "das spiel startet neu..." />
+	<string english = "update failed" translation = "update fehlgeschlagen" />
 	<!-- the tutorial: sections, physics lessons, advanced lessons -->
 	<string english = "the basics" translation = "die grundlagen" />
 	<string english = "move, jump, hit, serve" translation = "laufen, springen, schlagen, aufschlagen" />

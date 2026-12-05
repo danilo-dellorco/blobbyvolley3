@@ -45,4 +45,24 @@ namespace UpdateChecker
 
 	/// Opens the GitHub Releases page in the system browser.
 	void openReleasePage();
+	/// the prompt again (the menu's corner button after "not now")
+	void reopenPrompt();
+
+	// --- the in-app update: the release's asset downloaded and installed ---
+	enum class Install
+	{
+		Idle,
+		Downloading,
+		Installing,   ///< Android: the system installer is open
+		Restart,      ///< Windows: the files are replaced once the game quits
+		Failed
+	};
+	/// the latest release has a package for this platform (Android: the .apk,
+	/// Windows: blobby-windows-*.zip); elsewhere the release page opens instead
+	bool canInstall();
+	/// downloads the package in the background and installs it
+	void startInstall();
+	Install installState();
+	/// 0..1, or -1 while the size is unknown
+	float installProgress();
 }

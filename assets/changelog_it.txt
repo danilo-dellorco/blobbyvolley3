@@ -1,3 +1,8 @@
+v3.6.3
+aggiornamenti:
+- aggiorna scarica e installa da solo la nuova versione: su android l'apk passa all'installer di sistema, su windows il gioco sostituisce i suoi file e si riavvia.
+- il controllo aggiornamenti legge un piccolo file dal repository invece delle api di github, che permettono 60 controlli l'ora per indirizzo.
+
 v3.6.2
 aggiornamenti:
 - una nuova release apre una finestra nel menu principale: aggiorna, leggi le novità, non ora o salta quella versione.
