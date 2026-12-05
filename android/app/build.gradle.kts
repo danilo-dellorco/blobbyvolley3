@@ -7,7 +7,7 @@ plugins {
 }
 
 // one version for the APK, the engine and the desktop builds
-val appVersionCode = 20
+val appVersionCode = 21
 val appVersionName = File(rootDir, "../VERSION").readText().trim()
 
 // release signing: dist/config/signing.properties (git-ignored, like all of dist/)

@@ -1,3 +1,7 @@
+v3.6.1
+correzioni:
+- windows e linux: impostazioni e salvataggi ora hanno una cartella tutta loro (sixpain/blobby volley 3), non più in comune con blobby volley 2.
+
 v3.6.0
 prima release di blobby volley 3.
 piattaforme:

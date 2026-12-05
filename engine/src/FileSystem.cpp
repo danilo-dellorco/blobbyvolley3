@@ -153,7 +153,10 @@ std::string FileSystem::getBaseDir()
 
 std::string FileSystem::getPrefDir()
 {
-	return PHYSFS_getPrefDir("org.dk", "blobby");
+	// not Blobby Volley 2's org.dk/blobby: the two games would share config.xml,
+	// inputconfig.xml and the rules on Windows and Linux.
+	// On Android PhysFS ignores the names (the app's files dir), so saves stay put.
+	return PHYSFS_getPrefDir("Sixpain", "Blobby Volley 3");
 }
 
 void FileSystem::probeDir(const std::string& dirname)

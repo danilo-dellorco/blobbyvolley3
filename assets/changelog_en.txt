@@ -1,3 +1,7 @@
+v3.6.1
+fixes:
+- windows and linux: the settings and saves now have their own folder (sixpain/blobby volley 3), no longer shared with blobby volley 2.
+
 v3.6.0
 first release of blobby volley 3.
 platforms:
