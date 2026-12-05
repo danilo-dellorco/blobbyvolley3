@@ -1,0 +1,6 @@
+{
+  "version": "3.6.2",
+  "android": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.6.2/blobby3-3.6.2.apk",
+  "windows": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.6.2/blobby-windows-3.6.2.zip",
+  "notes": "### Updates\r\n- A new release opens a window in the main menu: update, read its changelog, not now or skip that version.\r\n- The automatic update check runs again every 30 minutes, so the game finds a new release even when it stayed open in the background.\r\n- The update texts are translated in Italian and German.\r\n\r\n### Download\r\n| Platform | File |\r\n|---|---|\r\n| Android 5.0+ | `blobby3-3.6.2.apk` (installs over 3.6.x) |\r\n| Windows 10/11 x64 | `blobby-windows-3.6.2.zip` (unzip and run `blobby.exe`) |"
+}
