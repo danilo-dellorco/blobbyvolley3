@@ -1,3 +1,8 @@
+v3.6.2
+aggiornamenti:
+- una nuova release apre una finestra nel menu principale: aggiorna, leggi le novità, non ora o salta quella versione.
+- il controllo automatico si ripete ogni 30 minuti, così il gioco trova una nuova release anche se è rimasto aperto in background.
+
 v3.6.1
 correzioni:
 - windows e linux: impostazioni e salvataggi ora hanno una cartella tutta loro (sixpain/blobby volley 3), non più in comune con blobby volley 2.

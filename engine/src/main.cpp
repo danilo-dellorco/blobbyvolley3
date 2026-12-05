@@ -282,8 +282,9 @@ int main(int argc, char* argv[])
 	{
 		UserConfig gameConfig;
 		gameConfig.loadFile("config.xml");
-		if (gameConfig.getBool(UpdateChecker::CONFIG_AUTO, true))
-			UpdateChecker::checkAsync(false);
+		UpdateChecker::setAutoCheck(gameConfig.getBool(UpdateChecker::CONFIG_AUTO, true));
+		UpdateChecker::setSkippedVersion(gameConfig.getString(UpdateChecker::CONFIG_SKIP, ""));
+		UpdateChecker::autoCheck();
 
 		// mount the selected graphic style before any texture is loaded
 		GraphicStyle::apply(gameConfig.getString(GraphicStyle::CONFIG_KEY, GraphicStyle::DEFAULT_STYLE));

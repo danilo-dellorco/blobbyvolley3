@@ -909,6 +909,17 @@
 	<string english = "files restored" translation = "file ripristinati" />
 	<string english = "the game closes now: open it again" translation = "ora il gioco si chiude: riaprilo" />
 	<string english = "choose a file..." translation = "scegli un file..." />
+	<!-- update check: settings and main menu -->
+	<string english = "update" translation = "aggiorna" />
+	<string english = "auto update check" translation = "controllo aggiornamenti automatico" />
+	<string english = "checking for updates..." translation = "controllo aggiornamenti..." />
+	<string english = "up to date" translation = "aggiornato" />
+	<string english = "update available" translation = "aggiornamento disponibile" />
+	<string english = "update check failed (retry)" translation = "controllo aggiornamenti fallito (riprova)" />
+	<string english = "check for updates" translation = "controlla aggiornamenti" />
+	<string english = "not now" translation = "non ora" />
+	<string english = "skip version" translation = "salta versione" />
+	<string english = "installed" translation = "installata" />
 	<!-- the tutorial: sections, physics lessons, advanced lessons -->
 	<string english = "the basics" translation = "le basi" />
 	<string english = "move, jump, hit, serve" translation = "muoversi, saltare, colpire, battere" />

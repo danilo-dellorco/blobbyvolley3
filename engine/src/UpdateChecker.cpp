@@ -33,6 +33,12 @@ namespace
 	std::string gLatestVersion;
 	std::string gLatestNotes;
 	bool gCheckedOnce = false;
+	Uint64 gLastCheck = 0;       ///< SDL ticks of the last finished check
+	bool gAutoCheck = true;
+	std::string gSkippedVersion;
+	bool gPromptDismissed = false;
+	/// the automatic check again after this long (the app can stay open for days on Android)
+	constexpr Uint64 RECHECK_MS = 30 * 60 * 1000;
 
 #ifdef _WIN32
 	struct WinHttpHandle
@@ -242,7 +248,7 @@ namespace UpdateChecker
 			std::lock_guard<std::mutex> lock(gMutex);
 			if (gStatus == UpdateStatus::Checking)
 				return;
-			if (!force && gCheckedOnce)
+			if (!force && gCheckedOnce && SDL_GetTicks64() - gLastCheck < RECHECK_MS)
 				return;
 			gStatus = UpdateStatus::Checking;
 		}
@@ -254,6 +260,7 @@ namespace UpdateChecker
 
 			std::lock_guard<std::mutex> lock(gMutex);
 			gCheckedOnce = true;
+			gLastCheck = SDL_GetTicks64();
 			if (tag.empty())
 			{
 				gStatus = UpdateStatus::Error;
@@ -265,6 +272,49 @@ namespace UpdateChecker
 				? UpdateStatus::UpdateAvailable
 				: UpdateStatus::UpToDate;
 		}).detach();
+	}
+
+	void setAutoCheck(bool enabled)
+	{
+		std::lock_guard<std::mutex> lock(gMutex);
+		gAutoCheck = enabled;
+	}
+
+	void autoCheck()
+	{
+		{
+			std::lock_guard<std::mutex> lock(gMutex);
+			if (!gAutoCheck || gStatus == UpdateStatus::Checking ||
+			    (gCheckedOnce && SDL_GetTicks64() - gLastCheck < RECHECK_MS))
+				return;
+		}
+		checkAsync(false);
+	}
+
+	void setSkippedVersion(const std::string& version)
+	{
+		std::lock_guard<std::mutex> lock(gMutex);
+		gSkippedVersion = version;
+	}
+
+	bool updateNotSkipped()
+	{
+		std::lock_guard<std::mutex> lock(gMutex);
+		return gStatus == UpdateStatus::UpdateAvailable && gLatestVersion != gSkippedVersion;
+	}
+
+	bool shouldPrompt()
+	{
+		if (!updateNotSkipped())
+			return false;
+		std::lock_guard<std::mutex> lock(gMutex);
+		return !gPromptDismissed;
+	}
+
+	void dismissPrompt()
+	{
+		std::lock_guard<std::mutex> lock(gMutex);
+		gPromptDismissed = true;
 	}
 
 	UpdateStatus status()

@@ -373,6 +373,17 @@
 	<string english = "files restored" translation = "dateien wiederhergestellt" />
 	<string english = "the game closes now: open it again" translation = "das spiel schließt sich jetzt: öffne es erneut" />
 	<string english = "choose a file..." translation = "datei wählen..." />
+	<!-- update check: settings and main menu -->
+	<string english = "update" translation = "aktualisieren" />
+	<string english = "auto update check" translation = "automatisch nach updates suchen" />
+	<string english = "checking for updates..." translation = "suche nach updates..." />
+	<string english = "up to date" translation = "aktuell" />
+	<string english = "update available" translation = "update verfügbar" />
+	<string english = "update check failed (retry)" translation = "update-suche fehlgeschlagen (erneut)" />
+	<string english = "check for updates" translation = "nach updates suchen" />
+	<string english = "not now" translation = "nicht jetzt" />
+	<string english = "skip version" translation = "version überspringen" />
+	<string english = "installed" translation = "installiert" />
 	<!-- the tutorial: sections, physics lessons, advanced lessons -->
 	<string english = "the basics" translation = "die grundlagen" />
 	<string english = "move, jump, hit, serve" translation = "laufen, springen, schlagen, aufschlagen" />

@@ -38,6 +38,11 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include "StatsState.h"
 #include "TrainingState.h"
 #include "UiKit.h"
+#include "UpdateChecker.h"
+#include "RenderManager.h"
+#include "ChangelogState.h"
+#include "UserConfig.h"
+#include "Global.h"
 
 #include "BlobbyApp.h"
 #include "SoundManager.h"
@@ -119,6 +124,13 @@ void MainMenuState::step_impl()
 	imgui.doCursor();
 	imgui.doImage(GEN_ID, Vector2(400.0, 300.0), "background");
 	imgui.doOverlay(GEN_ID, Vector2(0.0, 0.0), Vector2(800.0, 600.0));
+	// a newer release on GitHub (UpdateChecker): the prompt in place of the menu
+	UpdateChecker::autoCheck();
+	if (UpdateChecker::shouldPrompt())
+	{
+		stepUpdatePrompt();
+		return;
+	}
 	// the title and three rows of two wide buttons, the whole block centred
 	// on the screen (76 px above and below); exit is the small door in the
 	// corner (and the back key)
@@ -179,9 +191,63 @@ void MainMenuState::step_impl()
 		switchState(new SettingsState());
 		return;
 	}
+	// after "not now": a button in the corner opens the release page
+	if (UpdateChecker::updateNotSkipped())
+	{
+		const std::string label = imgui.textMgr().translate("update") + " v" + UpdateChecker::latestVersion();
+		const float w = std::max(220.f, (float)RenderManager::textWidth(label) + 48.f);
+		if (ui::button(imgui, Vector2(20.f + w / 2, 46.f), label, true))
+			UpdateChecker::openReleasePage();
+	}
 	// exit (also the back key)
 	if (ui::iconButton(imgui, Vector2(752, 46), "gfx/menu_exit.bmp", 56.f) || is_exiting())
 		getInputMgr().setEndBlobby();
+}
+
+void MainMenuState::stepUpdatePrompt()
+{
+	IMGUI& g = getIMGUI();
+	const TextManager& tm = g.textMgr();
+	const std::string latest = UpdateChecker::latestVersion();
+
+	g.doOverlay(GEN_ID, Vector2(0, 0), Vector2(800, 600), Color(0, 0, 0), 0.55f);
+	const Vector2 p1(180, 100), p2(620, 525);
+	g.doOverlay(GEN_ID, p1, p2, Color(20, 16, 40), 0.95f);
+	g.doOverlay(GEN_ID, p1, Vector2(p2.x, p1.y + 4), Color(255, 196, 40), 1.0f);
+
+	g.doText(GEN_ID, Vector2(400, 124), tm.translate("update available"), TF_ALIGN_CENTER | TF_HIGHLIGHT);
+	g.doText(GEN_ID, Vector2(400, 172), "v" + latest, TF_ALIGN_CENTER);
+	g.doText(GEN_ID, Vector2(400, 214), tm.translate("installed") + ": v" + BLOBBY3_VERSION,
+	         TF_ALIGN_CENTER | TF_SMALL_FONT);
+
+	if (ui::button(g, Vector2(400, 280), tm.translate("update"), true, 340))
+	{
+		UpdateChecker::dismissPrompt();
+		UpdateChecker::openReleasePage();
+		return;
+	}
+	// the release notes from GitHub, then back here
+	if (ui::button(g, Vector2(400, 345), tm.translate("changelog"), false, 340))
+	{
+		switchState(new ChangelogState(true));
+		return;
+	}
+	// until the game starts again; the corner button stays
+	if (ui::button(g, Vector2(400, 410), tm.translate("not now"), false, 340) || is_exiting())
+	{
+		UpdateChecker::dismissPrompt();
+		return;
+	}
+	// no prompt and no corner button for this version (a newer one asks again)
+	if (ui::button(g, Vector2(400, 475), tm.translate("skip version"), false, 340))
+	{
+		UpdateChecker::setSkippedVersion(latest);
+		UserConfig config;
+		config.loadFile("config.xml");
+		config.setString(UpdateChecker::CONFIG_SKIP, latest);
+		config.saveFile("config.xml");
+		return;
+	}
 }
 
 const char* MainMenuState::getStateName() const

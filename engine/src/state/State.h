@@ -98,6 +98,8 @@ public:
 	const char* getStateName() const override;
 private:
 	bool mVsPlayer = false;   ///< the "vs player" submenu (online / lan) is open
+	/// a newer release: update / changelog / not now / skip version
+	void stepUpdatePrompt();
 };
 
 /*! \class CreditsState

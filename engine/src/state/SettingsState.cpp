@@ -183,6 +183,7 @@ void SettingsState::save()
 	mConfig.setInteger("network_side", mNetworkSide);
 	mConfig.setBool(QuickChat::CONFIG, mQuickChat);
 	mConfig.setBool(UpdateChecker::CONFIG_AUTO, mAutoUpdate);
+	UpdateChecker::setAutoCheck(mAutoUpdate);
 
 	// the story progress is written by its reset row into mConfig;
 	// nothing to force here (a forced value would undo a reset)

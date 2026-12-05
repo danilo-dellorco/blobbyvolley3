@@ -25,7 +25,8 @@ the Free Software Foundation; either version 2 of the License, or
 class ChangelogState : public State
 {
 public:
-	ChangelogState() = default;
+	/// \p backToMenu: Back returns to the main menu (opened from the update prompt)
+	explicit ChangelogState(bool backToMenu = false) : mBackToMenu(backToMenu) {}
 	void init() override;
 	void step_impl() override;
 	const char* getStateName() const override;
@@ -52,6 +53,7 @@ private:
 	unsigned int mLastDragTime = 0;
 	unsigned int mLastFrameTicks = 0;
 	bool mWaitingRemote = false;
+	bool mBackToMenu = false;
 
 	void buildItems(const std::string& text, bool onlyFirstVersion);
 	void loadLocalFallback();

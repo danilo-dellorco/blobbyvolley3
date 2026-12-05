@@ -445,7 +445,12 @@ void ChangelogState::step_impl()
 
 	g.doOverlay(GEN_ID, Vector2(x0, BOTTOM + 2.f), Vector2(x1, 600), Color(8, 8, 16), 0.95f);
 	if (ui::button(g, Vector2(400, 560), g.getText(TextManager::ST_BACK), false, 220) || is_exiting())
-		switchState(new SettingsState(SettingsState::TAB_MORE));
+	{
+		if (mBackToMenu)
+			switchState(new MainMenuState());
+		else
+			switchState(new SettingsState(SettingsState::TAB_MORE));
+	}
 
 	if (maxScroll > 0.f)
 	{
