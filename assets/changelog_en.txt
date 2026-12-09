@@ -1,3 +1,7 @@
+v3.8.2
+gameplay:
+- super blob: a little less fast on the ground (it could not be controlled), a slightly higher jump (still quicker; never so high that a ball passes between it and the net).
+
 v3.8.1
 gameplay:
 - the float drops dead more softly: still sudden past the net, but no longer falling like a stone.

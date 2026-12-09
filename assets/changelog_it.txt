@@ -1,3 +1,7 @@
+v3.8.2
+gioco:
+- super blob: un po' meno veloce a terra (era incontrollabile), salto leggermente più alto (sempre più rapido; mai così alto che una palla passi tra lui e la rete).
+
 v3.8.1
 gioco:
 - la float cade in modo più morbido dopo il dead: sempre improvvisa dopo la rete, ma non più come un sasso.

@@ -494,7 +494,7 @@ PlayerInputAbs ScriptedInputSource::getNextInput()
 		const float blobHeight = size * 90.f - 1.f;
 		const float contactH = headOffset + headRadius + BALL_RADIUS;
 		setLuaGlobal("CONST_BLOBBY_JUMP", jump);
-		const float gravity = mMatch->gravityFactor(mSide);   // the super blob: quicker, same height
+		const float gravity = mMatch->gravityFactor(mSide);   // the super blob: quicker, a little higher
 		setLuaGlobal("CONST_BLOBBY_MAX_JUMP", mBlobGround + jump * jump / (GRAVITATION * gravity));
 		setLuaGlobal("CONST_BLOBBY_GRAVITY", -GRAVITATION * gravity);
 		setLuaGlobal("CONST_BLOBBY_GRAVITY_FACTOR", gravity);

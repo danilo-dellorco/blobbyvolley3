@@ -1179,7 +1179,7 @@ function OnGame()
 	if CONST_BLOBBY_SPEED then v_p = CONST_BLOBBY_SPEED end
 	h = CONST_BALL_RADIUS + (CONST_BLOBBY_HEAD_OFFSET or 19) + (CONST_BLOBBY_HEAD_RADIUS or 25)
 	if CONST_BLOBBY_V0 then v0 = CONST_BLOBBY_V0 end
-	-- the super blob: a quicker jump to the same height (its own gravity)
+	-- the super blob: a quicker jump, a little higher (its own gravity)
 	local gf = CONST_BLOBBY_GRAVITY_FACTOR or 1
 	pg = 0.88 * gf
 	pj = 0.44 * gf

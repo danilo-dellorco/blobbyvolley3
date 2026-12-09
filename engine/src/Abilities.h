@@ -40,7 +40,7 @@ enum class Ability
 	SHIELD,           ///< defensive: saves one point (floor / own goal)
 	WALL,             ///< defensive: a wall in mid-air in the own half sends attacks back
 	GIANT,            ///< defensive: the blob grows for a few seconds
-	SUPER_BLOB,       ///< defensive: a while much faster, a quicker jump, a little harder hits (the aura)
+	SUPER_BLOB,       ///< defensive: a while much faster, a quicker, slightly higher jump, a little harder hits (the aura)
 	COUNT,
 	/// legacy, never offered (outside COUNT: no picker, no draw, no bot kit):
 	/// two more touches until the point ends. It took the slot SUPER_BLOB has
@@ -88,14 +88,15 @@ namespace Abilities
 	constexpr float ORB_ORBIT_DY = -40.f;        // centre of the orbit above the blob centre
 	constexpr float ORB_TURN = 0.075f;           // radians per step (almost one turn a second)
 	constexpr int NINJA_BLOCK_DELAY = 25;        // steps after the player's smash before the shadow goes to block
-	// super blob: much faster on the ground, a quicker jump to the SAME height
-	// (jump speed x SUPER_JUMP, its gravity x SUPER_JUMP^2: the top is where a
-	// normal blob's is, reached and left sooner, so the ball does not pass
-	// under a blob that went too high), harder hits. Legs and power; the air
-	// belongs to the jetpack
-	constexpr float SUPER_SPEED = 1.6f;
+	// super blob: much faster on the ground, a quicker jump a little higher
+	// (jump speed x SUPER_JUMP, its gravity x SUPER_JUMP^2 / SUPER_HEIGHT: the
+	// top SUPER_HEIGHT times a normal blob's, reached and left sooner; never so
+	// high that a ball passes between its foot and the net), harder hits.
+	// Legs and power; the air belongs to the jetpack
+	constexpr float SUPER_SPEED = 1.5f;          // 1.6 could not be controlled
 	constexpr float SUPER_JUMP = 1.2f;
-	constexpr float SUPER_GRAVITY = SUPER_JUMP * SUPER_JUMP;
+	constexpr float SUPER_HEIGHT = 1.08f;        // 269 px (249): its foot 45 px over the net, the ball is 63
+	constexpr float SUPER_GRAVITY = SUPER_JUMP * SUPER_JUMP / SUPER_HEIGHT;
 	constexpr float SUPER_HIT = 1.06f;   // 1.12 sent it to the back wall and into the net
 	constexpr int SUPER_FADE_STEPS = 90;         // the aura flickers out in its last 1.2 s
 	constexpr float GIANT_SCALE = 1.45f;         // blob size (hit shape and sprite)

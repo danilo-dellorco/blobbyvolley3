@@ -481,7 +481,7 @@ namespace
 	}
 
 	/* Super blob (in place of the old extra touches in the picker): faster,
-	   a quicker jump to the same height, harder hits; over at the end of the point */
+	   a quicker, slightly higher jump, harder hits; over at the end of the point */
 	void testSuperBlob()
 	{
 		std::cout << "super blob\n";
@@ -552,7 +552,14 @@ namespace
 		std::printf("  20 steps: %.0f px walked (normal %.0f); jump %.0f px high (normal %.0f); a hit %.2f (normal %.2f)\n",
 		            w1, w0, GROUND - t1, GROUND - t0, h1, h0);
 		check(std::fabs(w1 - w0 * Abilities::SUPER_SPEED) < 2.f, "it walks SUPER_SPEED times as far");
-		check(std::fabs((GROUND - t1) - (GROUND - t0)) < 6.f, "it jumps as high as a normal blob (only quicker)");
+		check(std::fabs((GROUND - t1) - (GROUND - t0) * Abilities::SUPER_HEIGHT) < 6.f, "it jumps SUPER_HEIGHT times as high");
+		{
+			// at the top, by the net: no room for a ball between its foot and the net
+			const float foot = t1 + BLOBBY_LOWER_SPHERE + BLOBBY_LOWER_RADIUS;
+			const float gap = (NET_SPHERE_POSITION - NET_RADIUS) - foot;
+			std::printf("  top of the super jump: foot %.0f px over the net (a ball is %.0f)\n", gap, 2 * BALL_RADIUS);
+			check(gap < 2 * BALL_RADIUS - 10.f, "no ball passes between the super blob's foot and the net");
+		}
 		check(std::fabs(h1 - h0 * Abilities::SUPER_HIT) < 0.02f, "its hits are SUPER_HIT harder");
 		// over with the point
 		Setup s = makeMatch();
