@@ -27,15 +27,15 @@ namespace
 		{"power",     true,  32 * SEC, 8 * SEC},
 		{"ninja",     true,  40 * SEC, 10 * SEC},
 		{"jump",      true,  36 * SEC, 7 * SEC},
-		{"shrink",    true,  40 * SEC, 7 * SEC},
+		{"shrink",    true,  40 * SEC, 10 * SEC},   // 7 s ran out before it counted
 		{"heavy",     true,  36 * SEC, 6 * SEC},
 		{"orbs",      false, 44 * SEC, 16 * SEC},
 		// shield: armed 11 s (8 s: a preventive shield was mostly wasted)
 		{"shield",    false, 56 * SEC, 11 * SEC},
 		{"wall",      false, 44 * SEC, 8 * SEC},
 		{"giant",     false, 44 * SEC, 13 * SEC},
-		// super blob: defensive (legs and air to reach what would fall), 14 s
-		{"super",     false, 44 * SEC, 14 * SEC},
+		// super blob: defensive (legs and power to reach what would fall), 10 s
+		{"super",     false, 44 * SEC, 10 * SEC},
 		// legacy (Ability::EXTRA_TOUCHES, outside COUNT: never offered)
 		{"extra",     false, 44 * SEC, 0},
 	};

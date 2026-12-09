@@ -5,33 +5,105 @@
 <h1 align="center">Blobby Volley 3</h1>
 
 <p align="center">
-  Cross-platform <strong>1v1 arcade beach volleyball</strong> with jelly blobs for <strong>Android</strong>, <strong>Windows</strong>, and <strong>Linux</strong>.
+  <strong>Two jelly blobs. One net. Ten superpowers.</strong><br/>
+  Fast 1v1 arcade beach volleyball for <strong>Android</strong>, <strong>Windows</strong> and <strong>Linux</strong>.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.6.0-blue" alt="Version 3.6.0" />
+  <img src="https://img.shields.io/badge/version-3.8.0-blue" alt="Version 3.8.0" />
   <img src="https://img.shields.io/badge/platforms-Android%20%7C%20Windows%20%7C%20Linux-brightgreen" alt="Platforms" />
   <img src="https://img.shields.io/badge/license-GPL--2.0--or--later-orange" alt="License" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/danilo-dellorco/blobbyvolley3/releases/latest"><strong>Download the latest release</strong></a>
+  <a href="https://github.com/danilo-dellorco/blobbyvolley3/releases/latest"><strong>⬇ Download the latest release</strong></a>
 </p>
 
-**Blobby Volley 3** is a modernized, cross-platform enhanced edition of [Blobby Volley 2](https://github.com/danielknobe/blobbyvolley2). It is a physics-based 1v1 arcade volleyball game where two jelly blobs play across a net using simple **left, right, and jump** controls (up to 3 touches per side, rally scoring). Play solo against bots, 2-player local, over LAN, or on a dedicated server.
+**Blobby Volley 3** is a modern, enhanced edition of the cult classic [Blobby Volley 2](https://github.com/danielknobe/blobbyvolley2). The controls are still **left, right and jump**, with up to three touches per side and rally scoring, so you can learn it in ten seconds. Then come the powers, the charged serves, a story campaign and a lot of blobs with hats. Prefer the original? Turn it all off and play classic Blobby Volley, with the redrawn graphics and menus and smoother performance (up to 120 fps).
+
+Play against a bot, with a friend on the same keyboard, over LAN or on a dedicated server.
 
 <p align="center">
-  <img src="doc/screenshots/menu.png" alt="Main Menu" width="48%" />
+  <img src="doc/screenshots/menu.png" alt="The redesigned main menu" width="48%" />
   &nbsp;
-  <img src="doc/screenshots/gameplay.png" alt="In-Game Action" width="48%" />
+  <img src="doc/screenshots/power_shot.png" alt="Two Power Shots collide at the net at sunset" width="48%" />
 </p>
 
+---
+
+## Ten Powers, One Net
+
+Turn powers on and every match becomes a duel of timing. Each blob brings one ability (or picks from three with **Power Draft**). Use it at the right moment and the rally is yours.
+
+<p align="center">
+  <img src="doc/screenshots/ability_draft.png" alt="Power Draft: choose your ability" width="80%" />
+</p>
+
+| Giant Blob | Super Blob | Ninja |
+| :---: | :---: | :---: |
+| <img src="doc/screenshots/giant_blob.png" alt="Giant Blob on the night rooftop" width="270" /> | <img src="doc/screenshots/super_blob.png" alt="Super Blob on the snow court" width="270" /> | <img src="doc/screenshots/ninja.png" alt="Ninja shadow clone at sunset" width="270" /> |
+| Grow huge, jump higher, cover the whole court. | An aura of power: much faster, quicker jumps, harder hits. | A shadow blob sets you up for a super smash. |
+| **Jetpack** | **Guardian Orbs** | **Super Wall** |
+| <img src="doc/screenshots/jetpack.png" alt="Jetpack on the classic Blobby beach" width="270" /> | <img src="doc/screenshots/guardian_orbs.png" alt="Guardian Orbs in the jungle" width="270" /> | <img src="doc/screenshots/super_wall.png" alt="Super Wall above the net" width="270" /> |
+| Hold jump to fly. The exhaust deflects balls below you. | Seven orbs circle you and fire back every ball that hits them. | A wall in mid-air sends attacks back. |
+
+Plus **Power Shot** (your next touch fires the ball much faster, pictured at the top of this page), **Mini Blob** (your opponent shrinks), **Heavy Ball** (a weak reception for them) and **Shield** (saves one point). Cooldowns are configurable (25-300%), and **Rising Tempo** speeds the ball up with every direct return (a set slows it down again).
+
+<p align="center">
+  <img src="doc/screenshots/power_shot_charge.png" alt="A blob charged with Power Shot jumps at the net" width="48%" />
+  &nbsp;
+  <img src="doc/screenshots/serve.png" alt="Advanced Serve: the toss and the power gauge" width="48%" />
+</p>
+<p align="center"><em>Left: a charged Power Shot, one frame before impact. Right: <strong>Advanced Serve</strong>, where you time the toss and the gauge for floats, jump serves and skyballs.</em></p>
+
+---
+
+## Story Mode
+
+Privablob has fenced off the beach. Turnstiles, tickets and a fee for the shade. With Granny Pina in your corner, you take the courts back one henchman at a time, across **four chapters**, from the fenced beach to orbit. Every opponent has a look, a personality and their own powers, and the bosses use several at once.
+
+<p align="center">
+  <img src="doc/screenshots/story_turnstile.png" alt="Story Mode: the turnstile asks for a ticket" width="48%" />
+  &nbsp;
+  <img src="doc/screenshots/story_parasol.png" alt="Story Mode: talking back to Mister Parasol in the desert" width="48%" />
+</p>
+<p align="center">
+  <img src="doc/screenshots/story_versus.png" alt="Story Mode: the versus card before a match" width="48%" />
+  &nbsp;
+  <img src="doc/screenshots/story_map.png" alt="Story Mode: the chapter map" width="48%" />
+</p>
+
+Beat the campaign to unlock **Endless Mode**, a wave-based survival run, and some extras in the Blob Editor.
+
+---
+
+## Make Your Blob
+
+Pick a colour, then eyes, nose, mouth, extras and a hat. Sunglasses and a cap? A crown and fangs? Your blob plays in its own look, also online.
+
+<p align="center">
+  <img src="doc/screenshots/blob_editor.png" alt="The Blob Editor" width="80%" />
+</p>
+
+Then pick a court: sunny beach, sunset, jungle waterfall, snowy peaks, desert, a night rooftop, a gym, outer space or the original Blobby Volley beach. You can also choose the ball: volleyball, classic white, beach ball, football, basketball or tennis.
+
+---
+
+## Graphic Styles
+
+Switch anytime in **Settings -> Graphics**: the default `flat` style, `pixel` art or `comic`.
+
+| Flat (Default) | Pixel Art | Comic |
+| :---: | :---: | :---: |
+| <img src="doc/screenshots/gameplay.png" alt="Flat style" width="260" /> | <img src="doc/screenshots/style_pixel.png" alt="Pixel style" width="260" /> | <img src="doc/screenshots/style_comic.png" alt="Comic style" width="260" /> |
+
+---
 
 ## What's New vs Blobby Volley 2
 
-- **Modernized Visuals & Up to 120 FPS**: rendering is decoupled from the physics tick so the game runs smoothly at **30 / 60 / 90 / 120 fps** (120 fps default); all backgrounds, sprites, effects, UI, and the proportional Fredoka font have been redrawn in a clean modern style (`flat`), with switchable `pixel` and `comic` themes.
-- **Classic Physics, Enhanced Gameplay**: preserves the original Blobby Volley 2 physics feel while adding optional 10 special abilities, advanced serve, rising tempo, multi-set matches, Story Mode, Endless Mode, Training/Tutorial, and Soccer mode.
-- **Cross-Platform & Input**: native support for Android, Windows, and Linux with Touch (`swipe` / `arrow keys`), Keyboard, and Gamepad/Controller remapping.
+- **Modernized Visuals & Up to 120 FPS**: rendering is decoupled from the physics tick so the game runs smoothly at **30 / 60 / 90 / 120 fps** (120 fps default). All backgrounds, sprites, effects, UI and the proportional Fredoka font have been redrawn in a clean modern style (`flat`), with switchable `pixel` and `comic` themes.
+- **Classic Physics, Enhanced Gameplay**: the original Blobby Volley 2 physics feel, plus 10 optional special abilities, advanced serve, rising tempo, multi-set matches, Story Mode, Endless Mode, Training/Tutorial and Soccer mode.
+- **Cross-Platform & Input**: native support for Android, Windows and Linux with Touch (`swipe` / `arrow keys`), Keyboard and Gamepad/Controller remapping.
 
 ---
 
@@ -83,22 +155,12 @@ blobby-server.exe -n            # Windows: from the unzipped folder
 
 ---
 
-## Graphic Styles
-
-Switchable anytime in **Settings -> Graphics** (`flat`, `pixel`, and `comic`):
-
-| Flat (Default) | Pixel Art | Comic |
-| :---: | :---: | :---: |
-| <img src="doc/screenshots/gameplay.png" alt="Flat style" width="260" /> | <img src="doc/screenshots/style_pixel.png" alt="Pixel style" width="260" /> | <img src="doc/screenshots/style_comic.png" alt="Comic style" width="260" /> |
-
----
-
 ## Key Features
 
 - **Cross-Platform**: native builds for **Android** (`it.sixpain.blobby3`: `arm64-v8a`, `armeabi-v7a`, `x86_64`), **Windows** (x64), and **Linux**, plus a standalone **`blobby-server`** dedicated server.
 - **Graphic Styles & 120 FPS Display**: switchable `flat` (default), `pixel`, and `comic` themes, `stretched` or `4:3` letterboxed aspect ratios, and **up to 120 fps** rendering (`30 / 60 / 90 / 120 fps`) decoupled from physics speed.
 - **Special Abilities & Mechanics**:
-  - **10 optional powers** (*Power Shot, Ninja, Jetpack, Mini Blob, Heavy Ball, Slow Motion, Shield, Super Wall, Giant Blob, Super Blob*) with optional **Power Draft**, configurable cooldowns (25-300%), **Rising Tempo**, and **Advanced Serve**.
+  - **10 optional powers** (*Power Shot, Ninja, Jetpack, Mini Blob, Heavy Ball, Guardian Orbs, Shield, Super Wall, Giant Blob, Super Blob*) with optional **Power Draft**, configurable cooldowns (25-300%), **Rising Tempo**, and **Advanced Serve**.
   - **Coin toss** before matches and **multi-set** support (1, 3, or 5 sets).
 - **Game Modes**:
   - **Story Mode**: single-player campaign across multiple tournaments with dialogues and boss matches.

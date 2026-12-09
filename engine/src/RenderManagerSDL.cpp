@@ -26,6 +26,9 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
 
 #include "View.h"
 
@@ -1045,7 +1048,34 @@ void RenderManagerSDL::refresh()
 		static int frame = 0;
 		const char* at = std::getenv("BV_SCREENSHOT_FRAME");
 		const int target = at ? std::atoi(at) : 15;
-		if (++frame == target && mRenderTarget)
+		// a burst: BV_SCREENSHOT_EVERY=n saves every n frames from the target on,
+		// BV_SCREENSHOT_COUNT of them (shot_000.bmp, shot_001.bmp, ...), then exits
+		const char* every = std::getenv("BV_SCREENSHOT_EVERY");
+		const int step = every ? std::max(1, std::atoi(every)) : 0;
+		const char* count = std::getenv("BV_SCREENSHOT_COUNT");
+		const int shots = count ? std::max(1, std::atoi(count)) : 1;
+		++frame;
+		if (step && frame >= target && (frame - target) % step == 0 && mRenderTarget)
+		{
+			const int index = (frame - target) / step;
+			std::string file = shot;
+			const std::string::size_type dot = file.rfind('.');
+			char num[16];
+			std::snprintf(num, sizeof num, "_%03d", index);
+			file.insert(dot == std::string::npos ? file.size() : dot, num);
+			int tw = 800, th = 600;
+			SDL_QueryTexture(mRenderTarget, nullptr, nullptr, &tw, &th);
+			SDL_SetRenderTarget(mRenderer, mRenderTarget);
+			if (SDL_Surface* surf = SDL_CreateRGBSurfaceWithFormat(0, tw, th, 32, SDL_PIXELFORMAT_ARGB8888))
+			{
+				if (SDL_RenderReadPixels(mRenderer, nullptr, SDL_PIXELFORMAT_ARGB8888, surf->pixels, surf->pitch) == 0)
+					SDL_SaveBMP(surf, file.c_str());
+				SDL_FreeSurface(surf);
+			}
+			if (index + 1 >= shots)
+				std::exit(0);
+		}
+		if (!step && frame == target && mRenderTarget)
 		{
 			int tw = 800, th = 600;
 			SDL_QueryTexture(mRenderTarget, nullptr, nullptr, &tw, &th);
@@ -1060,6 +1090,52 @@ void RenderManagerSDL::refresh()
 			std::exit(0);
 		}
 	}
+#ifdef BLOBBY_CHEATS
+	// test builds: BV_RECORD="<command>" pipes every frame (raw BGRA, from
+	// BV_RECORD_FRAME on, BV_RECORD_COUNT of them) into the command's stdin,
+	// e.g. ffmpeg -f rawvideo -pix_fmt bgra -s {size} -i - out.mp4, then exits.
+	// SpeedController: one game step per frame and no frame drop meanwhile
+	if (const char* cmd = std::getenv("BV_RECORD"))
+	{
+		static FILE* pipe = nullptr;
+		static int frame = 0;
+		static std::vector<unsigned char> pixels;
+		const int start = std::getenv("BV_RECORD_FRAME") ? std::atoi(std::getenv("BV_RECORD_FRAME")) : 1;
+		const int count = std::getenv("BV_RECORD_COUNT") ? std::atoi(std::getenv("BV_RECORD_COUNT")) : 900;
+		if (++frame >= start && mRenderTarget)
+		{
+			int tw = 800, th = 600;
+			SDL_QueryTexture(mRenderTarget, nullptr, nullptr, &tw, &th);
+			if (!pipe)
+			{
+				// {size} in the command becomes the frame size (WxH)
+				std::string full = cmd;
+				const std::string::size_type at = full.find("{size}");
+				if (at != std::string::npos)
+					full.replace(at, 6, std::to_string(tw) + "x" + std::to_string(th));
+#ifdef _WIN32
+				pipe = _popen(full.c_str(), "wb");
+#else
+				pipe = popen(full.c_str(), "w");
+#endif
+			}
+			pixels.resize((size_t)tw * th * 4);
+			SDL_SetRenderTarget(mRenderer, mRenderTarget);
+			if (pipe && SDL_RenderReadPixels(mRenderer, nullptr, SDL_PIXELFORMAT_ARGB8888, pixels.data(), tw * 4) == 0)
+				std::fwrite(pixels.data(), 1, pixels.size(), pipe);
+			if (frame - start + 1 >= count)
+			{
+				if (pipe)
+#ifdef _WIN32
+					_pclose(pipe);
+#else
+					pclose(pipe);
+#endif
+				std::exit(0);
+			}
+		}
+	}
+#endif
 
 	SDL_SetRenderTarget(mRenderer, nullptr);
 

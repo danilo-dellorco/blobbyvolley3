@@ -481,7 +481,7 @@ namespace
 	}
 
 	/* Super blob (in place of the old extra touches in the picker): faster,
-	   a higher jump, a little harder hits; over at the end of the point */
+	   a quicker jump to the same height, harder hits; over at the end of the point */
 	void testSuperBlob()
 	{
 		std::cout << "super blob\n";
@@ -505,7 +505,8 @@ namespace
 			{
 				check(m.useAbility(LEFT_PLAYER), "super blob activated");
 				check(std::fabs(m.speedFactor(LEFT_PLAYER) - Abilities::SUPER_SPEED) < 1e-4f, "faster");
-				check(std::fabs(m.jumpFactor(LEFT_PLAYER) - Abilities::SUPER_JUMP) < 1e-4f, "a higher jump");
+				check(std::fabs(m.jumpFactor(LEFT_PLAYER) - Abilities::SUPER_JUMP) < 1e-4f, "a quicker jump");
+				check(std::fabs(m.gravityFactor(LEFT_PLAYER) - Abilities::SUPER_GRAVITY) < 1e-4f, "its own gravity");
 			}
 			settle(m, Vector2(700, -2600), Vector2(0, 0), Vector2(100, GROUND), Vector2(600, GROUND));
 			s.in[LEFT_PLAYER]->setInput(PlayerInput(false, true, false));
@@ -551,7 +552,7 @@ namespace
 		std::printf("  20 steps: %.0f px walked (normal %.0f); jump %.0f px high (normal %.0f); a hit %.2f (normal %.2f)\n",
 		            w1, w0, GROUND - t1, GROUND - t0, h1, h0);
 		check(std::fabs(w1 - w0 * Abilities::SUPER_SPEED) < 2.f, "it walks SUPER_SPEED times as far");
-		check((GROUND - t1) > (GROUND - t0) * 1.18f && (GROUND - t1) < (GROUND - t0) * 1.35f, "it jumps 18..35 % higher");
+		check(std::fabs((GROUND - t1) - (GROUND - t0)) < 6.f, "it jumps as high as a normal blob (only quicker)");
 		check(std::fabs(h1 - h0 * Abilities::SUPER_HIT) < 0.02f, "its hits are SUPER_HIT harder");
 		// over with the point
 		Setup s = makeMatch();
@@ -2747,6 +2748,9 @@ namespace
 		LanPlayer a, b;
 		a.name = "host";
 		b.name = "guest";
+		// the host's blob with the rainbow glow, the guest's with the dark aura
+		a.oscillate = a.glow = true;
+		b.aura = b.darkAura = true;
 		auto host = LanSession::host(settings, a);
 		check(host != nullptr, "LAN: the host opens its port");
 		if (!host)
@@ -2769,6 +2773,11 @@ namespace
 		check(ready, "LAN: host and guest connect");
 		if (!ready)
 			return;
+		// the look goes across with its glows (the opponent saw none before)
+		check(guest->remote().oscillate && guest->remote().glow && !guest->remote().aura && !guest->remote().darkAura,
+		      "LAN: the guest sees the host's rainbow glow");
+		check(host->remote().aura && host->remote().darkAura && !host->remote().glow && !host->remote().oscillate,
+		      "LAN: the host sees the guest's auras");
 		// a pause asked during a rally, then declined
 		guest->sendPauseAsk(true);
 		bool ask = false;

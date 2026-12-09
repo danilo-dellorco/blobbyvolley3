@@ -124,7 +124,7 @@ void DuelMatch::applyAbilities()
 	mAbilities.step(mLogic->isGameRunning() && mLogic->isBallValid());
 	for (PlayerSide p : {LEFT_PLAYER, RIGHT_PLAYER})
 	{
-		mPhysicWorld->setAbilityModifiers(p, speedFactor(p), jumpFactor(p), blobSize(p));
+		mPhysicWorld->setAbilityModifiers(p, speedFactor(p), jumpFactor(p), blobSize(p), gravityFactor(p));
 		mPhysicWorld->setHitFactor(p, hitFactor(p));
 		mPhysicWorld->setWall(p, mAbilities.active(p, Ability::WALL));
 		mPhysicWorld->setClone(p, mAbilities.active(p, Ability::NINJA));
@@ -140,6 +140,11 @@ void DuelMatch::applyAbilities()
 float DuelMatch::speedFactor(PlayerSide side) const
 {
 	return mAbilities.active(side, Ability::SUPER_BLOB) ? Abilities::SUPER_SPEED : 1.f;
+}
+
+float DuelMatch::gravityFactor(PlayerSide side) const
+{
+	return mAbilities.active(side, Ability::SUPER_BLOB) ? Abilities::SUPER_GRAVITY : 1.f;
 }
 
 float DuelMatch::jumpFactor(PlayerSide side) const

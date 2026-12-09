@@ -1,3 +1,13 @@
+v3.8.0
+gameplay:
+- the perfect float is harder to receive: it flies its plain line, carries a little long just before it dies, then drops dead right past the net, suddenly.
+- the float leaves pale afterimages behind it and a pale ball ahead, where it seems to be going.
+- super blob: much faster, a quicker jump to the same height (the ball no longer passes under a blob that went too high) and harder hits; it lasts 10 s (was 14).
+- mini blob lasts 10 s (was 7).
+- heavy ball: the set and the spike on it are a little less heavy.
+lan:
+- the opponent's blob shows its glow, aura and rainbow too (lan needs both players on 3.8.0).
+
 v3.7.0
 gameplay:
 - new power super blob (defensive, replaces extra touches): an aura of power for 14 s, a third faster, jumps about 25% higher and hits a little harder.

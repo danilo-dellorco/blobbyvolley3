@@ -115,7 +115,7 @@ namespace
 			 {225, 235, 255, "angry", "none", "fangs", "none", "headband"},
 			 "Union", 52, {A::SUPER_BLOB}, 9, "snow.bmp", 4,
 			 {{OPP, "you made a lot of noise down there. up here, noise brings avalanches."},
-			  {OPP, "and when my aura lights up, i run faster and jump higher than you. counsel redtape licensed it to me. legally."}},
+			  {OPP, "and when my aura lights up, i run faster and hit harder than you. counsel redtape licensed it to me. legally."}},
 			 {{OPP, "fine. go up. counsel redtape will bury you in paper."},
 			  {PINA, "(radio) redtape wrote every patent on this mountain. three powers. be careful, kid."}},
 			 {{OPP, "the mountain doesn't care about your dreams."},

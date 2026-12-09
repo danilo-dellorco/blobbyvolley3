@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 /* includes */
 #include <algorithm>
+#include <cstdlib>
 
 #include <SDL.h>
 
@@ -92,6 +93,15 @@ int SpeedController::takeSteps()
 	const Uint64 now = SDL_GetPerformanceCounter();
 	const double dt = double(now - mLastStepTime) / SDL_GetPerformanceFrequency();
 	mLastStepTime = now;
+#ifdef BLOBBY_CHEATS
+	// test builds: a recording (BV_RECORD) takes one game step per frame
+	static const bool recording = std::getenv("BV_RECORD") != nullptr;
+	if (recording)
+	{
+		mStepFraction = 1.f;
+		return 1;
+	}
+#endif
 	if (mLocked)
 	{
 		mStepFraction = 1.f;
@@ -156,6 +166,10 @@ void SpeedController::update()
 		mFramedrop = true;
 	} else
 		mFramedrop = false;
+#ifdef BLOBBY_CHEATS
+	if (std::getenv("BV_RECORD"))
+		mFramedrop = false;   // every frame is recorded
+#endif
 
 	mCounter++;
 

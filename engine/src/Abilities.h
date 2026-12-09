@@ -88,12 +88,15 @@ namespace Abilities
 	constexpr float ORB_ORBIT_DY = -40.f;        // centre of the orbit above the blob centre
 	constexpr float ORB_TURN = 0.075f;           // radians per step (almost one turn a second)
 	constexpr int NINJA_BLOCK_DELAY = 25;        // steps after the player's smash before the shadow goes to block
-	// super blob: a third faster, a higher jump (about 25 % higher: height
-	// goes with the square), the hits a touch harder. A defence that reaches
-	// the balls a normal blob loses: legs and air, not a giant's size
-	constexpr float SUPER_SPEED = 1.35f;
+	// super blob: much faster on the ground, a quicker jump to the SAME height
+	// (jump speed x SUPER_JUMP, its gravity x SUPER_JUMP^2: the top is where a
+	// normal blob's is, reached and left sooner, so the ball does not pass
+	// under a blob that went too high), harder hits. Legs and power; the air
+	// belongs to the jetpack
+	constexpr float SUPER_SPEED = 1.45f;
 	constexpr float SUPER_JUMP = 1.12f;
-	constexpr float SUPER_HIT = 1.07f;
+	constexpr float SUPER_GRAVITY = SUPER_JUMP * SUPER_JUMP;
+	constexpr float SUPER_HIT = 1.12f;
 	constexpr int SUPER_FADE_STEPS = 90;         // the aura flickers out in its last 1.2 s
 	constexpr float GIANT_SCALE = 1.45f;         // blob size (hit shape and sprite)
 	constexpr float GIANT_JUMP = 1.06f;          // jump speed of a giant blob (about 12 % higher)
@@ -104,9 +107,10 @@ namespace Abilities
 	constexpr float JETPACK_EXHAUST_W = 46.f;    // half-width of jet flame exhaust defense under the blob
 	constexpr float JETPACK_EXHAUST_H = 75.f;    // height of jet flame exhaust defense under the blob
 	// speed of the opponent's hits on a heavy ball: the reception is the
-	// heaviest; the set and the spike stay a little heavy too now (barely
-	// enough to feel, so it is not trivial to simply smash it right back)
-	constexpr float HEAVY_BALL_FACTORS[] = {0.65f, 0.68f, 0.76f};
+	// heaviest; the set and the spike stay a little heavy too (barely enough
+	// to feel, so it is not trivial to simply smash it right back). Between
+	// 3.1.6 (0.72, 0.82) and the dark self's (0.68, 0.76), which was too much
+	constexpr float HEAVY_BALL_FACTORS[] = {0.65f, 0.70f, 0.79f};
 	constexpr int HEAVY_BALL_STEPS = sizeof(HEAVY_BALL_FACTORS) / sizeof(HEAVY_BALL_FACTORS[0]);
 	constexpr float JETPACK_THRUST = 0.9f;       // upward push per step while jump is held
 	constexpr float JETPACK_MAX_UP = 6.f;        // max climbing speed from the thrust

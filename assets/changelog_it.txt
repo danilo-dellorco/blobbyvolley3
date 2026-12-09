@@ -1,3 +1,13 @@
+v3.8.0
+gioco:
+- la float perfetta è più difficile da ricevere: segue la sua traiettoria, si allunga un po' proprio prima di morire e poi cade di colpo subito dopo la rete.
+- la float lascia dietro di sé delle immagini pallide e una palla pallida davanti, dove sembra andare.
+- super blob: molto più veloce, salto più rapido alla stessa altezza (la palla non passa più sotto un blob saltato troppo in alto) e colpi più forti; dura 10 s (prima 14).
+- mini blob dura 10 s (prima 7).
+- palla pesante: l'alzata e la schiacciata sono un po' meno pesanti.
+lan:
+- il blob avversario mostra anche il suo bagliore, l'aura e l'arcobaleno (in lan servono entrambi su 3.8.0).
+
 v3.7.0
 gioco:
 - nuovo potere super blob (difensivo, al posto dei tocchi extra): un'aura di potenza per 14 s, un terzo più veloce, salti circa del 25% più alti e colpi un po' più forti.

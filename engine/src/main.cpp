@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 /* includes */
 #include <chrono>
 #include <ctime>
+#include <cstdlib>
 #include <cstring>
 #include <sstream>
 #include <atomic>
@@ -318,6 +319,13 @@ int main(int argc, char* argv[])
 					std::string(start) == "lastwin" ? StorySceneState::Kind::LAST_WIN : StorySceneState::Kind::LAST_LOSE)));
 			else if (std::string(start) == "laststand")
 				app.switchToState(std::unique_ptr<State>(LocalGameState::lastStand()));
+			else if (std::string(start) == "match")   // a match vs the bot (its power picker)
+				app.switchToState(std::unique_ptr<State>(new LocalGameState()));
+			else if (std::string(start) == "map")   // the story map
+				app.switchToState(std::unique_ptr<State>(new StoryState(0)));
+			else if (std::string(start).rfind("scene:", 0) == 0)   // scene:<n> the talk before story match n (screenshots)
+				app.switchToState(std::unique_ptr<State>(new StorySceneState(std::atoi(start + 6),
+					StorySceneState::Kind::PRE)));
 			else if (std::string(start) == "emperorpre")
 				app.switchToState(std::unique_ptr<State>(new StorySceneState((int)Story::baseMatches().size() - 1,
 					StorySceneState::Kind::PRE)));

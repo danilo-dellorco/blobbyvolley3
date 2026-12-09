@@ -43,6 +43,10 @@ struct LanPlayer
 	unsigned int color = 0;
 	bool oscillate = false;
 	std::vector<std::string> parts;
+	// the story's rewards on the blob (the sender checks it has unlocked them)
+	bool glow = false;       ///< Story::glowOn (also on with the rainbow)
+	bool aura = false;       ///< Story::auraOn
+	bool darkAura = false;   ///< Story::darkAuraOn
 
 	/// the player's own blob: the one of the network side (Settings -> network)
 	static LanPlayer fromConfig(const IUserConfigReader& config);
@@ -82,7 +86,7 @@ class LanSession
 {
 public:
 	static constexpr unsigned short PORT = BLOBBY_PORT + 1;
-	static constexpr int PROTOCOL = 2;
+	static constexpr int PROTOCOL = 3;   // 3: the glows of the blob (LanPlayer)
 	/// the first steps of a match nobody moves: both phones know them
 	static constexpr int PREFILL = 4;
 	/// own steps in one packet at most (RakNet's MTU is 576 bytes)

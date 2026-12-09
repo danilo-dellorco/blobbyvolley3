@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include "UserConfig.h"
 
 /* includes */
+#include <cstdlib>
 #include <iostream>
 #include <map>
 #include <limits>
@@ -76,6 +77,11 @@ PlayerIdentity UserConfig::loadPlayerIdentity(PlayerSide side, bool force_human)
 		name = getBool(prefix + "_player_human") ?
 					getString(prefix + "_player_name") :
 					getString(prefix + "_script_name") + ".lua";
+#ifdef BLOBBY_CHEATS
+		// test builds: a recording (BV_RECORD) shows the bots' player names
+		if (std::getenv("BV_RECORD"))
+			name = getString(prefix + "_player_name");
+#endif
 	}
 
 	PlayerIdentity player = PlayerIdentity(name);

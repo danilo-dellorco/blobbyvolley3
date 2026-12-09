@@ -1368,7 +1368,8 @@ void LocalGameState::drawServeHud()
 		if (!mine(p) || !mMatch->receiveLimited(p))
 			continue;
 		const float f = mMatch->jumpFactor(p);
-		const float rise = BLOBBY_MAX_JUMP_HEIGHT * f * f;   // jump height goes with the square of the speed
+		// jump height goes with the square of the speed, over the gravity
+		const float rise = BLOBBY_MAX_JUMP_HEIGHT * f * f / mMatch->gravityFactor(p);
 		const float y = GROUND_PLANE_HEIGHT - rise - BLOBBY_HEIGHT / 2.f - 6.f;
 		const float x = blobPos(p).x;
 		const float a = 0.55f + 0.15f * std::sin(now * 0.006f);

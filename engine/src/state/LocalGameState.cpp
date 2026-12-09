@@ -385,22 +385,23 @@ void LocalGameState::init()
 	}
 	if (mLan)
 	{
-		// only the own blob may glow (the other phone does not say)
-		const int own = config->getInteger("network_side") == RIGHT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER;
-		const bool glow = Story::glowOn(*config, own);
-		const bool aura = Story::auraOn(*config, own);
-		mGlow[LEFT_PLAYER] = mGlow[RIGHT_PLAYER] = false;
-		mAura[LEFT_PLAYER] = mAura[RIGHT_PLAYER] = false;
-		mGlow[mLanSide] = glow;
-		mAura[mLanSide] = aura;
-		mDarkAura[LEFT_PLAYER] = mDarkAura[RIGHT_PLAYER] = false;
-		mDarkAura[mLanSide] = Story::darkAuraOn(*config, own);
+		// each blob glows as its own phone says (LanPlayer: the sender checks
+		// it has unlocked the glows)
+		for (PlayerSide side : {LEFT_PLAYER, RIGHT_PLAYER})
+		{
+			const LanPlayer& p = side == mLanSide ? mLan->me() : mLan->remote();
+			mGlow[side] = p.glow;
+			mAura[side] = p.aura;
+			mDarkAura[side] = p.darkAura;
+		}
 	}
 	Haptics::reloadSettings();
 	PlayerIdentity leftPlayer = config->loadPlayerIdentity(LEFT_PLAYER, false);
 	PlayerIdentity rightPlayer = config->loadPlayerIdentity(RIGHT_PLAYER, false);
-	// the rainbow glow is a reward of the story (blob editor): not before it
-	if (!Story::completed())
+	// the rainbow glow is a reward of the story (blob editor): not before it.
+	// LAN: each phone checks its own blob (LanPlayer::fromConfig), the
+	// opponent's rainbow is shown even if this player has not won the story
+	if (!Story::completed() && !mLan)
 	{
 		leftPlayer.setOscillating(false);
 		rightPlayer.setOscillating(false);
@@ -566,6 +567,15 @@ void LocalGameState::init()
 				mBotPick = chosen == Ability::NONE ? -1 : (int)chosen;
 				if (mBotPick >= 0)
 					mPick[side] = mBotPick;
+#ifdef BLOBBY_CHEATS
+				// test builds: BV_LEFTPOWER / BV_RIGHTPOWER (ids) give each bot its power (recordings)
+				if (const char* id = std::getenv(side == LEFT_PLAYER ? "BV_LEFTPOWER" : "BV_RIGHTPOWER"))
+				{
+					const Ability forced = Abilities::fromId(id);
+					if (forced != Ability::NONE)
+						mPick[side] = (int)forced;
+				}
+#endif
 			}
 			// power draft: a human chooses from 3 random powers
 			if (draft && mHuman[side])

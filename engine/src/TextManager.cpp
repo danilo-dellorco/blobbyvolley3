@@ -329,7 +329,7 @@ void TextManager::setDefault()
 	mStrings[AB_WALL_D] = "a wall in mid-air sends attacks back (breaks after 3 hits or a super shot)";
 	mStrings[AB_GIANT_D] = "you grow much bigger and jump higher for a few seconds";
 	mStrings[AB_SUPER] = "super blob";
-	mStrings[AB_SUPER_D] = "an aura of power: faster, higher jumps and a little harder hits for a few seconds";
+	mStrings[AB_SUPER_D] = "an aura of power: much faster, quicker jumps and harder hits for a few seconds";
 	mStrings[AB_SAVED] = "saved!";
 	mStrings[AB_COOLDOWN] = "recharge";
 	mStrings[ST_AB_COOLDOWN] = "ability recharge";

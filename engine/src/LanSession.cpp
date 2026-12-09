@@ -86,6 +86,9 @@ namespace
 		s.Write((unsigned char)std::min<std::size_t>(p.parts.size(), 16));
 		for (std::size_t i = 0; i < p.parts.size() && i < 16; ++i)
 			writeString(s, p.parts[i]);
+		s.Write(p.glow);
+		s.Write(p.aura);
+		s.Write(p.darkAura);
 	}
 
 	bool readPlayer(RakNet::BitStream& s, LanPlayer& p)
@@ -103,6 +106,8 @@ namespace
 			if (part.compare(0, 9, "gfx/blob/") == 0 && part.find("..") == std::string::npos)
 				p.parts.push_back(part);
 		}
+		if (!s.Read(p.glow) || !s.Read(p.aura) || !s.Read(p.darkAura))
+			return false;
 		if (p.name.empty())
 			p.name = "?";
 		if (p.name.size() > 32)
@@ -517,6 +522,9 @@ LanPlayer LanPlayer::fromConfig(const IUserConfigReader& config)
 	                config.getInteger(prefix + "_blobby_color_b")).toInt();
 	p.oscillate = config.getBool(prefix + "_blobby_oscillate") && Story::completed();   // a reward of the story
 	p.parts = BlobParts::fromConfig(config, side);
+	p.glow = Story::glowOn(config, side);
+	p.aura = Story::auraOn(config, side);
+	p.darkAura = Story::darkAuraOn(config, side);
 	return p;
 }
 

@@ -52,7 +52,7 @@ class PhysicWorld : public ObjectCounter<PhysicWorld>
 		/// special abilities: per player multipliers (speed, jump, blob size)
 		/// and the ball time scale (1 = normal; > 1 at a rising tempo).
 		/// Set by DuelMatch every step.
-		void setAbilityModifiers(PlayerSide player, float speed, float jump, float size);
+		void setAbilityModifiers(PlayerSide player, float speed, float jump, float size, float gravity = 1.f);
 		void setBallTimeScale(float scale) { mBallTimeScale = scale; }
 		float getBallTimeScale() const { return mBallTimeScale; }
 		/// gravity multiplier of the ball (topspin of a power shot), 1 = normal
@@ -163,6 +163,7 @@ class PhysicWorld : public ObjectCounter<PhysicWorld>
 
 		float mSpeedFactor[MAX_PLAYERS] = {1.f, 1.f};
 		float mJumpFactor[MAX_PLAYERS] = {1.f, 1.f};
+		float mGravityFactor[MAX_PLAYERS] = {1.f, 1.f};   ///< the blob's gravity (and jump buffer)
 		float mBlobSize[MAX_PLAYERS] = {1.f, 1.f};
 		float mHitFactor[MAX_PLAYERS] = {1.f, 1.f};
 		float mBallTimeScale = 1.f;

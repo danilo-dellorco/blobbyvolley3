@@ -169,7 +169,8 @@ void PhysicWorld::blobbyStartAnimation(PlayerSide player)
 
 void PhysicWorld::handleBlob(PlayerSide player, PlayerInput input)
 {
-	float currentBlobbyGravity = GRAVITATION;
+	const float gravity = mGravityFactor[player];
+	float currentBlobbyGravity = GRAVITATION * gravity;
 
 	if (input.up)
 	{
@@ -179,7 +180,7 @@ void PhysicWorld::handleBlob(PlayerSide player, PlayerInput input)
 			blobbyStartAnimation( player );
 		}
 
-		currentBlobbyGravity -= BLOBBY_JUMP_BUFFER;
+		currentBlobbyGravity -= BLOBBY_JUMP_BUFFER * gravity;
 	}
 
 	if ((input.left || input.right) && blobHitGround(player))
@@ -539,7 +540,7 @@ PlayerInput PhysicWorld::cloneInput(PlayerSide p, bool gameRunning) const
 				std::vector<float> rise;
 				{
 					float y = 0.f, v = BLOBBY_JUMP_ACCELERATION * mJumpFactor[p];
-					const float g = GRAVITATION - BLOBBY_JUMP_BUFFER;
+					const float g = (GRAVITATION - BLOBBY_JUMP_BUFFER) * mGravityFactor[p];
 					while (v < 0.f && rise.size() < 60)
 					{
 						y -= 0.5f * g + v;   // the same integration as handleBlob
@@ -733,10 +734,11 @@ void PhysicWorld::handleBallWorldCollisions()
 		// mBallVelocity = mBallVelocity.reflect( Vector2( mBallPosition, Vector2 (NET_POSITION_X, temp) ).normalise()).scale(0.75);
 	}
 }
-void PhysicWorld::setAbilityModifiers(PlayerSide player, float speed, float jump, float size)
+void PhysicWorld::setAbilityModifiers(PlayerSide player, float speed, float jump, float size, float gravity)
 {
 	mSpeedFactor[player] = speed;
 	mJumpFactor[player] = jump;
+	mGravityFactor[player] = gravity;
 	mBlobSize[player] = size;
 }
 
@@ -752,7 +754,7 @@ void PhysicWorld::jetpackThrust(PlayerSide player, float thrust, float maxUp, fl
 	if (vy > -maxUp)
 		vy = std::max(vy - thrust, -maxUp);
 	// never past the ceiling in this step (the jump buffer halves gravity)
-	const float bufferedGravity = 0.5f * (GRAVITATION - BLOBBY_JUMP_BUFFER);
+	const float bufferedGravity = 0.5f * (GRAVITATION - BLOBBY_JUMP_BUFFER) * mGravityFactor[player];
 	vy = std::max(vy, ceiling - mBlobPosition[player].y - bufferedGravity);
 }
 

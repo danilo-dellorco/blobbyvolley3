@@ -177,7 +177,7 @@
 	<string english = "a wall in mid-air sends attacks back (breaks after 3 hits or a super shot)" translation = "un muro a mezz'aria respinge gli attacchi (si rompe dopo 3 colpi o un super tiro)" />
 	<string english = "you grow much bigger and jump higher for a few seconds" translation = "diventi enorme e salti più in alto per qualche secondo" />
 	<string english = "super blob" translation = "super blob" />
-	<string english = "an aura of power: faster, higher jumps and a little harder hits for a few seconds" translation = "un'aura di potenza: per qualche secondo più veloce, salti più alti e colpi un po' più forti" />
+	<string english = "an aura of power: much faster, quicker jumps and harder hits for a few seconds" translation = "un'aura di potenza: per qualche secondo molto più veloce, salti più rapidi e colpi più forti" />
 	<string english = "saved!" translation = "salvato!" />
 	<string english = "recharge" translation = "ricarica" />
 	<string english = "ability recharge" translation = "ricarica abilita" />
@@ -368,7 +368,7 @@
 	<string english = "avalanche" translation = "valanga" />
 	<string english = "enforcer of the peaks" translation = "esattore delle vette" />
 	<string english = "you made a lot of noise down there. up here, noise brings avalanches." translation = "hai fatto un gran rumore laggiù. quassù il rumore porta le valanghe." />
-	<string english = "and when my aura lights up, i run faster and jump higher than you. counsel redtape licensed it to me. legally." translation = "e quando la mia aura si accende, corro più veloce e salto più in alto di te. me l'ha concessa l'avvocata cartabollata. legalmente." />
+	<string english = "and when my aura lights up, i run faster and hit harder than you. counsel redtape licensed it to me. legally." translation = "e quando la mia aura si accende, corro più veloce e colpisco più forte di te. me l'ha concessa l'avvocata cartabollata. legalmente." />
 	<string english = "fine. go up. counsel redtape will bury you in paper." translation = "va bene. sali pure. l'avvocata cartabollata ti seppellirà sotto le scartoffie." />
 	<string english = "(radio) redtape wrote every patent on this mountain. three powers. be careful, kid." translation = "(radio) cartabollata ha scritto ogni brevetto di questa montagna. tre poteri. stai attento, ragazzo." />
 	<string english = "the mountain doesn't care about your dreams." translation = "alla montagna non importa dei tuoi sogni." />
