@@ -1,6 +1,6 @@
 {
-  "version": "3.8.0",
-  "android": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.8.0/blobby3-3.8.0.apk",
-  "windows": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.8.0/blobby-windows-3.8.0.zip",
-  "notes": "gameplay:\n- the perfect float is harder to receive: it flies its plain line, carries a little long just before it dies, then drops dead right past the net, suddenly.\n- the float leaves pale afterimages behind it and a pale ball ahead, where it seems to be going.\n- super blob: much faster, a quicker jump to the same height (the ball no longer passes under a blob that went too high) and harder hits; it lasts 10 s (was 14).\n- mini blob lasts 10 s (was 7).\n- heavy ball: the set and the spike on it are a little less heavy.\nlan:\n- the opponent's blob shows its glow, aura and rainbow too (lan needs both players on 3.8.0)."
+  "version": "3.8.1",
+  "android": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.8.1/blobby3-3.8.1.apk",
+  "windows": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.8.1/blobby-windows-3.8.1.zip",
+  "notes": "gameplay:\n- the float drops dead more softly: still sudden past the net, but no longer falling like a stone.\n- the dark self and the bots know the float: they read it only in part before it dies (it still beats them now and then), then where it really comes down.\n- super blob: even faster on the ground, a quicker jump to the same height, hits a little softer (they went too long, into the back wall and back into the net); it lasts 12 s (was 10)."
 }
