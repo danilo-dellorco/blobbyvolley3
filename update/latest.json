@@ -1,6 +1,6 @@
 {
-  "version": "3.6.3",
-  "android": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.6.3/blobby3-3.6.3.apk",
-  "windows": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.6.3/blobby-windows-3.6.3.zip",
-  "notes": "### Updates\n- **Update** now downloads and installs the new version by itself: on Android the APK goes to the system installer (the first time Android asks to allow installs from the game), on Windows the game replaces its files and starts again. Settings and saves are kept.\n- The update check reads a small manifest from the repository instead of the GitHub API, which allows only 60 checks an hour per address.\n\n### Download\n| Platform | File |\n|---|---|\n| Android 5.0+ | `blobby3-3.6.3.apk` (installs over 3.6.x) |\n| Windows 10/11 x64 | `blobby-windows-3.6.3.zip` (unzip and run `blobby.exe`) |"
+  "version": "3.7.0",
+  "android": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.7.0/blobby3-3.7.0.apk",
+  "windows": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.7.0/blobby-windows-3.7.0.zip",
+  "notes": "## Blobby Volley 3 v3.7.0\n\n### Gameplay\n- **New power: Super Blob** (defensive, replaces Extra Touches): an aura of power for 14 s. You move a third faster, jump about 25% higher and hit a little harder.\n- **The dark self plays like a person**: it goes up to block before your attack (lob it!), reads your shot a moment late instead of knowing where it lands, and changes its shots during a rally.\n- **Heavy ball**: it turns light again as soon as its shooter touches it on the other side, a block included.\n- **Ninja**: the shadow's set follows you. Run towards the net and it sets close to the net even from deep; the sets vary more.\n- **Balance**: Power Shot armed 8 s (was 5), Shield 11 s (was 8), Giant Blob 13 s (was 15); the underhand serve winds up a little faster.\n- **Story**: Avalanche now uses Super Blob.\n\n### Downloads\n- Android: `blobby3-3.7.0.apk`\n- Windows: `blobby-windows-3.7.0.zip`"
 }
