@@ -9,9 +9,25 @@
 --    safely; heated it attacks on the first touch, low and hard, or plays a
 --    drop shot, or a lob over a blob standing at the net. The plan is chosen
 --    again at every touch, so it can change its mind in the middle of a rally;
---  * human timing: a short reaction after the opponent's touch, a waiting
---    spot that moves with its mood (and a little on its own), never exactly
---    the same twice;
+--  * human timing: it reads the opponent's shot instead of knowing it. After
+--    the touch it moves at once towards a first guess, a little off, and
+--    corrects it while the ball flies (readShot); a waiting spot that moves
+--    with its mood (and a little on its own), never exactly the same twice;
+--  * it goes up to block before the attack, not only when the ball is
+--    there: with an opponent setting up at the net it may stand at the net
+--    and jump with the attacker (blockWish, playBlock). A lob over it is
+--    then a real chance: turned to the net, it takes longer to read the
+--    ball behind it. Lobbed, it blocks less for a while; blocks that pay,
+--    more (learnt like its shots);
+--  * a style that lasts a few points and then changes: "build" (three touches,
+--    the shadow's set and its smash), "mixed", "pressure" (every ball straight
+--    back with the first touch: quick exchanges that raise the tempo). A style
+--    that keeps losing points is dropped sooner; one that wins is kept. In the
+--    middle of a rally a short burst of quick returns now and then;
+--  * it learns which of its shots win points against this opponent and plays
+--    them more (and the ones that do not, less); a smash blocked at the net
+--    makes it play the shadow's set less and a soft ball over the block more
+--    (ScriptedInputSource::watchSmash, __SMASH_BLOCKED);
 --  * every power, with a reason: it knows which ones it holds (the wild ones
 --    change every time, DarkSelfPowers), what the other blob has running
 --    (a wall, orbs, a giant: it lobs, places the ball away; a power shot
@@ -624,12 +640,77 @@ planBall = -1
 crossings = 0
 lastSide = 0
 oppTouchSeen = 0
-react = 0
 waitX = 200
 waitTimer = 0
 ballId = 0
 lastVx = 0
 powerSeen = {}
+
+-- the style of play: it lasts a few points (styleLeft), then a new one
+style = "mixed"
+styleLeft = math.random(2, 4)
+styleLost = 0
+burst = 0              -- quick returns still to play in a burst (any style)
+-- what its shots won (learnt during the match): plan -> {tries, wins}
+shotScore = {}
+lastShot = nil         -- the plan of the touch that last sent the ball over
+planReal = -1
+teamUse = 0.7
+teamFor = -1
+-- reading the opponent's shot (readShot): steps left, the first guess's
+-- error and how many steps the read takes in all
+readLeft, readErr, readTotal = 0, 0, 1
+-- the block before the attack: decided once per opponent possession
+-- (blockDecided), whether it is at it, its jump (0 not yet, 1 going up, 2
+-- done); lastBlock: the opponent's last ball found it blocking (credited to
+-- "block" when the point ends); blockShy: lobbed, it holds back for a few attacks
+blockDecided = false
+blocking = false
+blockJumped = 0
+lastBlock = false
+blockShy = 0
+-- variety inside a rally: the shots it already sent over in this one (a
+-- player does not play the same ball five times), and its answer to an
+-- attack that came back (rallyMood: heated or careful for a while)
+rallyShots = {}
+rallyMood = 0
+
+local function newStyle(avoid)
+	local lead = getScore() - getOppScore()
+	local w = {build = 1.0, mixed = 1.0, pressure = 0.7}
+	-- behind: more risks (pressure), ahead: steadier
+	if lead < -2 then w.pressure = w.pressure + 0.6 end
+	if lead > 2 then w.build = w.build + 0.5 end
+	-- the rising tempo is on its side when it won the fast rallies
+	local fast = shotScore["fast"]
+	if fast and fast[1] >= 3 then
+		local rate = (fast[2] + 1) / (fast[1] + 2)
+		w.pressure = w.pressure * (0.4 + 1.4 * rate)
+	end
+	if avoid then w[avoid] = w[avoid] * 0.25 end
+	local s = "mixed"
+	local total = w.build + w.mixed + w.pressure
+	local r = math.random() * total
+	if r < w.build then s = "build" elseif r < w.build + w.mixed then s = "mixed" else s = "pressure" end
+	return s
+end
+style = ({"build", "mixed", "mixed", "pressure"})[math.random(1, 4)]
+
+local function credit(key, won)
+	if key == nil then return end
+	local e = shotScore[key]
+	if e == nil then e = {0, 0}; shotScore[key] = e end
+	e[1] = e[1] + 1
+	if won then e[2] = e[2] + 1 end
+end
+
+-- how well a plan has worked (1 = unknown or average)
+local function shotFactor(key)
+	local e = shotScore[key]
+	if e == nil or e[1] < 2 then return 1 end
+	local rate = (e[2] + 1) / (e[1] + 2)
+	return 0.55 + 0.9 * rate
+end
 
 local function forgetPlans()
 	-- the hyp014 touch functions cache their search per ball estimate: a new
@@ -640,6 +721,8 @@ end
 
 -- the mood after a point, and a new temper now and then
 local function pointPlayed(won)
+	rallyShots = {}
+	rallyMood = 0
 	if won then
 		wonRow = wonRow + 1
 		lostRow = 0
@@ -657,6 +740,38 @@ local function pointPlayed(won)
 	end
 	if math.random() < 0.25 then
 		temper = 0.3 + 0.5 * math.random()
+	end
+	-- what won or lost it: the last shot it sent over, and the style
+	credit(lastShot, won)
+	if crossings >= 4 then credit("fast", won) end
+	-- the block: did it pay? Lobbed (or beaten past it), shy for a while
+	if lastBlock or blocking then
+		credit("block", won)
+		if not won then blockShy = math.random(2, 4) end
+	end
+	lastBlock = false
+	blocking = false
+	blockJumped = 0
+	blockDecided = false
+	readLeft = 0
+	lastShot = nil
+	burst = 0
+	styleLeft = styleLeft - 1
+	if won then
+		styleLost = math.max(0, styleLost - 1)
+	else
+		styleLost = styleLost + 1
+	end
+	-- a style that keeps losing goes at once; the others after a few points
+	-- (one that keeps winning a little longer)
+	if styleLost >= 2 or styleLeft <= 0 then
+		if won and styleLost == 0 and math.random() < 0.5 then
+			styleLeft = math.random(1, 2)
+		else
+			style = newStyle(styleLost >= 2 and style or nil)
+			styleLeft = math.random(2, 5)
+			styleLost = 0
+		end
 	end
 	-- the score talks too: ahead it plays it safe, behind it takes risks
 	local lead = getScore() - getOppScore()
@@ -677,17 +792,33 @@ local function decide()
 	-- but not for ever: before, long rallies pushed it to full aggression and
 	-- it sent every ball straight back with its first touch
 	mood = clamp(mood + (math.random() - 0.5) * 0.12 + 0.006 * math.min(8, math.max(0, crossings - 4)), 0.05, 0.95)
-	local a = mood
+	local a = clamp(mood + rallyMood, 0.05, 0.95)
+	rallyMood = rallyMood * 0.7
 	local ox = oppx()
 	local tempo = __TEMPO or 0
 	local w = {}
-	if touch == 0 then
+	-- a burst of quick returns now and then in a long rally (more often in the
+	-- mixed style): it pushes the tempo up and the other one back
+	if touch == 0 and burst == 0 and style ~= "build" and crossings >= 2 then
+		local chance = (style == "mixed") and 0.12 or 0.05
+		if math.random() < chance + 0.1 * a then burst = math.random(2, 4) end
+	end
+	local quick = style == "pressure" or burst > 0
+	if touch == 0 and quick then
+		-- straight back with the first touch, every time
+		w.set   = 0.06
+		w.high  = 0.5 + 0.2 * a
+		w.low   = 0.25 + 0.3 * a
+		w.place = 0.25
+		if burst > 0 then burst = burst - 1 end
+	elseif touch == 0 then
 		-- the first touch: mostly built up (three touches), a straight return
 		-- now and then; the hotter the mood, the more often
 		w.set   = 0.45 + 0.6 * (1 - a)
 		w.high  = 0.08 + 0.32 * a
 		w.low   = 0.02 + 0.2 * a
 		w.place = 0.02 + 0.18 * a
+		if style == "build" then w.set = w.set + 0.4 end
 		-- the game got fast (rising tempo): calm it down with a set
 		w.set = w.set + 0.25 * tempo
 	elseif touch == 1 then
@@ -724,6 +855,13 @@ local function decide()
 		w.set = (w.set or 0) + 0.4
 		w.low = (w.low or 0) * 0.3
 	end
+	if opp_power_active("super") then
+		-- the other one runs and jumps more for a few seconds: no gifts, the
+		-- ball away from it, built up, until its aura fades
+		w.place = (w.place or 0) + 0.3
+		w.set = (w.set or 0) + 0.2
+		w.lob = (w.lob or 0) * 0.5
+	end
 	if my_power_active("power") or my_power_active("giant") or my_power_active("jump") then
 		-- a power for the attack is on: use it
 		w.low = (w.low or 0) + 0.3
@@ -733,6 +871,33 @@ local function decide()
 	-- a blob at the net: over its head; a blob far back: short
 	if ox < 520 then w.lob = (w.lob or 0) + 0.25 * a end
 	if ox > 660 then w.place = (w.place or 0) + 0.2 * a end
+	-- extra touches running (+2): it takes its time, a set or two more,
+	-- before the attack (they are given back: touch counts without them)
+	if extra_touches() > 0 and touch < 2 then
+		w.set = (w.set or 0) + 0.5 + 0.3 * (1 - a)
+	end
+	-- the shots that won points against this one, more; the others, less
+	for k, v in pairs(w) do
+		if k ~= "set" then w[k] = v * shotFactor(k) end
+	end
+	-- not the same ball again and again in one rally: what it played here
+	-- already, less (the last one most of all); the safe ball over is no shot
+	for k, v in pairs(w) do
+		local n = rallyShots[k] or 0
+		if k ~= "safe" and n > 0 then
+			w[k] = v / (1 + 0.6 * n)
+			if k == lastShot then w[k] = w[k] * 0.6 end
+		end
+	end
+	-- and now and then a whim: one shot it fancies on this touch
+	if math.random() < 0.15 then
+		local keys = {}
+		for k, v in pairs(w) do if v > 0 then keys[#keys + 1] = k end end
+		if #keys > 0 then
+			local k = keys[math.random(1, #keys)]
+			w[k] = w[k] * 2.5
+		end
+	end
 	-- the last touch: a set or a touch to the net would be the fourth
 	if touch >= 2 then
 		w.set = 0
@@ -743,17 +908,108 @@ local function decide()
 	plan = new
 end
 
+-- how much it wants the shadow on the next ball (ScriptedInputSource::
+-- teamInput reads __TEAM_USE when the ball comes into the half): a style
+-- that builds up, a lot; quick returns, little; less after its smashes were
+-- blocked; and never quite the same
+local function teamWish()
+	local u = 0.72
+	if style == "build" then u = 0.85 elseif style == "pressure" then u = 0.2 end
+	if burst > 0 then u = math.min(u, 0.25) end
+	u = u - 0.12 * (__SMASH_BLOCKED or 0)
+	u = u - 0.2 * (mood - 0.5)
+	-- what the smash with the shadow won so far
+	u = u * shotFactor("team")
+	u = u + (math.random() - 0.5) * 0.2
+	return clamp(u, 0.05, 0.95)
+end
+
+-- how much it wants to block this attack before it comes: the hotter, the
+-- more; pressing styles more; what its blocks won so far; shy after a lob
+local function blockWish()
+	local w = 0.16 + 0.42 * mood
+	if style == "pressure" then w = w + 0.12 elseif style == "build" then w = w - 0.04 end
+	w = w * shotFactor("block")
+	-- a super blob jumps over the block; a giant one reaches past it
+	if opp_power_active("super") or opp_size() > 1.05 then w = w * 0.5 end
+	if blockShy > 0 then
+		w = w * 0.3
+		blockShy = blockShy - 1
+	end
+	-- the other one at set point: steadier at home
+	local target = CONST_SCORE_TO_WIN or 15
+	if getOppScore() >= target - 1 then w = w * 0.6 end
+	return clamp(w, 0, 0.7)
+end
+
+-- the opponent is setting up an attack near the net (its ball, touched, high
+-- and close to the net, the opponent close to it too)
+local function attackAtNet()
+	local bx, by, bvy = ballx(), bally(), bspeedy()
+	local ox = oppx()
+	return bx > CONST_FIELD_MIDDLE and bx < CONST_FIELD_MIDDLE + 200
+	   and ox < CONST_FIELD_MIDDLE + 175 and get_touches(RIGHT_PLAYER) >= 1
+	   and by > CONST_NET_HEIGHT + 40 and is_ball_valid()
+end
+
+-- at the net, up with the attacker: it jumps when the other one jumps at a
+-- ball close to it (or the ball drops at the net), and holds the jump
+local function playBlock()
+	moveto(362)
+	local ground = CONST_BLOBBY_GROUND_HEIGHT or 144.5
+	local atNet = posx() > 340
+	local bx, by = ballx(), bally()
+	local oppUp = oppy() > ground + 18
+	if atNet and blockJumped == 0 and posy() < ground + 1 then
+		if (oppUp and math.abs(bx - oppx()) < 110) or (bx < CONST_FIELD_MIDDLE + 70 and by < CONST_NET_HEIGHT + 120 and bspeedy() < 0) then
+			blockJumped = 1
+		end
+	end
+	if blockJumped == 1 then
+		if posy() < ground + 1 or vp > 0 then
+			jump()   -- up, all the way
+		else
+			blockJumped = 2   -- on its way down: one jump per attack
+		end
+	end
+end
+
+-- the opponent just touched the ball: the first look at it. It moves at once,
+-- towards a guess a little off (more for a fast ball, much more when it was
+-- at the net blocking: the ball goes behind it), and sees it better step by
+-- step. A human reads the shot; the old script waited a moment, then knew
+local function readShot(wasBlocking)
+	local speed = math.sqrt(bspeedx() ^ 2 + bspeedy() ^ 2)
+	local fast = clamp(speed / 10, 0.5, 1.5)
+	readTotal = math.random(3, 6) + math.floor(3 * (1 - mood) * math.random())
+	local err = (14 + 26 * math.random()) * fast
+	local sign = math.random() < 0.5 and -1 or 1
+	if wasBlocking then
+		-- it was ready for the smash at the net: it guesses short, and has to
+		-- turn round to find the ball behind it
+		readTotal = readTotal + math.random(7, 12)
+		err = err * 1.6
+		sign = 1
+	end
+	readLeft = readTotal
+	readErr = sign * err
+end
+
 -- where to put a placed ball: away from the other blob
 local function placeTarget()
+	-- away from the other blob, but not the same spot every time
 	local ox = oppx()
+	local r = math.random()
 	if ox > 640 then
-		return 455 + math.random() * 30, 30
+		return 450 + math.random() * 50, 30
 	elseif ox < 520 then
-		return 740, 40
+		return 705 + math.random() * 55, 40
 	elseif ox < 590 then
-		return 720, 40
+		if r < 0.25 then return 455 + math.random() * 30, 30 end   -- short, in front of it
+		return 690 + math.random() * 60, 40
 	else
-		return 470, 30
+		if r < 0.25 then return 730 + math.random() * 40, 40 end   -- deep, behind it
+		return 455 + math.random() * 40, 30
 	end
 end
 
@@ -852,8 +1108,11 @@ local function powers()
 			elseif id == "extra" then
 				if own and touch >= 2 and (by < 260 or est < 220) and decided(slot, "third", 0.8) then
 					why = "bad third touch"
-				elseif own and touch == 1 and plan == "set" and decided(slot, "build", 0.25) then
-					why = "more time to build"
+				elseif own and touch <= 1 and plan == "set" and style ~= "pressure"
+				       and decided(slot, "build", 0.3 + 0.25 * (1 - mood)) then
+					-- two more touches: sets to wait for the other one to leave
+					-- its spot (or for the shadow), then the attack
+					why = "patience: two more touches"
 				end
 			elseif id == "shield" then
 				local reach = landX ~= nil and landT ~= nil and landT > 0 and landX < CONST_FIELD_MIDDLE - CONST_BALL_RADIUS
@@ -865,6 +1124,13 @@ local function powers()
 				end
 				if why == nil and oppAttack and pressure() >= 1 and decided(slot, "prev", 0.5) then
 					why = "set point: just in case"
+				end
+			elseif id == "super" then
+				-- a defence: legs and air for a hard ball coming, or one falling far away
+				if incoming and math.abs(bvx) > 5 and decided(slot, "def", 0.5 + 0.3 * pressure()) then
+					why = "hard ball coming"
+				elseif own and touch == 0 and dist > 160 and decided(slot, "far", 0.7) then
+					why = "ball far: legs"
 				end
 			elseif id == "ninja" then
 				if incoming and decided(slot, "in", 0.6) then why = "attack coming" end
@@ -879,12 +1145,16 @@ end
 -- ----------------------------------------------------------------- the game
 
 function OnOpponentServe()
+	-- the real step (the super blob runs faster): the touch grid follows it
+	if CONST_BLOBBY_SPEED then v_p = CONST_BLOBBY_SPEED end
 	reset()
 	waitTimer = 0
 	moveto(190 + 30 * (mood - 0.5))
 end
 
 function OnServe(ballready)
+	-- the real step (the super blob runs faster): the touch grid follows it
+	if CONST_BLOBBY_SPEED then v_p = CONST_BLOBBY_SPEED end
 	-- (the advanced serve is played by the game; this is the classic one)
 	reset()
 	if (math.abs(pos2(posx())-posx())>1) then
@@ -905,6 +1175,8 @@ function OnServe(ballready)
 end
 
 function OnGame()
+	-- the real step (the super blob runs faster): the touch grid follows it
+	if CONST_BLOBBY_SPEED then v_p = CONST_BLOBBY_SPEED end
 	h = CONST_BALL_RADIUS + (CONST_BLOBBY_HEAD_OFFSET or 19) + (CONST_BLOBBY_HEAD_RADIUS or 25)
 	if CONST_BLOBBY_V0 then v0 = CONST_BLOBBY_V0 end
 	if CONST_BLOBBY_GROUND_HEIGHT then y0 = CONST_BLOBBY_GROUND_HEIGHT end
@@ -935,7 +1207,10 @@ function OnGame()
 	toucho = touch
 	touch = touches()
 	if (touch < toucho) then
+		-- a new rally, or extra touches given back (+2): the count went down
+		local t0 = touch
 		reset()
+		touch = t0
 	end
 
 	x, y, vx, vy = ballx(), bally(), bspeedx(), bspeedy()
@@ -946,14 +1221,46 @@ function OnGame()
 	end
 	local side = x < CONST_FIELD_MIDDLE and -1 or 1
 	if lastSide ~= 0 and side ~= lastSide then crossings = crossings + 1 end
+	-- sent over: which shot was it (for what it wins)
+	if lastSide == -1 and side == 1 then
+		if (__TEAM_ACTIVE or 0) == 1 then lastShot = "team" else lastShot = plan end
+		rallyShots[lastShot] = (rallyShots[lastShot] or 0) + 1
+	end
+	-- its attack came back: like a player, it gets fired up or careful for
+	-- the next balls (not the same answer every time)
+	if lastSide == 1 and side == -1 and (lastShot == "high" or lastShot == "low" or lastShot == "place") then
+		if math.random() < 0.5 + 0.3 * (mood - 0.5) then
+			rallyMood = 0.12 + 0.12 * math.random()
+		else
+			rallyMood = -(0.12 + 0.12 * math.random())
+		end
+	end
 	lastSide = side
 
-	-- the other blob touched it: a moment to react (a human, not a machine)
+	-- the other blob touched it: it reads the shot (a human, not a machine)
 	local oppT = get_touches(RIGHT_PLAYER)
 	if oppT > oppTouchSeen then
-		react = math.random(1, 4) + math.floor(3 * (1 - mood) * math.random())
+		-- (a set on its own side keeps the block up: the phase ends it below
+		-- once the ball comes over)
+		readShot(blocking)
+		lastBlock = blocking
+		if blockJumped == 2 then blockJumped = 0 end
+	end
+	if oppT < oppTouchSeen then
+		-- its possession is over: the next one is a new decision
+		blocking = false
+		blockJumped = 0
+		blockDecided = false
 	end
 	oppTouchSeen = oppT
+	-- its own attack under way: the block of the last ball is history
+	if touch >= 2 then lastBlock = false end
+	-- a new wish for the shadow while the ball is on the other side
+	if x > CONST_FIELD_MIDDLE and teamFor ~= ballId then
+		teamFor = ballId
+		teamUse = teamWish()
+	end
+	__TEAM_USE = teamUse
 
 	estt, yestt, vxestt, vyestt, tnet, netc = estimate(x, y, vx, vy, 220)
 	if (bally() < 140) and (active == 1) then
@@ -1003,9 +1310,11 @@ function OnGame()
 	powers()
 
 	-- a new touch to play: a plan for it
-	if phase == 1 and (planTouch ~= touch or planBall ~= oppTouchSeen) then
+	local real = __REAL_TOUCHES or touch
+	if phase == 1 and (planTouch ~= touch or planBall ~= oppTouchSeen or planReal ~= real) then
 		planTouch = touch
 		planBall = oppTouchSeen
+		planReal = real
 		placeX = nil
 		decide()
 	end
@@ -1016,16 +1325,32 @@ function OnGame()
 	-- (ScriptedInputSource::lastTouchInput); -1 nothing asked
 	if phase == 1 and plan == "set" then __PLAN_SET = touch else __PLAN_SET = -1 end
 
-	if react > 0 and phase ~= 4 and phase ~= 5 then
-		react = react - 1
-		return
+	-- still reading the shot: towards the guess, which gets better each step
+	if readLeft > 0 then
+		readLeft = readLeft - 1
+		if phase == 1 or phase == 6 then
+			moveto(clamp(est + readErr * (readLeft + 1) / readTotal, 30, 365))
+			return
+		end
 	end
 
-	if (phase == 2) then
+	-- an attack being set up at the net on the other side: block it before it comes?
+	if phase == 2 and attackAtNet() and not blockDecided then
+		blockDecided = true
+		blocking = math.random() < blockWish()
+	elseif phase ~= 2 then
+		blocking = false
+		blockJumped = 0
+	end
+
+	if (phase == 2) and blocking then
+		playBlock()
+	elseif (phase == 2) then
 		-- waiting for the other one: a spot that follows the mood (and wanders a little)
 		waitTimer = waitTimer - 1
 		if waitTimer <= 0 then
-			local base = 192 + 46 * (mood - 0.5)
+			-- hot, it stands further forward (it wants the net); calm, deeper
+			local base = 190 + 70 * (mood - 0.5)
 			if opp_power_active("power") or opp_power_active("jump") then base = base - 28 end
 			waitX = base + (math.random() - 0.5) * 30
 			waitTimer = math.random(40, 95)

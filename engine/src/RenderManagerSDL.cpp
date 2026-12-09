@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 /* header include */
 #include "RenderManagerSDL.h"
 #include "DarkAura.h"
+#include "SuperAura.h"
 
 #include <algorithm>
 #include <cmath>
@@ -269,6 +270,79 @@ void RenderManagerSDL::drawSprite(const std::string& file, const Vector2& pos, f
 	SDL_RenderCopyExF(mRenderer, img->sdlImage, nullptr, &r, angle, nullptr, SDL_FLIP_NONE);
 	SDL_SetTextureColorMod(img->sdlImage, 255, 255, 255);
 	SDL_SetTextureAlphaMod(img->sdlImage, 255);
+}
+
+void RenderManagerSDL::drawSpriteAdd(const std::string& file, const Vector2& pos, float size, float angle,
+                                     const Color& col, float alpha)
+{
+	BufferedImage* img = getImage(file);
+	if (!img || alpha <= 0.f || size < 1.f)
+		return;
+	SDL_SetTextureBlendMode(img->sdlImage, SDL_BLENDMODE_ADD);
+	SDL_SetTextureColorMod(img->sdlImage, col.r, col.g, col.b);
+	SDL_SetTextureAlphaMod(img->sdlImage, (Uint8)std::lround(std::min(1.f, alpha) * 255));
+	const float h = img->w > 0 ? size * img->h / img->w : size;
+	const SDL_FRect r = {pos.x - size / 2, pos.y - h / 2, size, h};
+	SDL_RenderCopyExF(mRenderer, img->sdlImage, nullptr, &r, angle, nullptr, SDL_FLIP_NONE);
+	SDL_SetTextureColorMod(img->sdlImage, 255, 255, 255);
+	SDL_SetTextureAlphaMod(img->sdlImage, 255);
+	SDL_SetTextureBlendMode(img->sdlImage, SDL_BLENDMODE_BLEND);
+}
+
+void RenderManagerSDL::drawSpriteTint(const std::string& file, const Vector2& pos, float size, float angle,
+                                      const Color& col, float alpha)
+{
+	if (alpha <= 0.f || size < 1.f)
+		return;
+	// a white copy of the sprite with its brightness as the alpha channel,
+	// kept with the other images (freed with them)
+	const std::string key = "~tint~" + file;
+	BufferedImage* img = nullptr;
+	auto found = mImageMap.find(key);
+	if (found != mImageMap.end())
+		img = found->second;
+	else if (mMissingImages.count(key))
+		return;
+	else
+	{
+		try
+		{
+			SDL_Surface* src = loadSurface(file);
+			SDL_Surface* rgba = SDL_ConvertSurfaceFormat(src, SDL_PIXELFORMAT_ABGR8888, 0);
+			SDL_FreeSurface(src);
+			if (!rgba)
+				throw FileLoadException(file);
+			SDL_LockSurface(rgba);
+			for (int y = 0; y < rgba->h; ++y)
+			{
+				Uint32* row = reinterpret_cast<Uint32*>(static_cast<Uint8*>(rgba->pixels) + y * rgba->pitch);
+				for (int x = 0; x < rgba->w; ++x)
+				{
+					Uint8 r, g, b, a;
+					SDL_GetRGBA(row[x], rgba->format, &r, &g, &b, &a);
+					row[x] = SDL_MapRGBA(rgba->format, 255, 255, 255, std::max(r, std::max(g, b)));
+				}
+			}
+			SDL_UnlockSurface(rgba);
+			img = new BufferedImage;
+			img->sdlImage = SDL_CreateTextureFromSurface(mRenderer, rgba);
+			img->w = rgba->w;
+			img->h = rgba->h;
+			SDL_FreeSurface(rgba);
+			SDL_SetTextureBlendMode(img->sdlImage, SDL_BLENDMODE_BLEND);
+			mImageMap[key] = img;
+		}
+		catch (const FileLoadException&)
+		{
+			mMissingImages.insert(key);
+			return;
+		}
+	}
+	SDL_SetTextureColorMod(img->sdlImage, col.r, col.g, col.b);
+	SDL_SetTextureAlphaMod(img->sdlImage, (Uint8)std::lround(std::min(1.f, alpha) * 255));
+	const float h = img->w > 0 ? size * img->h / img->w : size;
+	const SDL_FRect r = {pos.x - size / 2, pos.y - h / 2, size, h};
+	SDL_RenderCopyExF(mRenderer, img->sdlImage, nullptr, &r, angle, nullptr, SDL_FLIP_NONE);
 }
 
 void RenderManagerSDL::drawBlobGhost(int player, const Vector2& pos, float alpha)
@@ -1111,6 +1185,16 @@ void RenderManagerSDL::drawGame(const DuelMatchState& gameState)
 		DarkAura::back(*this, pos + Vector2(0, 45.f * (1.f - k)), k, SDL_GetTicks() / 1000.f, mAuraColor[player],
 		               mAuraStrength[player]);
 	}
+	// the super blob's aura behind the blobs: light (SuperAura)
+	for (int player = 0; player < MAX_PLAYERS; ++player)
+	{
+		if (mSuperStrength[player] <= 0.f || mBlobAlpha[player] < 0.5f)
+			continue;
+		const float k = mBlobScale[player];
+		const Vector2 pos = gameState.getBlobPosition((PlayerSide)player);
+		SuperAura::back(*this, pos + Vector2(0, 45.f * (1.f - k)), k, SDL_GetTicks() / 1000.f, mSuperColor[player],
+		                mSuperStrength[player]);
+	}
 
 	// Drawing the Ball
 	position = ballRect(gameState.getBallPosition() + mBallOffset);
@@ -1155,6 +1239,13 @@ void RenderManagerSDL::drawGame(const DuelMatchState& gameState)
 			const Vector2 pos = gameState.getBlobPosition((PlayerSide)player);
 			DarkAura::front(*this, pos + Vector2(0, 45.f * (1.f - k)), k, SDL_GetTicks() / 1000.f, mAuraColor[player],
 			                mAuraStrength[player]);
+		}
+		if (mSuperStrength[player] > 0.f && mBlobAlpha[player] >= 0.5f)
+		{
+			const float k = mBlobScale[player];
+			const Vector2 pos = gameState.getBlobPosition((PlayerSide)player);
+			SuperAura::front(*this, pos + Vector2(0, 45.f * (1.f - k)), k, SDL_GetTicks() / 1000.f, mSuperColor[player],
+			                 mSuperStrength[player]);
 		}
 	}
 

@@ -82,6 +82,8 @@ class DuelMatch : public ObjectCounter<DuelMatch>
 		void callMateAttacks(PlayerSide side, bool attacks) const { mMateAttacks[side] = attacks; }
 		/// jump speed of a blob, 1 = normal (giant; the receiver of an advanced serve)
 		float jumpFactor(PlayerSide side) const;
+		/// the blob's walking speed (1 = BLOBBY_SPEED; the super blob runs faster)
+		float speedFactor(PlayerSide side) const;
 		/// the receiver of an advanced serve, before its first touch (lower jump)
 		bool receiveLimited(PlayerSide side) const;
 		/// where the receiver's jump limit (RECEIVE_JUMP) starts, forward of

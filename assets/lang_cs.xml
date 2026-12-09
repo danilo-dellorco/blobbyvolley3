@@ -177,6 +177,8 @@
 	<string english = "your next touch makes the ball heavy: weak reception, then lighter" translation = "tvuj dalsi dotek zatizi mic: slaby prijem, pak lehci" />
 	<string english = "a wall in mid-air in your half sends the attacks back" translation = "zed ve vzduchu na tve strane vraci utoky" />
 	<string english = "you grow much bigger and jump higher for a few seconds" translation = "na nekolik sekund jsi mnohem vetsi a skaces vys" />
+	<string english = "super blob" translation = "super blob" />
+	<string english = "an aura of power: faster, higher jumps and a little harder hits for a few seconds" translation = "aura sily: na par sekund rychlejsi, vyssi skoky a o neco silnejsi udery" />
 	<string english = "saved!" translation = "zachraneno!" />
 	<string english = "recharge" translation = "nabiti" />
 	<string english = "ability recharge" translation = "nabiti schopnosti" />

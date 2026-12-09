@@ -194,6 +194,9 @@ class PhysicWorld : public ObjectCounter<PhysicWorld>
 		float mirrorAxis(PlayerSide player) const;
 		/// what the ninja shadow does this step (it plays by itself, see the .cpp)
 		PlayerInput cloneInput(PlayerSide player, bool gameRunning) const;
+		/// a number 0..1 drawn from the ball's flight (the same all along it, on
+		/// every machine): the shadow's choice of where to set this ball
+		float cloneDraw(PlayerSide player, int salt) const;
 		void handleCrossbars();
 		void handleAbilityWalls();
 		void handleOrbs(bool isBallValid);

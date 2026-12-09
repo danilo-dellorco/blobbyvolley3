@@ -540,10 +540,10 @@ void NetworkGameState::step_impl()
 		{
 			static const TextManager::STRING ABILITY_NAME[] = {
 				TextManager::AB_POWER, TextManager::AB_NINJA, TextManager::AB_JUMP, TextManager::AB_SHRINK, TextManager::AB_HEAVY,
-				TextManager::AB_ORBS, TextManager::AB_SHIELD, TextManager::AB_WALL, TextManager::AB_GIANT, TextManager::AB_EXTRA};
+				TextManager::AB_ORBS, TextManager::AB_SHIELD, TextManager::AB_WALL, TextManager::AB_GIANT, TextManager::AB_SUPER};
 			static const TextManager::STRING ABILITY_DESC[] = {
 				TextManager::AB_POWER_D, TextManager::AB_NINJA_D, TextManager::AB_JUMP_D, TextManager::AB_SHRINK_D, TextManager::AB_HEAVY_D,
-				TextManager::AB_ORBS_D, TextManager::AB_SHIELD_D, TextManager::AB_WALL_D, TextManager::AB_GIANT_D, TextManager::AB_EXTRA_D};
+				TextManager::AB_ORBS_D, TextManager::AB_SHIELD_D, TextManager::AB_WALL_D, TextManager::AB_GIANT_D, TextManager::AB_SUPER_D};
 
 			imgui.doCursor();
 			imgui.doOverlay(GEN_ID, Vector2(0, 0), Vector2(800, 600), Color(0, 0, 0), 0.72f);

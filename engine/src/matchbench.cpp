@@ -51,6 +51,12 @@ the Free Software Foundation; either version 2 of the License, or
 #include <string>
 #include <vector>
 #include <sys/stat.h>
+#ifdef _WIN32
+// (a Windows build of the bench: the POSIX calls it uses)
+#include <direct.h>
+#define mkdir(path, mode) _mkdir(path)
+static int setenv(const char* key, const char* value, int) { return _putenv_s(key, value); }
+#endif
 
 #include "Abilities.h"
 #include "BotAbilities.h"

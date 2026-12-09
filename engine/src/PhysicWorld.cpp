@@ -492,10 +492,34 @@ PlayerInput PhysicWorld::cloneInput(PlayerSide p, bool gameRunning) const
 			// a set: the bounce leaves the head along (ball - head centre), so
 			// stand on the far side of the ball, tilted to reach the player
 			// (the tilt is small: the ball never goes over the net)
+			// where the set goes: where the player is going, not only where it
+			// stands. Running at the net (a run-up): close to the net, from
+			// wherever it starts. Otherwise mostly to the player, now and then
+			// in front of it or right at the net (it has time to get there).
+			// The choice is drawn from the ball's flight (its speed is the same
+			// all along the flight): stable while the shadow waits, the same on
+			// every machine, different from one ball to the next
+			const float playerVx = mBlobVelocity[p].x;
+			// (the set comes down a little shorter than aimed: aimed 60..100 px
+			// off the net it lands about 90..150 px off it, never over)
+			const float netSpot = NET_POSITION_X - dir * (60.f + 40.f * cloneDraw(p, 1));
+			float aim = playerX;
+			if (mField.net && playerVx * dir > 0.5f)
+				aim = netSpot;                       // the run-up: a set at the net
+			else if (mField.net)
+			{
+				const float r = cloneDraw(p, 0);
+				if (r >= 0.8f)
+					aim = netSpot;
+				else if (r >= 0.5f)
+					aim = playerX + (netSpot - playerX) * 0.5f;
+				else if (playerVx * dir < -0.5f)
+					aim = playerX + playerVx * 12.f;   // backing away: where it will be
+			}
 			auto setTarget = [&](float ballX)
 			{
 				const float flight = 2 * BALL_COLLISION_VELOCITY / BALL_GRAVITATION;
-				float tilt = (playerX - ballX) / flight / BALL_COLLISION_VELOCITY;
+				float tilt = (aim - ballX) / flight / BALL_COLLISION_VELOCITY;
 				tilt = std::max(-0.45f, std::min(0.45f, tilt));
 				return ballX - tilt * (BLOBBY_UPPER_RADIUS + BALL_RADIUS);
 			};
@@ -581,6 +605,21 @@ PlayerInput PhysicWorld::cloneInput(PlayerSide p, bool gameRunning) const
 
 	const float dx = target - c.position.x;
 	return PlayerInput(dx < -3.f, dx > 3.f, jump);
+}
+
+float PhysicWorld::cloneDraw(PlayerSide p, int salt) const
+{
+	// the ball's speed along x, bit for bit (a flight keeps it: walls only
+	// turn it round), the team's touches and the salt, mixed (murmur3 finalizer)
+	const float vx = std::fabs(mBallVelocity.x);
+	unsigned h = (unsigned)(vx * 4096.f) * 2654435761u + (unsigned)mTeamTouches[p] * 40503u + (unsigned)salt * 97u
+	             + (unsigned)p * 7919u;
+	h ^= h >> 16;
+	h *= 0x85ebca6bu;
+	h ^= h >> 13;
+	h *= 0xc2b2ae35u;
+	h ^= h >> 16;
+	return (h & 0xffffu) / 65536.f;
 }
 
 float PhysicWorld::mirrorAxis(PlayerSide p) const

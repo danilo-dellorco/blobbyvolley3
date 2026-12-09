@@ -51,6 +51,10 @@ class RenderManagerSDL : public RenderManager
 		void drawBlobGhost(int player, const Vector2& pos, float alpha) override;
 		void drawSprite(const std::string& file, const Vector2& pos, float size, float angle,
 		                const Color& col, float alpha) override;
+		void drawSpriteAdd(const std::string& file, const Vector2& pos, float size, float angle,
+		                const Color& col, float alpha) override;
+		void drawSpriteTint(const std::string& file, const Vector2& pos, float size, float angle,
+		                const Color& col, float alpha) override;
 		void setBlobLook(int player, float scale, float alpha) override;
 		void setHeavyBall(bool heavy) override { mHeavyBall = heavy; }
 		void setSkyballMarker(bool sky) override { mSkyballMarker = sky; }

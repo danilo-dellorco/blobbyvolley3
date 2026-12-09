@@ -47,6 +47,7 @@ LocalGameState::~LocalGameState()
 		getApp().getRenderManager().setBlobSquash(side, 1.f, 1.f);
 		getApp().getRenderManager().setBlobClone(side, false, Vector2(), 0.f);
 		getApp().getRenderManager().setBlobAura(side, 0.f, Color(0, 0, 0));
+		getApp().getRenderManager().setBlobSuperAura(side, 0.f, Color(0, 0, 0));
 	}
 	getApp().getRenderManager().setHeavyBall(false);
 	getApp().getRenderManager().setSkyballMarker(false);
@@ -839,10 +840,10 @@ namespace
 	// same order as enum Ability
 	const TextManager::STRING ABILITY_NAME[] = {
 		TextManager::AB_POWER, TextManager::AB_NINJA, TextManager::AB_JUMP, TextManager::AB_SHRINK, TextManager::AB_HEAVY,
-		TextManager::AB_ORBS, TextManager::AB_SHIELD, TextManager::AB_WALL, TextManager::AB_GIANT, TextManager::AB_EXTRA};
+		TextManager::AB_ORBS, TextManager::AB_SHIELD, TextManager::AB_WALL, TextManager::AB_GIANT, TextManager::AB_SUPER};
 	const TextManager::STRING ABILITY_DESC[] = {
 		TextManager::AB_POWER_D, TextManager::AB_NINJA_D, TextManager::AB_JUMP_D, TextManager::AB_SHRINK_D, TextManager::AB_HEAVY_D,
-		TextManager::AB_ORBS_D, TextManager::AB_SHIELD_D, TextManager::AB_WALL_D, TextManager::AB_GIANT_D, TextManager::AB_EXTRA_D};
+		TextManager::AB_ORBS_D, TextManager::AB_SHIELD_D, TextManager::AB_WALL_D, TextManager::AB_GIANT_D, TextManager::AB_SUPER_D};
 	static_assert(sizeof(ABILITY_NAME) / sizeof(ABILITY_NAME[0]) == Abilities::count(), "one name per ability");
 	static_assert(sizeof(ABILITY_DESC) / sizeof(ABILITY_DESC[0]) == Abilities::count(), "one text per ability");
 }

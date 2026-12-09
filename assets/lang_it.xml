@@ -176,6 +176,8 @@
 	<string english = "your next touch makes the ball heavy: weak reception, then lighter" translation = "il tuo prossimo tocco rende la palla pesante: ricezione debole, poi piu leggera" />
 	<string english = "a wall in mid-air sends attacks back (breaks after 3 hits or a super shot)" translation = "un muro a mezz'aria respinge gli attacchi (si rompe dopo 3 colpi o un super tiro)" />
 	<string english = "you grow much bigger and jump higher for a few seconds" translation = "diventi enorme e salti più in alto per qualche secondo" />
+	<string english = "super blob" translation = "super blob" />
+	<string english = "an aura of power: faster, higher jumps and a little harder hits for a few seconds" translation = "un'aura di potenza: per qualche secondo più veloce, salti più alti e colpi un po' più forti" />
 	<string english = "saved!" translation = "salvato!" />
 	<string english = "recharge" translation = "ricarica" />
 	<string english = "ability recharge" translation = "ricarica abilita" />
@@ -366,11 +368,11 @@
 	<string english = "avalanche" translation = "valanga" />
 	<string english = "enforcer of the peaks" translation = "esattore delle vette" />
 	<string english = "you made a lot of noise down there. up here, noise brings avalanches." translation = "hai fatto un gran rumore laggiù. quassù il rumore porta le valanghe." />
-	<string english = "and i always get two extra touches. counsel redtape gave them to me. legally." translation = "e io ho sempre due tocchi in più. me li ha dati l'avvocata cartabollata. legalmente." />
+	<string english = "and when my aura lights up, i run faster and jump higher than you. counsel redtape licensed it to me. legally." translation = "e quando la mia aura si accende, corro più veloce e salto più in alto di te. me l'ha concessa l'avvocata cartabollata. legalmente." />
 	<string english = "fine. go up. counsel redtape will bury you in paper." translation = "va bene. sali pure. l'avvocata cartabollata ti seppellirà sotto le scartoffie." />
 	<string english = "(radio) redtape wrote every patent on this mountain. three powers. be careful, kid." translation = "(radio) cartabollata ha scritto ogni brevetto di questa montagna. tre poteri. stai attento, ragazzo." />
 	<string english = "the mountain doesn't care about your dreams." translation = "alla montagna non importa dei tuoi sogni." />
-	<string english = "(radio) with extra touches he plays it safe. punish him when he's slow." translation = "(radio) con i tocchi in più gioca sul sicuro. puniscilo quando è lento." />
+	<string english = "(radio) when he glows he reaches every ball. keep it in play until the aura fades, then attack." translation = "(radio) quando brilla arriva su ogni palla. tienila in gioco finché l'aura non si spegne, poi attacca." />
 	<string english = "counsel redtape" translation = "avvocata cartabollata" />
 	<string english = "owner of the patent on jumping" translation = "titolare del brevetto sul salto" />
 	<string english = "objection! you are playing a patented game without permission." translation = "obiezione! stai giocando a un gioco brevettato senza permesso." />
@@ -687,6 +689,7 @@
 	<string english = "the wall lasts a few seconds. keep the ball alive and wait." translation = "il muro dura pochi secondi. tieni viva la palla e aspetta." />
 	<string english = "a giant covers the net, not the corners. play it deep." translation = "un gigante copre la rete, non gli angoli. gioca lungo." />
 	<string english = "extra touches make them patient. be more patient." translation = "i tocchi extra li rendono pazienti. tu siilo di più." />
+	<string english = "the super blob burns out fast. keep the ball alive until it fades." translation = "il super blob si spegne presto. tieni viva la palla finché svanisce." />
 	<string english = "watch the ball. the rest is noise." translation = "guarda la palla. il resto è rumore." />
 	<string english = "best of 3 sets" translation = "al meglio dei 3 set" />
 	<string english = "start ng+" translation = "inizia ng+" />

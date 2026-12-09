@@ -1,3 +1,12 @@
+v3.7.0
+gioco:
+- nuovo potere super blob (difensivo, al posto dei tocchi extra): un'aura di potenza per 14 s, un terzo più veloce, salti circa del 25% più alti e colpi un po' più forti.
+- il dark self gioca come una persona: va a muro prima del tuo attacco (fagli il pallonetto!), legge il tuo colpo con un attimo di ritardo invece di sapere dove cade, e cambia colpi durante lo scambio.
+- palla pesante: torna leggera appena chi l'ha tirata la tocca dall'altra parte, anche a muro.
+- ninja: l'alzata dell'ombra ti segue: se corri verso la rete alza a filo rete anche da fondo campo; le alzate sono più varie.
+- bilanciamento: super tiro armato 8 s (prima 5), scudo 11 s (prima 8), blob gigante 13 s (prima 15); la battuta dal basso si carica un po' più in fretta.
+- storia: valanga ora usa il super blob.
+
 v3.6.3
 aggiornamenti:
 - aggiorna scarica e installa da solo la nuova versione: su android l'apk passa all'installer di sistema, su windows il gioco sostituisce i suoi file e si riavvia.

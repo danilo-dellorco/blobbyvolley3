@@ -1176,6 +1176,25 @@ def _ability_icon(kind: str) -> Image.Image:
             d.ellipse(S(cx - 11, cy - 11, cx + 11, cy + 11), fill=(150, 225, 255))
             d.ellipse(S(cx - 8, cy - 8, cx + 8, cy + 8), fill=w, outline=INK, width=2 * s)
             d.ellipse(S(cx - 4, cy - 5, cx, cy - 1), fill=(150, 225, 255))
+    elif kind == "super":
+        # super blob: a blob in a spiky golden aura of rising flames
+        import math as _m
+        cx, cy = 48, 54
+        pts = []
+        for i in range(26):
+            ang = -_m.pi + i * 2 * _m.pi / 26
+            up = max(0.0, _m.cos(ang))          # taller flames on top
+            r = (27 + 15 * up ** 1.4) if i % 2 == 0 else (21 + 6 * up)
+            pts.append((cx + r * _m.sin(ang) * 0.92, cy - 4 - r * _m.cos(ang)))
+        d.polygon([v * s for p_ in pts for v in p_], fill=YELLOW, outline=INK)
+        inner = [(cx + (x - cx) * 0.78, cy - 4 + (y - cy + 4) * 0.78) for x, y in pts]
+        d.polygon([v * s for p_ in inner for v in p_], fill=YELLOW_LT)
+        d.rounded_rectangle(S(34, 40, 62, 74), radius=13 * s, fill=w, outline=INK, width=2 * s)
+        # determined eyes
+        d.line(S(38, 48, 46, 51), fill=INK, width=2 * s)
+        d.line(S(58, 48, 50, 51), fill=INK, width=2 * s)
+        for ex in (43, 53):
+            d.ellipse(S(ex - 2, 52, ex + 2, 59), fill=INK)
     elif kind == "extra":
         # "+2" in the style font
         from PIL import ImageFont
@@ -1306,7 +1325,7 @@ def make_menu_icons(out: Path):
 
 
 # the ninja icon (in place of the old spin shot) is drawn by tools/assets/TabIcons.java
-ABILITY_IDS = ["power", "jump", "shrink", "heavy", "orbs", "shield", "wall", "giant", "extra"]
+ABILITY_IDS = ["power", "jump", "shrink", "heavy", "orbs", "shield", "wall", "giant", "super", "extra"]
 
 
 def make_fx(out: Path):

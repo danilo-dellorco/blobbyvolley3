@@ -501,6 +501,8 @@ end
 
 
 function OnOpponentServe()
+	-- the real step (the super blob runs faster): the touch grid follows it
+	if CONST_BLOBBY_SPEED then v_p = CONST_BLOBBY_SPEED end
 	reset()
 	if (math.abs(pos2(posx())-posx())>1) then
 		moveto(400)
@@ -510,6 +512,8 @@ function OnOpponentServe()
 end
 
 function OnServe(ballready)
+	-- the real step (the super blob runs faster): the touch grid follows it
+	if CONST_BLOBBY_SPEED then v_p = CONST_BLOBBY_SPEED end
 	reset()
 	if (math.abs(pos2(posx())-posx())>1) then
 		moveto(400)
@@ -538,6 +542,8 @@ end
 
 
 function OnGame()
+	-- the real step (the super blob runs faster): the touch grid follows it
+	if CONST_BLOBBY_SPEED then v_p = CONST_BLOBBY_SPEED end
 
 	h = CONST_BALL_RADIUS + (CONST_BLOBBY_HEAD_OFFSET or 19) + (CONST_BLOBBY_HEAD_RADIUS or 25)
 	if CONST_BLOBBY_V0 then v0 = CONST_BLOBBY_V0 end

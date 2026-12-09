@@ -23,23 +23,29 @@ namespace
 	constexpr int SEC = 75;   // game steps per second at normal speed
 
 	const Info INFOS[] = {
-		{"power",     true,  32 * SEC, 5 * SEC},
+		// power shot: armed 8 s (5 s often ran out before a real attack came)
+		{"power",     true,  32 * SEC, 8 * SEC},
 		{"ninja",     true,  40 * SEC, 10 * SEC},
 		{"jump",      true,  36 * SEC, 7 * SEC},
 		{"shrink",    true,  40 * SEC, 7 * SEC},
 		{"heavy",     true,  36 * SEC, 6 * SEC},
 		{"orbs",      false, 44 * SEC, 16 * SEC},
-		{"shield",    false, 56 * SEC, 8 * SEC},
+		// shield: armed 11 s (8 s: a preventive shield was mostly wasted)
+		{"shield",    false, 56 * SEC, 11 * SEC},
 		{"wall",      false, 44 * SEC, 8 * SEC},
-		{"giant",     false, 44 * SEC, 15 * SEC},
+		{"giant",     false, 44 * SEC, 13 * SEC},
+		// super blob: defensive (legs and air to reach what would fall), 14 s
+		{"super",     false, 44 * SEC, 14 * SEC},
+		// legacy (Ability::EXTRA_TOUCHES, outside COUNT: never offered)
 		{"extra",     false, 44 * SEC, 0},
 	};
+	static_assert(sizeof(INFOS) / sizeof(INFOS[0]) == (int)Ability::LEGACY_END, "one entry per ability");
 	const Info NONE_INFO = {"none", false, 0, 0};
 }
 
 const Info& info(Ability a)
 {
-	if (a == Ability::NONE || a == Ability::COUNT)
+	if ((int)a < 0 || (int)a >= (int)Ability::LEGACY_END)
 		return NONE_INFO;
 	return INFOS[(int)a];
 }
@@ -51,6 +57,8 @@ Ability fromId(const std::string& id)
 			return (Ability)i;
 	if (id == "slow")
 		return Ability::ORBS;   // an older save: the orbs took its place
+	if (id == "extra")
+		return Ability::SUPER_BLOB;   // an older save: the super blob took its place
 	return Ability::NONE;
 }
 

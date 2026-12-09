@@ -429,6 +429,197 @@ namespace
 		check(speed[0] < speed[1] && speed[1] < speed[2], "the reception is the heaviest, then lighter and lighter");
 	}
 
+	/* The heavy ball ends when its shooter touches it again after it went
+	   over: a block at the net, with the ball still in the victim's half,
+	   used to leave it heavy, block after block */
+	void testHeavyBallBlock()
+	{
+		std::cout << "heavy ball: the shooter's block makes it light again\n";
+		Setup s = makeMatch();
+		DuelMatch& m = *s.match;
+		m.abilities().setAbility(LEFT_PLAYER, Ability::HEAVY_BALL);
+		m.abilities().setAbility(RIGHT_PLAYER, Ability::GIANT);
+		warmUp(m);
+		check(m.useAbility(LEFT_PLAYER), "heavy ball armed");
+		settle(m, Vector2(305, GROUND - 160.f), Vector2(0, 4), Vector2(300, GROUND), Vector2(600, GROUND));
+		bool hit = false;
+		for (int i = 0; i < 60 && !hit; ++i)
+		{
+			m.step();
+			hit = hasEvent(m, MatchEvent::BALL_HIT_BLOB, LEFT_PLAYER);
+		}
+		check(hit && m.heavyAgainst() == RIGHT_PLAYER, "the ball is heavy against the opponent");
+		// over the net, in the victim's half (a while: the shooter's touch is
+		// long over when the block comes)
+		for (int i = 0; i < 40; ++i)
+		{
+			place(m, Vector2(600, 150), Vector2(0, 0), Vector2(300, GROUND), Vector2(700, GROUND));
+			m.step();
+		}
+		check(m.heavyAgainst() == RIGHT_PLAYER, "still heavy in the victim's half");
+		// the victim's attack at the net: the shooter blocks it while the ball
+		// is still on the victim's side (a few heights: the first touch beyond the net)
+		const DuelMatchState heavy = m.getState();
+		bool block = false;
+		float blockX = 0.f;
+		for (int h = 150; h <= 230 && !(block && blockX > NET_POSITION_X); h += 4)
+		{
+			m.setState(heavy);
+			const Vector2 blocker(NET_POSITION_X - NET_RADIUS - BLOBBY_LOWER_RADIUS - 1.f, GROUND - (float)h);
+			place(m, Vector2(NET_POSITION_X + 30.f, GROUND - (float)h - 45.f), Vector2(-6.f, 0.f), blocker, Vector2(700, GROUND), 0, 2);
+			block = false;
+			for (int i = 0; i < 12 && !block; ++i)
+			{
+				m.step();
+				block = hasEvent(m, MatchEvent::BALL_HIT_BLOB, LEFT_PLAYER);
+				blockX = m.getBallPosition().x - m.getBallVelocity().x;   // where it was touched
+			}
+		}
+		std::printf("  the block touched the ball at x %.0f (net %.0f)\n", blockX, NET_POSITION_X);
+		check(block && blockX > NET_POSITION_X, "the shooter blocks at the net, the ball on the other side");
+		check(m.heavyAgainst() == NO_PLAYER, "the block ends the heavy ball");
+	}
+
+	/* Super blob (in place of the old extra touches in the picker): faster,
+	   a higher jump, a little harder hits; over at the end of the point */
+	void testSuperBlob()
+	{
+		std::cout << "super blob\n";
+		check(Abilities::count() == 10 && Ability::SUPER_BLOB == (Ability)9, "the super blob takes the last slot of the picker");
+		check(std::string(Abilities::info(Ability::SUPER_BLOB).id) == "super", "its id");
+		check(Abilities::fromId("extra") == Ability::SUPER_BLOB, "an old save with the extra touches gets the super blob");
+		check(std::string(Abilities::info(Ability::EXTRA_TOUCHES).id) == "extra", "the extra touches stay in the code (legacy)");
+		// how far a blob walks and how high it jumps, with or without the power
+		auto measure = [](bool super, float& walked, float& top, float& hitSpeed)
+		{
+			// the ball kept still high in the other half (no point is played)
+			// (the ball far above the other half: it takes ~150 steps to come down,
+			// no point is played while it measures)
+			auto hold = [](DuelMatch&) {};
+			Setup s = makeMatch();
+			DuelMatch& m = *s.match;
+			m.abilities().setAbility(LEFT_PLAYER, Ability::SUPER_BLOB);
+			m.abilities().setAbility(RIGHT_PLAYER, Ability::GIANT);
+			warmUp(m);
+			if (super)
+			{
+				check(m.useAbility(LEFT_PLAYER), "super blob activated");
+				check(std::fabs(m.speedFactor(LEFT_PLAYER) - Abilities::SUPER_SPEED) < 1e-4f, "faster");
+				check(std::fabs(m.jumpFactor(LEFT_PLAYER) - Abilities::SUPER_JUMP) < 1e-4f, "a higher jump");
+			}
+			settle(m, Vector2(700, -2600), Vector2(0, 0), Vector2(100, GROUND), Vector2(600, GROUND));
+			s.in[LEFT_PLAYER]->setInput(PlayerInput(false, true, false));
+			for (int i = 0; i < 20; ++i)
+			{
+				hold(m);
+				m.step();
+			}
+			walked = m.getBlobPosition(LEFT_PLAYER).x - 100.f;
+			{
+				DuelMatchState st = m.getState();
+				st.worldState.blobPosition[LEFT_PLAYER] = Vector2(200, GROUND);
+				m.setState(st);
+			}
+			s.in[LEFT_PLAYER]->setInput(PlayerInput(false, false, true));
+			top = GROUND;
+			for (int i = 0; i < 45; ++i)
+			{
+				hold(m);
+				m.step();
+				top = std::min(top, m.getBlobPosition(LEFT_PLAYER).y);
+			}
+			s.in[LEFT_PLAYER]->setInput(PlayerInput());
+			for (int i = 0; i < 40; ++i)
+			{
+				hold(m);
+				m.step();
+			}
+			check(!super || m.abilities().active(LEFT_PLAYER, Ability::SUPER_BLOB), "still super for the hit");
+			// a ball dropped on its head
+			settle(m, Vector2(200, GROUND - 160.f), Vector2(0, 4), Vector2(200, GROUND), Vector2(600, GROUND));
+			hitSpeed = 0.f;
+			for (int i = 0; i < 60 && hitSpeed == 0.f; ++i)
+			{
+				m.step();
+				if (hasEvent(m, MatchEvent::BALL_HIT_BLOB, LEFT_PLAYER))
+					hitSpeed = m.getBallVelocity().length() / BALL_COLLISION_VELOCITY;
+			}
+		};
+		float w0, t0, h0, w1, t1, h1;
+		measure(false, w0, t0, h0);
+		measure(true, w1, t1, h1);
+		std::printf("  20 steps: %.0f px walked (normal %.0f); jump %.0f px high (normal %.0f); a hit %.2f (normal %.2f)\n",
+		            w1, w0, GROUND - t1, GROUND - t0, h1, h0);
+		check(std::fabs(w1 - w0 * Abilities::SUPER_SPEED) < 2.f, "it walks SUPER_SPEED times as far");
+		check((GROUND - t1) > (GROUND - t0) * 1.18f && (GROUND - t1) < (GROUND - t0) * 1.35f, "it jumps 18..35 % higher");
+		check(std::fabs(h1 - h0 * Abilities::SUPER_HIT) < 0.02f, "its hits are SUPER_HIT harder");
+		// over with the point
+		Setup s = makeMatch();
+		DuelMatch& m = *s.match;
+		m.abilities().setAbility(LEFT_PLAYER, Ability::SUPER_BLOB);
+		warmUp(m);
+		check(m.useAbility(LEFT_PLAYER), "super blob activated");
+		m.abilities().endAll();
+		check(!m.abilities().active(LEFT_PLAYER, Ability::SUPER_BLOB) && m.speedFactor(LEFT_PLAYER) == 1.f,
+		      "the point ends it");
+	}
+
+	/* The ninja's shadow sets for where the player is going: running at the
+	   net (a run-up) from the back of the court, the set comes down close to
+	   the net; never over it */
+	void testNinjaRunUpSet()
+	{
+		std::cout << "ninja: the set for a run-up\n";
+		int nearNet = 0, over = 0, sets = 0;
+		for (int k = 0; k < 14; ++k)
+		{
+			Setup s = makeMatch();
+			DuelMatch& m = *s.match;
+			m.abilities().setAbility(LEFT_PLAYER, Ability::NINJA);
+			m.abilities().setAbility(RIGHT_PLAYER, Ability::GIANT);
+			warmUp(m);
+			check(m.useAbility(LEFT_PLAYER), "ninja activated");
+			// the player received the ball (one touch), it comes down in the
+			// middle of the half; the player starts deep and runs at the net
+			const float bx = 250.f + 7.f * k;
+			settle(m, Vector2(bx, 200), Vector2(0.25f * ((k % 7) - 3), -2.f - 0.5f * (k % 3)), Vector2(40.f + 10.f * (k % 4), GROUND),
+			       Vector2(700, GROUND), 1, 0);
+			s.in[LEFT_PLAYER]->setInput(PlayerInput(false, true, false));
+			bool set = false;
+			for (int i = 0; i < 150 && !set; ++i)
+			{
+				m.step();
+				if (hasEvent(m, MatchEvent::BALL_HIT_BLOB, LEFT_PLAYER) && !m.getWorld().lastTouchByClone(LEFT_PLAYER))
+					break;   // the player got there first: no set to look at
+				set = hasEvent(m, MatchEvent::BALL_HIT_BLOB, LEFT_PLAYER) && m.getWorld().lastTouchByClone(LEFT_PLAYER);
+			}
+			if (!set)
+				continue;
+			++sets;
+			// where the set comes down to head height (or goes over)
+			Vector2 b = m.getBallPosition(), v = m.getBallVelocity();
+			const float head = GROUND - BLOBBY_UPPER_SPHERE - BLOBBY_UPPER_RADIUS - BALL_RADIUS;
+			bool crossed = false;
+			for (int i = 0; i < 300; ++i)
+			{
+				b += Vector2(0, 0.5f * BALL_GRAVITATION) + v;
+				v.y += BALL_GRAVITATION;
+				crossed = crossed || b.x > NET_POSITION_X;
+				if (v.y > 0 && b.y >= head)
+					break;
+			}
+			std::printf("  ball at %.0f: the set comes down at x %.0f%s\n", bx, b.x, crossed ? " (over the net)" : "");
+			if (crossed)
+				++over;
+			else if (b.x > NET_POSITION_X - 160.f)
+				++nearNet;
+		}
+		std::printf("  %d sets, %d close to the net, %d over it\n", sets, nearNet, over);
+		check(sets >= 8, "the shadow sets the ball");
+		check(over == 0, "the set never goes over the net");
+		check(nearNet >= sets - 2, "a run-up gets the set close to the net");
+	}
+
 	// ------------------------------------------------------------- rising tempo
 	void testTempo()
 	{
@@ -3294,6 +3485,16 @@ int main(int argc, char* argv[])
 		std::cout << "\n" << gChecks - gFails << "/" << gChecks << " checks passed\n";
 		return gFails ? EXIT_FAILURE : EXIT_SUCCESS;
 	}
+	if (std::getenv("BV_POWERS"))
+	{
+		testHeavyBall();
+		testHeavyBallBlock();
+		testSuperBlob();
+		testNinjaRunUpSet();
+		testExtraTouches();
+		std::cout << "\n" << gChecks - gFails << "/" << gChecks << " checks passed\n";
+		return gFails ? EXIT_FAILURE : EXIT_SUCCESS;
+	}
 	if (std::getenv("BV_SERVE"))
 	{
 		testServe();
@@ -3312,6 +3513,9 @@ int main(int argc, char* argv[])
 		testExtraTouches();
 		testOrbs();
 		testHeavyBall();
+		testHeavyBallBlock();
+		testSuperBlob();
+		testNinjaRunUpSet();
 		testShieldUnderJump();
 		testTempo();
 		testNinja();

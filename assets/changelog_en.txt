@@ -1,3 +1,12 @@
+v3.7.0
+gameplay:
+- new power super blob (defensive, replaces extra touches): an aura of power for 14 s, a third faster, jumps about 25% higher and hits a little harder.
+- the dark self plays like a person: it goes up to block before your attack (lob it!), reads your shot a moment late instead of knowing where it lands, and changes its shots during a rally.
+- heavy ball: it turns light again as soon as its shooter touches it on the other side, a block included.
+- ninja: the shadow's set follows you: run towards the net and it sets close to the net even from deep; the sets vary more.
+- balance: power shot armed 8 s (was 5), shield 11 s (was 8), giant blob 13 s (was 15); the underhand serve winds up a little faster.
+- story: avalanche now uses super blob.
+
 v3.6.3
 updates:
 - update downloads and installs the new version by itself: on android the apk goes to the system installer, on windows the game replaces its files and starts again.

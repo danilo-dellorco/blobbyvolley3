@@ -22,7 +22,8 @@ the Free Software Foundation; either version 2 of the License, or
    DARK_SCREAM  the hero cries out (the quake goes on under the line)
    DARK_SPLIT   a flash: the darkness leaves the hero as a copy of him, grey
                 as ash in its aura, and leaps over the net; the emperor steps
-                back into the dark
+                back into the dark. It takes the hero's rainbow with it: the
+                hero plays the match in its own plain colour
    DARK_TALK    the dark self, the hero and the emperor
    DARK_FIGHT   "fight!", then the match (the power picker, the coin toss)
 
@@ -124,6 +125,9 @@ void LocalGameState::finishDarkScene()
 {
 	RenderManager& rm = getApp().getRenderManager();
 	mDarkPhase = DARK_DONE;
+	// no rainbow against the dark self (also when the scene was skipped or
+	// the match resumed): the dark aura swallowed it
+	mMatch->getPlayer(LEFT_PLAYER).setOscillating(false);
 	// the dark beach (also when the scene was skipped or the match resumed)
 	if (rm.setBackground(std::string("backgrounds/") + Story::VOID_BACKGROUND))
 		mRulesBackground = true;
@@ -175,6 +179,9 @@ void LocalGameState::stepDarkScene()
 		// the flash of the split: the darkness tears out of the hero, the
 		// shockwave pushes the emperor aside
 		mDarkFlag = true;
+		// the darkness takes the hero's rainbow with it: against the dark self
+		// it is only its own plain colour
+		mMatch->getPlayer(LEFT_PLAYER).setOscillating(false);
 		// under the flash the beach goes dark
 		if (rm.setBackground(std::string("backgrounds/") + Story::VOID_BACKGROUND))
 			mRulesBackground = true;
@@ -416,6 +423,21 @@ void LocalGameState::applyDarkAuras()
 		const PlayerIdentity& p = mMatch->getPlayer(side);
 		const Color base = p.getOscillating() ? rm.getOscillationColor() : p.getStaticColor();
 		rm.setBlobAura(side, mDarkAura[side] ? 1.f : 0.f, base);
+		// the super blob's aura: it flares up, then flickers out in the last moments
+		float super = 0.f;
+		const AbilityState& ab = mMatch->abilities();
+		if (ab.enabled() && ab.active(side, Ability::SUPER_BLOB))
+		{
+			const int left = ab.activeLeft(side, Ability::SUPER_BLOB);
+			const int total = Abilities::info(Ability::SUPER_BLOB).duration;
+			super = std::min(1.f, (total - left) / 12.f + 0.25f);
+			if (left < Abilities::SUPER_FADE_STEPS)
+			{
+				const int period = Abilities::SUPER_FADE_STEPS / 3;
+				super *= left % period < period / 2 ? 0.25f : 0.8f;
+			}
+		}
+		rm.setBlobSuperAura(side, super, base);
 	}
 	// the black wind over the dark beach: from the split on, and all match long
 	if (mDarkSelf)

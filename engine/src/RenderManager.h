@@ -144,12 +144,27 @@ class RenderManager : public ObjectCounter<RenderManager>
 		/// \p pos, \p size px wide, turned by \p angle degrees, the fill tinted \p col
 		virtual void drawSprite(const std::string& file, const Vector2& pos, float size, float angle,
 		                        const Color& col, float alpha) {};
+		/// like drawSprite, added as light (additive blending): the super aura
+		virtual void drawSpriteAdd(const std::string& file, const Vector2& pos, float size, float angle,
+		                           const Color& col, float alpha) { drawSprite(file, pos, size, angle, col, alpha); }
+		/// like drawSprite, the sprite's brightness as its opacity: a glow of
+		/// \p col that keeps its colour on a light background too (additive
+		/// light goes white there)
+		virtual void drawSpriteTint(const std::string& file, const Vector2& pos, float size, float angle,
+		                            const Color& col, float alpha) { drawSprite(file, pos, size, angle, col, alpha); }
 		/// the dark aura (DarkAura) drawn behind a blob in drawGame: \p strength
 		/// 0..1 (0 = none), \p blob the blob's colour (it tints the smoke)
 		void setBlobAura(int player, float strength, const Color& blob)
 		{
 			mAuraStrength[player] = strength;
 			mAuraColor[player] = blob;
+		}
+		/// the super blob's aura (SuperAura) drawn around a blob in drawGame:
+		/// \p strength 0..1 (0 = none), \p blob the blob's colour (it tints the light)
+		void setBlobSuperAura(int player, float strength, const Color& blob)
+		{
+			mSuperStrength[player] = strength;
+			mSuperColor[player] = blob;
 		}
 		/// an effect sprite (like drawSprite) drawn by the next drawGame right
 		/// over the background, behind the net, the ball and the blobs (the
@@ -285,6 +300,8 @@ class RenderManager : public ObjectCounter<RenderManager>
 
 		std::map<std::string, BufferedImage*> mImageMap;
 		float mAuraStrength[2] = {0.f, 0.f};   ///< setBlobAura (per player)
+		float mSuperStrength[2] = {0.f, 0.f};  ///< setBlobSuperAura (per player)
+		Color mSuperColor[2];
 		struct Underlay
 		{
 			std::string file;

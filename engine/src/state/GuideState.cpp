@@ -33,10 +33,10 @@ namespace
 	// names / descriptions of the powers, same order as enum Ability
 	const TextManager::STRING ABILITY_NAME[] = {
 		T::AB_POWER, T::AB_NINJA, T::AB_JUMP, T::AB_SHRINK, T::AB_HEAVY,
-		T::AB_ORBS, T::AB_SHIELD, T::AB_WALL, T::AB_GIANT, T::AB_EXTRA};
+		T::AB_ORBS, T::AB_SHIELD, T::AB_WALL, T::AB_GIANT, T::AB_SUPER};
 	const TextManager::STRING ABILITY_DESC[] = {
 		T::AB_POWER_D, T::AB_NINJA_D, T::AB_JUMP_D, T::AB_SHRINK_D, T::AB_HEAVY_D,
-		T::AB_ORBS_D, T::AB_SHIELD_D, T::AB_WALL_D, T::AB_GIANT_D, T::AB_EXTRA_D};
+		T::AB_ORBS_D, T::AB_SHIELD_D, T::AB_WALL_D, T::AB_GIANT_D, T::AB_SUPER_D};
 
 	const std::vector<Page>& pages()
 	{

@@ -98,7 +98,7 @@ Switchable anytime in **Settings -> Graphics** (`flat`, `pixel`, and `comic`):
 - **Cross-Platform**: native builds for **Android** (`it.sixpain.blobby3`: `arm64-v8a`, `armeabi-v7a`, `x86_64`), **Windows** (x64), and **Linux**, plus a standalone **`blobby-server`** dedicated server.
 - **Graphic Styles & 120 FPS Display**: switchable `flat` (default), `pixel`, and `comic` themes, `stretched` or `4:3` letterboxed aspect ratios, and **up to 120 fps** rendering (`30 / 60 / 90 / 120 fps`) decoupled from physics speed.
 - **Special Abilities & Mechanics**:
-  - **10 optional powers** (*Power Shot, Ninja, Jetpack, Mini Blob, Heavy Ball, Slow Motion, Shield, Super Wall, Giant Blob, Extra Touches*) with optional **Power Draft**, configurable cooldowns (25-300%), **Rising Tempo**, and **Advanced Serve**.
+  - **10 optional powers** (*Power Shot, Ninja, Jetpack, Mini Blob, Heavy Ball, Slow Motion, Shield, Super Wall, Giant Blob, Super Blob*) with optional **Power Draft**, configurable cooldowns (25-300%), **Rising Tempo**, and **Advanced Serve**.
   - **Coin toss** before matches and **multi-set** support (1, 3, or 5 sets).
 - **Game Modes**:
   - **Story Mode**: single-player campaign across multiple tournaments with dialogues and boss matches.

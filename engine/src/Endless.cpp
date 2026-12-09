@@ -102,6 +102,7 @@ namespace
 			case Ability::SHIELD:        return "the shield saves one point only. win it twice.";
 			case Ability::WALL:          return "the wall lasts a few seconds. keep the ball alive and wait.";
 			case Ability::GIANT:         return "a giant covers the net, not the corners. play it deep.";
+			case Ability::SUPER_BLOB:    return "the super blob burns out fast. keep the ball alive until it fades.";
 			case Ability::EXTRA_TOUCHES: return "extra touches make them patient. be more patient.";
 			default:                     return "watch the ball. the rest is noise.";
 		}

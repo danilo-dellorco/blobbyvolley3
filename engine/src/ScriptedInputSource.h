@@ -131,10 +131,14 @@ class ScriptedInputSource : public InputSource, public IScriptableComponent
 		/// crosses the net and comes down in the other half. False: no such touch
 		/// (the script plays it)
 		bool lastTouchInput(PlayerInputAbs& out);
+		/// learns whether its super smashes get blocked at the net (mSmashBlocked)
+		void watchSmash();
 		/// LT_OVER: over the net, down in the other half; LT_SET: up and down in the own
 		/// half for the next touch; LT_SMASH: a touch the armed super smash or power
 		/// shot turns into its fast flight (DuelMatch::realAttack, solveBestSpike)
-		enum { LT_OVER, LT_SET, LT_SMASH };
+		/// LT_SOFT: over the net without a smash (the super smash spent on a
+		/// soft ball over a blocker, or short in front of a deep opponent)
+		enum { LT_OVER, LT_SET, LT_SMASH, LT_SOFT };
 		void planLastTouch(int mode);
 		int mLtKey = -1;            ///< the ball (touches, x speed) the plan below is for
 		float mLtVx = 0.f;
@@ -142,6 +146,11 @@ class ScriptedInputSource : public InputSource, public IScriptableComponent
 		float mLtX = 0.f;           ///< where it stands
 		int mLtJump = -1;           ///< steps after the plan it holds jump from (-1: never)
 		int mLtStep = 0;            ///< steps since the plan
+		bool mLtSoft = false;       ///< this shadow's set: the soft ball instead of the smash
+		float mSmashBlocked = 0.f;  ///< how often its smashes came back off a block at the net (learnt)
+		bool mSmashWasArmed = false;
+		int mSmashWatch = 0;        ///< steps it still watches its last smash for a block
+		float mAttackSpot = 95.f;   ///< this ball: how far from the net it waits for the shadow's set
 		/// receiving an advanced serve with the lower jump: where to wait for
 		/// the ball (the first place it comes low enough, walls included);
 		/// false when the script may play (the ball close, touched, no serve)
@@ -169,6 +178,9 @@ class ScriptedInputSource : public InputSource, public IScriptableComponent
 		bool mServeSky = false;     ///< a perfect spike lock played as a skyball (from the ground)
 		bool mServeUnder = false;   ///< this serve from below (the power button, then jump: the underhand serve or the skyball)
 		int mServeScoreOwn = 0, mServeScoreOpp = 0;
+		// the serves from below (scripts that play their own powers): tried / won
+		int mUnderTries = 0, mUnderWins = 0;
+		bool mServeWasUnder = false;
 
 		void setInputDelay(int delay);
 		void setBallError(int duration, float amount);

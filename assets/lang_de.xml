@@ -177,6 +177,8 @@
 	<string english = "your next touch makes the ball heavy: weak reception, then lighter" translation = "dein nachster treffer macht den ball schwer: schwache annahme, dann leichter" />
 	<string english = "a wall in mid-air in your half sends the attacks back" translation = "eine mauer in der luft in deiner halfte wehrt angriffe ab" />
 	<string english = "you grow much bigger and jump higher for a few seconds" translation = "du wirst viel größer und springst ein paar sekunden lang höher" />
+	<string english = "super blob" translation = "super-blob" />
+	<string english = "an aura of power: faster, higher jumps and a little harder hits for a few seconds" translation = "eine aura der kraft: ein paar sekunden schneller, höhere sprünge und etwas härtere schläge" />
 	<string english = "saved!" translation = "gerettet!" />
 	<string english = "recharge" translation = "aufladen" />
 	<string english = "ability recharge" translation = "aufladezeit" />

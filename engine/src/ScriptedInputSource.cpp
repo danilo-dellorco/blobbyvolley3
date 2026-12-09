@@ -44,8 +44,6 @@ namespace
 {
 	/// the farthest from the net a jump smash on the shadow's set still lands in fast
 	constexpr float SUPER_SMASH_REACH = 125.f;
-	// extra touches about to run out (steps, 2 s): no more touches counted on them
-	constexpr int EXTRA_ENDING = 150;
 }
 
 /* ---------------------------------------------------------------------------
@@ -278,6 +276,8 @@ void ScriptedInputSource::setWaitTime(int wait_in_ms) {
 
 PlayerInputAbs ScriptedInputSource::getNextInput()
 {
+	if (mScriptPowers)
+		watchSmash();
 	// advanced serve: the bot's own serve is played here, not by the script
 	if (mMatch->server() == mSide)
 	{
@@ -321,10 +321,12 @@ PlayerInputAbs ScriptedInputSource::getNextInput()
 	}
 
 	// special abilities the bot plans with: touches given back by the extra
-	// touches ability are not counted, so the script plays more of them
-	// (not when it is about to run out: a touch counted on it would be a fault)
+	// touches ability are not counted, so the script plays more of them. They
+	// last until the point is over or they are used up (no timer: before, a
+	// check for "about to run out" read the slot's constant 1 as such, and the
+	// scripts never saw a single extra touch)
 	const int extra = mMatch->abilities().extraTouches(mSide);
-	if (extra > 0 && mMatch->abilities().activeLeft(mSide, Ability::EXTRA_TOUCHES) >= EXTRA_ENDING)
+	if (extra > 0)
 	{
 		unsigned& touches = state.logicState.hitCount[LEFT_PLAYER];   // the bot is "left" after the swap
 		touches = touches > (unsigned)extra ? touches - extra : 0;
@@ -442,12 +444,26 @@ PlayerInputAbs ScriptedInputSource::getNextInput()
 				// the ball is down: the same chance for every script, whether it
 				// waits in place or runs late
 				mFastFreeze = (int)std::lround(2.f + 2.f * fast + 8.f * weakness);
-				if (unit(mRandom) < 0.15f + 0.08f * fast + 0.4f * weakness)
+				// (the dark self, darkself.lua, reads the opponent's hardest balls
+				// better: it is the same player. A perfect spike served from the
+				// back, flat into its back corner, was a point too often)
+				const float misread = (0.15f + 0.08f * fast + 0.4f * weakness) * (mScriptPowers ? 0.5f : 1.f);
+				if (unit(mRandom) < misread)
 					mFastMisjudge = (unit(mRandom) < 0.5f ? -1.f : 1.f) * (110.f + 40.f * unit(mRandom));
 			}
 		}
 		if (mFastMisjudge != 0.f)
-			state.worldState.ballPosition.x += mFastMisjudge;
+		{
+			// the others keep their wrong read until the ball is down; the dark
+			// self sees the ball better as it comes closer and corrects (late)
+			float k = 1.f;
+			if (mScriptPowers)
+			{
+				const float dist = std::fabs(state.worldState.ballPosition.x - state.worldState.blobPosition[LEFT_PLAYER].x);
+				k = std::max(0.15f, std::min(1.f, dist / 260.f));
+			}
+			state.worldState.ballPosition.x += mFastMisjudge * k;
+		}
 	}
 	else
 	{
@@ -488,9 +504,13 @@ PlayerInputAbs ScriptedInputSource::getNextInput()
 		setLuaGlobal("CONST_BLOBBY_V0", 14.5f * mMatch->jumpFactor(mSide));
 		setLuaGlobal("h", contactH);
 		setLuaGlobal("v0", 14.5f * mMatch->jumpFactor(mSide));
+		// the steps it really takes (the super blob runs faster): moveto() stops
+		// within half a step, and the hyp014 family plans on a grid of steps (v_p)
+		setLuaGlobal("CONST_BLOBBY_SPEED", BLOBBY_SPEED * mMatch->speedFactor(mSide));
 	}
 	setLuaGlobal("__SERVE_PHASE", (int)mMatch->servePhase());
 	setLuaGlobal("__TEMPO", mMatch->tempo());   // rising tempo: a set brings it down
+	setLuaGlobal("__REAL_TOUCHES", mMatch->getTouches(mSide));   // (touches() leaves out the extra ones)
 	setLuaGlobal("CONST_SCORE_TO_WIN", mMatch->getScoreToWin());
 	setLuaGlobal("__SERVE_POWER", mMatch->servePower());
 
@@ -753,9 +773,9 @@ PlayerInputAbs ScriptedInputSource::serveInput()
 	bool left = false, right = false, jump = false;
 	auto walkTo = [&](float x)
 	{
-		if (blob.x < x - 2.5f)
+		if (blob.x < x - 2.5f * mMatch->speedFactor(mSide))
 			right = true;
-		else if (blob.x > x + 2.5f)
+		else if (blob.x > x + 2.5f * mMatch->speedFactor(mSide))
 			left = true;
 	};
 
@@ -768,6 +788,12 @@ PlayerInputAbs ScriptedInputSource::serveInput()
 			++mServeTries[mServeType];
 			if (own > mServeScoreOwn)
 				++mServeWins[mServeType];
+			if (mServeWasUnder)
+			{
+				++mUnderTries;
+				if (own > mServeScoreOwn)
+					++mUnderWins;
+			}
 			mServeType = -1;
 		}
 	}
@@ -852,12 +878,33 @@ PlayerInputAbs ScriptedInputSource::serveInput()
 			const float fromWall = Serve::ZONE_NET - 30.f + 28.f * unit(mRandom);   // at the serve line
 			mServeSpots.back() = mSide == LEFT_PLAYER ? fromWall : RIGHT_PLANE - fromWall;
 		}
+		if (const char* forced = std::getenv("BV_SERVESPOT"))   // tests: serve from this far off the own back wall
+			if (!mServeSpots.empty())
+			{
+				const float fromWall = std::strtof(forced, nullptr);
+				mServeSpots.back() = mSide == LEFT_PLAYER ? fromWall : RIGHT_PLANE - fromWall;
+			}
 		mLockSigma = sigma;
 		// the arrow: ahead for a jump serve or a spike, behind now and then
 		// (more time under the ball), else straight; a weaker bot sometimes
 		// plays it safe from below
 		const float r = unit(mRandom);
 		mServeUnder = r < 0.08f * (1.f - skill) + 0.02f;   // from below, the lob
+		// a script that plays its own powers (darkself.lua) is a player, not a
+		// machine: now and then the soft serve from below, to surprise. More
+		// often against a receiver waiting far back (the lob dies short) and
+		// while it works; less after it has lost its rallies
+		if (mScriptPowers && !mServeUnder && forcedServe == DuelMatch::FORCE_NONE)
+		{
+			const float rate = (mUnderWins + 1.f) / (mUnderTries + 2.f);
+			const float chance = (0.1f + (fromNet > 200.f ? 0.1f : 0.f)) * (0.5f + rate);
+			if (unit(mRandom) < chance)
+			{
+				mServeUnder = true;
+				if (target >= 1.f - Serve::PERFECT)
+					target = mLockTarget = 0.7f;   // the lob (the skyball has its own draw above)
+			}
+		}
 		if (target <= Serve::PERFECT)
 			mAimTarget = -0.1f + 0.2f * unit(mRandom);   // the float: a low toss, straight (no time to chase it)
 		else if (mServeSmash || target >= 1.f - Serve::PERFECT)
@@ -981,7 +1028,7 @@ PlayerInputAbs ScriptedInputSource::serveInput()
 		if (mSpotIdx < (int)mServeSpots.size())
 		{
 			const float spot = mServeSpots[mSpotIdx];
-			if (std::fabs(blob.x - spot) > 2.5f)
+			if (std::fabs(blob.x - spot) > 2.5f * mMatch->speedFactor(mSide))
 				walkTo(spot);
 			else if (mSpotWait == 0)
 				mSpotWait = 6 + int(16 * unit(mRandom));   // a pause there
@@ -1005,6 +1052,7 @@ PlayerInputAbs ScriptedInputSource::serveInput()
 			planToss();
 			// remember the serve to learn from its rally
 			mServeType = Serve::type(mMatch->servePower());
+			mServeWasUnder = mServeUnder;
 			mServeScoreOwn = mMatch->getScore(mSide);
 			mServeScoreOpp = mMatch->getScore(mSide == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER);
 		}
@@ -1129,13 +1177,14 @@ void ScriptedInputSource::planToss()
 					g -= BLOBBY_JUMP_BUFFER;
 				}
 				const float xBefore = x;
-				const bool stopped = grounded && beyond > -BLOBBY_SPEED;   // no step forward over the line
+				const float stride = BLOBBY_SPEED * mMatch->speedFactor(mSide);   // (the super blob: longer)
+				const bool stopped = grounded && beyond > -stride;   // no step forward over the line
 				if (grounded && beyond > 0.f)
-					x -= dir * BLOBBY_SPEED;
-				else if (x < T - 2.5f && !(stopped && dir > 0.f))
-					x += BLOBBY_SPEED;
-				else if (x > T + 2.5f && !(stopped && dir < 0.f))
-					x -= BLOBBY_SPEED;
+					x -= dir * stride;
+				else if (x < T - 2.5f * stride / BLOBBY_SPEED && !(stopped && dir > 0.f))
+					x += stride;
+				else if (x > T + 2.5f * stride / BLOBBY_SPEED && !(stopped && dir < 0.f))
+					x -= stride;
 				x = std::max(lo, std::min(hi, x));
 				hit.runup = (x - xBefore) * dir;
 				y += 0.5f * g + vy;
@@ -1265,6 +1314,42 @@ void ScriptedInputSource::planToss()
 	(void)found;
 }
 
+/* What came of the super smashes (scripts that play their own powers): a
+   smash taken back by the opponent at the net, at once, was blocked. The bot
+   remembers it (and forgets slowly when its smashes get through): the more
+   it was blocked, the more often it plays the shadow's set as a soft ball
+   over the blocker instead (lastTouchInput). The script reads it too
+   (__SMASH_BLOCKED): fewer three-touch plans with the shadow. */
+void ScriptedInputSource::watchSmash()
+{
+	const bool armed = mMatch->superSmashArmed(mSide);
+	const PlayerSide other = mSide == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER;
+	const float dir = mSide == LEFT_PLAYER ? 1.f : -1.f;
+	const Vector2 ball = mMatch->getBallPosition();
+	if (mSmashWasArmed && !armed && mMatch->getBallActive() && !mMatch->getBallDown()
+	    && mMatch->getBallVelocity().x * dir > 0.f && !mLtSoft)
+		mSmashWatch = 45;   // the smash went off: watch what the other one does with it
+	mSmashWasArmed = armed;
+	if (mSmashWatch > 0)
+	{
+		--mSmashWatch;
+		if (mMatch->getTouches(other) > 0)
+		{
+			if (std::fabs(ball.x - NET_POSITION_X) < 90.f)
+				mSmashBlocked = std::min(4.f, mSmashBlocked + 1.f);
+			else
+				mSmashBlocked = std::max(0.f, mSmashBlocked - 0.25f);   // dug from the back
+			mSmashWatch = 0;
+		}
+		else if (mMatch->getBallDown() || !mMatch->getBallActive() || mSmashWatch == 0)
+		{
+			mSmashBlocked = std::max(0.f, mSmashBlocked - 0.5f);   // it got through
+			mSmashWatch = 0;
+		}
+	}
+	setLuaGlobal("__SMASH_BLOCKED", mSmashBlocked);
+}
+
 bool ScriptedInputSource::lastTouchInput(PlayerInputAbs& out)
 {
 	const AbilityState& ab = mMatch->abilities();
@@ -1272,11 +1357,10 @@ bool ScriptedInputSource::lastTouchInput(PlayerInputAbs& out)
 	const Vector2 ball = mMatch->getBallPosition();
 	const int touches = mMatch->getTouches(mSide);
 	const bool ownHalf = (ball.x - NET_POSITION_X) * dir < 0.f;
-	// extra touches running (and not about to end): the script plays them
-	const bool extra = ab.enabled() && ab.extraTouches(mSide) > 0
-	    && ab.activeLeft(mSide, Ability::EXTRA_TOUCHES) >= EXTRA_ENDING;
+	// extra touches running: the script counts touches without them
+	const int extra = ab.enabled() ? ab.extraTouches(mSide) : 0;
 	if (!mScriptPowers || !ownHalf || !mMatch->getBallActive() || mMatch->getBallDown()
-	    || mMatch->server() != NO_PLAYER || extra
+	    || mMatch->server() != NO_PLAYER
 	    || std::getenv("BV_NOLASTTOUCH"))
 	{
 		mLtKey = -1;
@@ -1285,19 +1369,21 @@ bool ScriptedInputSource::lastTouchInput(PlayerInputAbs& out)
 	// the script asked for a set on this touch (darkself.lua: __PLAN_SET is the
 	// touch it chose a set for): its own model often sent it over instead
 	bool wantSet = false;
-	if (touches < 2)
+	const int scriptTouches = std::max(0, touches - extra);   // as the script counts them
+	if (scriptTouches < 2)
 	{
 		lua_getglobal(mState, "__PLAN_SET");
-		wantSet = lua_type(mState, -1) == LUA_TNUMBER && (int)lua_tointeger(mState, -1) == touches;
+		wantSet = lua_type(mState, -1) == LUA_TNUMBER && (int)lua_tointeger(mState, -1) == scriptTouches;
 		lua_pop(mState, 1);
 	}
 	// a smash armed: the shadow's set (the third touch) or a power shot (any)
 	const bool smash = (mMatch->superSmashArmed(mSide) && touches == 2)
 	    || (ab.enabled() && ab.active(mSide, Ability::POWER_SHOT));
-	// the last touch it has: the third, or (extra touches about to run out)
-	// the last of those; none left: it must not touch the ball at all
-	const int allowed = 3 + (ab.enabled() ? ab.extraTouches(mSide) : 0);
-	const bool lastOne = touches == allowed - 1 || (touches == 2 && allowed > 3);
+	// the last touch it has: the third, or the last of the extra touches
+	// (the touches beyond the third are given back: the count stays at 3 and
+	// the extra ones go down); none left: it must not touch the ball at all
+	const int allowed = 3 + extra;
+	const bool lastOne = touches == allowed - 1;
 	if (touches >= allowed)
 	{
 		mLtKey = -1;
@@ -1313,10 +1399,31 @@ bool ScriptedInputSource::lastTouchInput(PlayerInputAbs& out)
 	const int key = touches * 4 + (wantSet ? 1 : 0) + (smash ? 2 : 0);
 	if (mLtKey != key || vx != mLtVx)
 	{
+		if (mLtKey != key)
+		{
+			// the shadow's set: how to finish it this time. A smash most of the
+			// time, but the other one learns: standing at the net to block it
+			// (and having blocked it before) invites a soft ball over its head,
+			// down behind it, with no smash at all; far from the net, now and
+			// then a soft ball short, in front of it
+			mLtSoft = false;
+			if (smash && mMatch->superSmashArmed(mSide) && touches == 2)
+			{
+				const PlayerSide other = mSide == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER;
+				const bool blocker = std::fabs(mMatch->getBlobPosition(other).x - NET_POSITION_X) < 130.f;
+				const float chance = blocker ? std::min(0.7f, 0.22f + 0.16f * mSmashBlocked) : 0.08f;
+				std::uniform_real_distribution<float> unit(0.f, 1.f);
+				mLtSoft = unit(mRandom) < chance;
+				if (const char* forced = std::getenv("BV_SOFT"))   // tests: 1 always the soft ball, 0 never
+					mLtSoft = forced[0] == '1';
+			}
+		}
 		mLtKey = key;
 		mLtVx = vx;
 		mLtFound = false;
-		if (smash)
+		if (smash && mLtSoft)
+			planLastTouch(LT_SOFT);
+		if (smash && !mLtFound)
 			planLastTouch(LT_SMASH);
 		if (!mLtFound && lastOne)
 			planLastTouch(LT_OVER);
@@ -1326,7 +1433,7 @@ bool ScriptedInputSource::lastTouchInput(PlayerInputAbs& out)
 	if (!mLtFound)
 		return false;
 	const float x = mMatch->getBlobPosition(mSide).x;
-	const bool left = x > mLtX + 2.5f, right = x < mLtX - 2.5f;
+	const bool left = x > mLtX + 2.5f * mMatch->speedFactor(mSide), right = x < mLtX - 2.5f * mMatch->speedFactor(mSide);
 	const bool jump = mLtJump >= 0 && mLtStep >= mLtJump;
 	++mLtStep;
 	out = PlayerInputAbs(left, right, jump);
@@ -1345,6 +1452,9 @@ void ScriptedInputSource::planLastTouch(int mode)
 	const float g = BALL_GRAVITATION * mMatch->getBallGravity();
 	const float size = mMatch->blobSize(mSide);
 	const float jumpV = BLOBBY_JUMP_ACCELERATION * mMatch->jumpFactor(mSide);
+	// the blob's step (the super blob: longer) and the dead zone around a target
+	const float stepK = mMatch->speedFactor(mSide);
+	const float stepX = BLOBBY_SPEED * stepK;
 	const float hitSpeed = BALL_COLLISION_VELOCITY * mMatch->hitFactor(mSide);
 	const Vector2 netTop(NET_POSITION_X, NET_SPHERE_POSITION);
 	// where the blob may stand (PhysicWorld::clampBlob)
@@ -1398,10 +1508,10 @@ void ScriptedInputSource::planLastTouch(int mode)
 				vy = jumpV;
 			bg -= BLOBBY_JUMP_BUFFER;
 		}
-		if (x < T - 2.5f)
-			x += BLOBBY_SPEED, move = 1;
-		else if (x > T + 2.5f)
-			x -= BLOBBY_SPEED, move = -1;
+		if (x < T - 2.5f * stepK)
+			x += stepX, move = 1;
+		else if (x > T + 2.5f * stepK)
+			x -= stepX, move = -1;
 		y += 0.5f * bg + vy;
 		vy += bg;
 		if (y > GROUND_PLANE_HEIGHT)
@@ -1501,7 +1611,7 @@ void ScriptedInputSource::planLastTouch(int mode)
 						continue;
 				}
 				const int inputDir = move * (int)dir;
-				smashes.push_back({T, j, lift, dx, std::max(0.f, move * dir * BLOBBY_SPEED), inputDir, b, bv});
+				smashes.push_back({T, j, lift, dx, std::max(0.f, move * dir * stepX), inputDir, b, bv});
 				continue;
 			}
 			if (mode == LT_SET)
@@ -1538,9 +1648,14 @@ void ScriptedInputSource::planLastTouch(int mode)
 				best = std::min(best, cost);
 				continue;
 			}
+			// the soft ball: no smash (the touch must not pass realAttack: on
+			// the ground or a low hop), the super smash is spent on it
+			if (mode == LT_SOFT && GROUND_PLANE_HEIGHT - y >= Abilities::POWER_SHOT_MIN_HEIGHT * size - 6.f)
+				continue;
 			// the flight after the touch: over the net, down in the other half,
 			// and never back on the blob (that would be a fourth touch)
 			float clearance = 1e9f;
+			float overOpp = 1e9f;   // the ball's height (y, down) where it passes the opponent
 			int flight = 0;
 			bool in = false, again = false, wall = false;
 			for (; flight < 300 && !again; ++flight, ++i)
@@ -1551,6 +1666,8 @@ void ScriptedInputSource::planLastTouch(int mode)
 				// (the first steps: still on the head, pushed off by the touch)
 				if (flight >= 2 && touches(b, x, y, centre))
 					again = true;
+				if (std::fabs(b.x - opp) < 40.f)
+					overOpp = std::min(overOpp, b.y);
 				if (std::fabs(b.x - NET_POSITION_X) < 60.f)
 				{
 					const float d = (b - netTop).length() - BALL_RADIUS - NET_RADIUS;
@@ -1569,6 +1686,23 @@ void ScriptedInputSource::planLastTouch(int mode)
 			}
 			if (!in || again || clearance < 4.f)
 				continue;
+			if (mode == LT_SOFT)
+			{
+				// over a blocker at the net: high above its jump; anywhere: down
+				// far from it (behind it when it is at the net, short when it is back)
+				const bool atNet = std::fabs(opp - NET_POSITION_X) < 130.f;
+				const float blockTop = GROUND_PLANE_HEIGHT - BLOBBY_UPPER_SPHERE - BLOBBY_UPPER_RADIUS - 150.f - BALL_RADIUS;
+				if (atNet && overOpp > blockTop - 10.f)
+					continue;
+				const float away = std::min(300.f, std::fabs(b.x - opp));
+				if (away < 110.f)
+					continue;
+				const float cost = -0.25f * away + 0.05f * std::fabs(T - blob0.x) + 2.f * std::max(0.f, 12.f - clearance)
+				                 + (wall ? 60.f : 0.f);
+				plans.push_back({T, j, cost});
+				best = std::min(best, cost);
+				continue;
+			}
 			// an attack: a short flight, away from the opponent; a little room
 			// over the net (the opponent's block, a misjudged step)
 			const float cost = flight - 0.12f * std::min(250.f, std::fabs(b.x - opp))
@@ -1587,7 +1721,7 @@ void ScriptedInputSource::planLastTouch(int mode)
 		int tried = 0;
 		for (const Smash& s : smashes)
 		{
-			if (++tried > 70 || plans.size() >= 6)
+			if (++tried > 90 || plans.size() >= 10)
 				break;
 			const float liftNorm = std::max(0.f, std::min(1.f, s.lift / 150.f));
 			const float runNorm = std::max(0.f, std::min(1.f, s.runup / 4.5f));
@@ -1597,7 +1731,13 @@ void ScriptedInputSource::planLastTouch(int mode)
 			                                                              Serve::ATTACK_MIN_FLIGHT_STEPS, field);
 			if (!fit.found)
 				continue;
-			const float cost = -0.2f * s.lift + 0.05f * std::fabs(s.x - blob0.x);
+			// high is good, but not always the same touch: the one that comes
+			// down far from the opponent, and a little chance (the spot of the
+			// smash and so its landing change from one to the next)
+			const float landX = NET_POSITION_X + dir * targetX;
+			std::uniform_real_distribution<float> jitter(0.f, 10.f);
+			const float cost = -0.2f * s.lift + 0.05f * std::fabs(s.x - blob0.x)
+			                 - 0.06f * std::min(220.f, std::fabs(landX - opp)) + jitter(mRandom);
 			plans.push_back({s.x, s.jump, cost});
 			best = std::min(best, cost);
 		}
@@ -1642,6 +1782,8 @@ bool ScriptedInputSource::teamInput(PlayerInputAbs& out)
 	{
 		mMatch->callMine(mSide, false);
 		mBallWasHere = false;
+		if (mScriptPowers)
+			setLuaGlobal("__TEAM_ACTIVE", 0);
 		return false;
 	}
 	Vector2 mate;
@@ -1689,14 +1831,41 @@ bool ScriptedInputSource::teamInput(PlayerInputAbs& out)
 			mTeamPlan = WITH_MATE;
 		else if (std::getenv("BV_MATEFIRST") && nearerMate)
 			mTeamPlan = MATE_FIRST;
-		else if (nearerMate)
-			mTeamPlan = r < 0.6f ? MATE_FIRST : r < 0.85f ? WITH_MATE : ALONE;
 		else
-			// a script that called the shadow in itself (darkself.lua) means to use it
-			mTeamPlan = r < (mScriptPowers ? 0.88f : 0.65f) ? WITH_MATE : ALONE;
+		{
+			// a script that called the shadow in itself (darkself.lua) means to
+			// use it, but not on every ball: it says how much (__TEAM_USE, by its
+			// mood and plan: a fast ball straight back, its own attack)
+			float use = mScriptPowers ? 0.88f : 0.65f;
+			if (mScriptPowers)
+			{
+				lua_getglobal(mState, "__TEAM_USE");
+				if (lua_type(mState, -1) == LUA_TNUMBER)
+					use = std::max(0.f, std::min(1.f, (float)lua_tonumber(mState, -1)));
+				lua_pop(mState, 1);
+			}
+			if (nearerMate)
+			{
+				const float k = std::min(1.f, use / 0.88f);
+				mTeamPlan = r < 0.6f * k ? MATE_FIRST : r < 0.85f * k ? WITH_MATE : ALONE;
+			}
+			else
+				mTeamPlan = r < use ? WITH_MATE : ALONE;
+		}
+		// where it waits for the shadow's set (WITH_MATE): not always the same
+		// spot, so its smash does not always come from the same place
+		const float spots[] = {72.f, 95.f, 112.f};
+		mAttackSpot = mScriptPowers ? spots[std::min(2, (int)(unit(mRandom) * 3.f))] : 95.f;
 	}
 	mBallWasHere = ownHalf;
-	mMatch->callMine(mSide, mTeamPlan == ALONE);
+	if (mScriptPowers)
+		setLuaGlobal("__TEAM_ACTIVE", mTeamPlan == ALONE ? 0 : 1);
+	// the bot played the second touch itself (the shadow could not get there):
+	// the third is its own too, planned exactly (lastTouchInput). The shadow's
+	// smash on it went for the same ball, often weakly: a fourth touch
+	const bool ownThird = mScriptPowers && ownHalf && touches == 2 && mTeamPlan == WITH_MATE
+	    && !mMatch->getWorld().lastTouchByClone(mSide);
+	mMatch->callMine(mSide, mTeamPlan == ALONE || ownThird);
 	mMatch->callMateAttacks(mSide, mTeamPlan == MATE_FIRST);
 	if (mTeamPlan == ALONE)
 		return false;
@@ -1704,9 +1873,9 @@ bool ScriptedInputSource::teamInput(PlayerInputAbs& out)
 	auto walk = [&](float x, bool jump)
 	{
 		bool l = false, r = false;
-		if (blob.x < x - 2.5f)
+		if (blob.x < x - 2.5f * mMatch->speedFactor(mSide))
 			r = true;
-		else if (blob.x > x + 2.5f)
+		else if (blob.x > x + 2.5f * mMatch->speedFactor(mSide))
 			l = true;
 		out = PlayerInputAbs(l, r, jump);
 		return true;
@@ -1721,7 +1890,7 @@ bool ScriptedInputSource::teamInput(PlayerInputAbs& out)
 		float tilt = (mate.x - landX) / flight / BALL_COLLISION_VELOCITY;
 		tilt = std::max(-0.45f, std::min(0.45f, tilt));
 		const float target = landX - tilt * (BLOBBY_UPPER_RADIUS * size + BALL_RADIUS);
-		if (std::fabs(target - blob.x) > landSteps * BLOBBY_SPEED + 4.f)
+		if (std::fabs(target - blob.x) > landSteps * BLOBBY_SPEED * mMatch->speedFactor(mSide) + 4.f)
 			return false;
 		return walk(target, false);
 	};
@@ -1771,7 +1940,7 @@ bool ScriptedInputSource::teamInput(PlayerInputAbs& out)
 	// an attack spot close to the net, clear of the ball and of the mate
 	// (the shadow sets towards the bot: from farther back than SUPER_SMASH_REACH
 	// the super smash finds no fast flight that lands in)
-	float spot = NET_POSITION_X - dir * 95.f;
+	float spot = NET_POSITION_X - dir * mAttackSpot;
 	if (std::fabs(spot - landX) < 75.f || std::fabs(spot - mate.x) < 60.f)
 	{
 		spot = NET_POSITION_X - dir * 175.f;
@@ -1892,14 +2061,14 @@ bool ScriptedInputSource::smashInput(PlayerInputAbs& out)
 	const float maxX = mSide == LEFT_PLAYER ? NET_POSITION_X - 15.f - BLOBBY_LOWER_RADIUS * size : RIGHT_PLANE - 20.f * size;
 	target = std::max(minX, std::min(maxX, target));
 
-	const float speed = BLOBBY_SPEED;
+	const float speed = BLOBBY_SPEED * mMatch->speedFactor(mSide);
 	if (std::fabs(blob.x - target) > smashSteps * speed + 24.f * size)
 		return false;   // Too far to reach smash spot in time
 
 	bool left = false, right = false;
-	if (blob.x < target - 2.5f)
+	if (blob.x < target - 2.5f * mMatch->speedFactor(mSide))
 		right = true;
-	else if (blob.x > target + 2.5f)
+	else if (blob.x > target + 2.5f * mMatch->speedFactor(mSide))
 		left = true;
 
 	const bool ground = blob.y >= GROUND_PLANE_HEIGHT - 1.f;

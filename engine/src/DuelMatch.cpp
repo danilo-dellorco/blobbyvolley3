@@ -124,7 +124,7 @@ void DuelMatch::applyAbilities()
 	mAbilities.step(mLogic->isGameRunning() && mLogic->isBallValid());
 	for (PlayerSide p : {LEFT_PLAYER, RIGHT_PLAYER})
 	{
-		mPhysicWorld->setAbilityModifiers(p, 1.f, jumpFactor(p), blobSize(p));
+		mPhysicWorld->setAbilityModifiers(p, speedFactor(p), jumpFactor(p), blobSize(p));
 		mPhysicWorld->setHitFactor(p, hitFactor(p));
 		mPhysicWorld->setWall(p, mAbilities.active(p, Ability::WALL));
 		mPhysicWorld->setClone(p, mAbilities.active(p, Ability::NINJA));
@@ -137,9 +137,16 @@ void DuelMatch::applyAbilities()
 	mPhysicWorld->setBallTimeScale(ballTimeScale());
 }
 
+float DuelMatch::speedFactor(PlayerSide side) const
+{
+	return mAbilities.active(side, Ability::SUPER_BLOB) ? Abilities::SUPER_SPEED : 1.f;
+}
+
 float DuelMatch::jumpFactor(PlayerSide side) const
 {
 	float f = giant(side) ? Abilities::GIANT_JUMP : 1.f;
+	if (mAbilities.active(side, Ability::SUPER_BLOB))
+		f *= Abilities::SUPER_JUMP;
 	// advanced serve: the receiver jumps lower until it has touched the serve,
 	// but only once it has come forward past receiveJumpLimitX - deep in its
 	// own court (e.g. digging a serve that comes back fast off the back wall)
@@ -546,6 +553,9 @@ float DuelMatch::hitFactor(PlayerSide side) const
 	float factor = 1.f;
 	if (mHeavyAgainst == side)
 		factor = Abilities::HEAVY_BALL_FACTORS[std::max(0, std::min(touches, Abilities::HEAVY_BALL_STEPS - 1))];
+	// super blob: a little harder (on a heavy ball too)
+	if (mAbilities.active(side, Ability::SUPER_BLOB))
+		factor *= Abilities::SUPER_HIT;
 	return factor;
 }
 
@@ -977,7 +987,8 @@ void DuelMatch::step()
 		mTempoBlock[LEFT_PLAYER] = mTempoBlock[RIGHT_PLAYER] = false;
 	}
 
-	// a heavy ball stays heavy until it comes back into the shooter's half
+	// a heavy ball stays heavy until it comes back over the net into the
+	// shooter's half (or the shooter touches it again: below)
 	if (mHeavyAgainst != NO_PLAYER)
 	{
 		const float x = mPhysicWorld->getBallPosition().x;
@@ -1129,6 +1140,16 @@ void DuelMatch::step()
 					mLogic->onBallHitsPlayer( event.side );
 					const int after = mLogic->getTouches(event.side);
 					serveTouched(event.side, before, after);
+
+					// a heavy ball ends when its shooter touches it again after it
+					// went over: a block at the net (the ball still on the other
+					// side) left it heavy, block after block
+					if (mHeavyAgainst != NO_PLAYER && event.side != mHeavyAgainst && mHeavyCrossed && after > before)
+					{
+						mHeavyAgainst = NO_PLAYER;
+						if (mLog)
+							mLog->powerFx(*this, event.side, Ability::HEAVY_BALL, "light again (touched)");
+					}
 
 					// the first touch of the receiving side frees the powers
 					if (mPowerLock && after > before)

@@ -113,13 +113,13 @@ namespace
 
 			{"avalanche", "enforcer of the peaks",
 			 {225, 235, 255, "angry", "none", "fangs", "none", "headband"},
-			 "Union", 52, {A::EXTRA_TOUCHES}, 9, "snow.bmp", 4,
+			 "Union", 52, {A::SUPER_BLOB}, 9, "snow.bmp", 4,
 			 {{OPP, "you made a lot of noise down there. up here, noise brings avalanches."},
-			  {OPP, "and i always get two extra touches. counsel redtape gave them to me. legally."}},
+			  {OPP, "and when my aura lights up, i run faster and jump higher than you. counsel redtape licensed it to me. legally."}},
 			 {{OPP, "fine. go up. counsel redtape will bury you in paper."},
 			  {PINA, "(radio) redtape wrote every patent on this mountain. three powers. be careful, kid."}},
 			 {{OPP, "the mountain doesn't care about your dreams."},
-			  {PINA, "(radio) with extra touches he plays it safe. punish him when he's slow."}}},
+			  {PINA, "(radio) when he glows he reaches every ball. keep it in play until the aura fades, then attack."}}},
 
 			{"counsel redtape", "owner of the patent on jumping",
 			 {60, 60, 95, "angry", "none", "flat", "bowtie", "tophat"},

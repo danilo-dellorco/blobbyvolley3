@@ -144,9 +144,12 @@ PlayerInput PlayerInputAbs::toPlayerInput( const DuelMatch* match ) const
 
 		float distance = std::abs(blobpos - mTarget);
 
-		if ( std::abs(blobpos + BLOBBY_SPEED - mTarget) < distance )
+		// the blob's real step (the super blob runs faster): with the normal
+		// one it would step past the target and back, again and again
+		const float step = BLOBBY_SPEED * match->speedFactor(side);
+		if ( std::abs(blobpos + step - mTarget) < distance )
 			right = true;
-		else if (std::abs(blobpos - BLOBBY_SPEED - mTarget) < distance)
+		else if (std::abs(blobpos - step - mTarget) < distance)
 			left = true;
 		return PlayerInput( left, right, mFlags & F_JUMP );
 	}

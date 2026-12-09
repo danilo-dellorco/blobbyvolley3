@@ -210,6 +210,15 @@ bool BotAbilities::wants(const DuelMatch& m, PlayerSide side, int slot, std::str
 			if (!ownHalf && towards && std::fabs(vel.x) > 3)
 				reason = "attack coming";
 			return !reason.empty();
+		// super blob: legs and air for a rally that counts - its own attack
+		// being built (a set in the own half), or a hard ball flying in
+		case Ability::SUPER_BLOB:
+			// defensive: before a hard ball comes over, or when one falls far away
+			if (!ownHalf && towards && std::fabs(vel.x) > 5.f)
+				reason = "attack coming";
+			else if (ownHalf && m.getTouches(side) == 0 && vel.y > 0.f && dx > 160.f)
+				reason = "ball far";
+			return !reason.empty();
 		default:
 			return false;
 	}

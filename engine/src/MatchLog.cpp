@@ -76,11 +76,11 @@ namespace
 	std::string powerName(Ability a, bool it)
 	{
 		static const char* EN[] = {"power shot", "ninja", "jetpack", "mini blob", "heavy ball",
-		                           "guardian orbs", "shield", "super wall", "giant", "extra touches"};
+		                           "guardian orbs", "shield", "super wall", "giant", "super blob", "extra touches"};
 		static const char* IT[] = {"schiacciata potente", "ninja", "jetpack", "mini blob", "palla pesante",
-		                           "sfere guardiane", "scudo", "super muro", "gigante", "tocchi extra"};
+		                           "sfere guardiane", "scudo", "super muro", "gigante", "super blob", "tocchi extra"};
 		const int i = (int)a;
-		if (i < 0 || i >= Abilities::count())
+		if (i < 0 || i >= (int)Ability::LEGACY_END)
 			return it ? "nessuno" : "none";
 		return it ? IT[i] : EN[i];
 	}

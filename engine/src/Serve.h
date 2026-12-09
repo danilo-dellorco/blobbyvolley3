@@ -204,9 +204,10 @@ namespace Serve
 	constexpr float ARROW_ARC = 0.95f;   ///< radians from straight up at the arrow's ends (aim -1 / 1)
 	// the underhand serve, charged like the toss (LOCK: jump held), let go:
 	// the server swings the ball down and back, a breath, then forward and up
-	// from below: half a second (UNDER_WIND_STEPS) from the release to the
-	// touch, a second for the skyball (a blow charged to the top)
-	constexpr int UNDER_WIND_STEPS = 38;
+	// from below: 0.43 s (UNDER_WIND_STEPS) from the release to the touch
+	// (half a second felt a little slow), a second for the skyball (a blow
+	// charged to the top)
+	constexpr int UNDER_WIND_STEPS = 32;
 	constexpr int SKY_WIND_STEPS = 75;
 	/// where the ball is in the swing \p p (0 = the release .. 1 = the
 	/// touch): its offset from the blob centre, \p fwd towards the net,

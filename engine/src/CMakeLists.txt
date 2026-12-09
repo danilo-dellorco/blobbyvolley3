@@ -136,6 +136,7 @@ set (blobby_SRC ${common_SRC} ${inputdevice_SRC}
 	Tutorial.h Tutorial.cpp
 	DarkSelf.h DarkSelf.cpp
 	DarkAura.h DarkAura.cpp
+	SuperAura.h SuperAura.cpp
 	state/DarkSelfScene.cpp
 	)
 

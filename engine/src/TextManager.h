@@ -219,6 +219,8 @@ class TextManager
 			AB_HEAVY_D,
 			AB_WALL_D,
 			AB_GIANT_D,
+			AB_SUPER,
+			AB_SUPER_D,
 			AB_SAVED,
 			AB_COOLDOWN,
 			ST_AB_COOLDOWN,
