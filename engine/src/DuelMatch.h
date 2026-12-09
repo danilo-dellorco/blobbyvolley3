@@ -283,6 +283,9 @@ class DuelMatch : public ObjectCounter<DuelMatch>
 		bool floatFlying() const { return mFloat.active; }
 		/// ... and past its break: dropping dead
 		bool floatBroken() const { return mFloat.active && mFloat.broken; }
+		/// where the float in the air will come down (its dead included), in
+		/// \p steps; false: no float in the air
+		bool floatLanding(Vector2& land, int& steps) const;
 
 		// If remote is true, only physical responses will be calculated
 		// but hit events and score events are received from network
@@ -520,6 +523,7 @@ class DuelMatch : public ObjectCounter<DuelMatch>
 		};
 		FloatFlight mFloat;
 		void floatStep();
+		static void floatAdvance(FloatFlight& f, const Vector2& pos, Vector2& v, float& gravity);
 		/// a skyball too long: off the opponent's back wall (high above the screen)
 		/// it comes back down into the server's half (a fault, serveFlightCheck)
 		PlayerSide mSkyLong = NO_PLAYER;   ///< the server of a skyball too long, still in the air

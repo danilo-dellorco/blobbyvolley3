@@ -1267,9 +1267,10 @@ function OnGame()
 	__TEAM_USE = teamUse
 
 	estt, yestt, vxestt, vyestt, tnet, netc = estimate(x, y, vx, vy, 220)
-	if (bally() < 140) and (active == 1) then
+	-- (a float flies high all the way: it does not wait for it to come down)
+	if (bally() < 140) and (active == 1) and (__FLOAT or 0) == 0 then
 		active = 0
-	elseif (active == 0) and (bally() >= 160) and is_ball_valid() then
+	elseif (active == 0) and (bally() >= 160 or (__FLOAT or 0) == 1) and is_ball_valid() then
 		-- low by the floor but still in play, high again (a shield save, an
 		-- underhand serve from the hands, a skyball served with no touch
 		-- counted): play on, it no longer stands still for the rally

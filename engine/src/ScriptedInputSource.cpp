@@ -518,6 +518,33 @@ PlayerInputAbs ScriptedInputSource::getNextInput()
 	setLuaGlobal("__SERVE_POWER", mMatch->servePower());
 
 	state.worldState.ballVelocity = state.worldState.ballVelocity.scale(mMatch->ballTimeScale());
+	const float k = mMatch->ballTimeScale();
+	float gravity = mMatch->getBallGravity() * k * k;
+	// a perfect float coming: the scripts see a plain flight (velocity and
+	// gravity) that comes down where the float really dies, at the same time.
+	// Before its dead they read it only in part, like a player who knows a
+	// float dies short but not where (the better the bot, the more); from
+	// the dead on, all of it. (The state is swapped: the bot is "left")
+	bool floatComing = false;
+	{
+		Vector2 land;
+		int steps = 0;
+		Vector2& bv = state.worldState.ballVelocity;
+		const Vector2 bp = state.worldState.ballPosition;
+		if (mMatch->floatLanding(land, steps) && bv.x < 0.f)
+		{
+			floatComing = true;
+			const float T = steps + 1.f;
+			const float lx = mSide == RIGHT_PLAYER ? RIGHT_PLANE - land.x : land.x;
+			const float ground = GROUND_PLANE_HEIGHT_MAX - BALL_RADIUS;
+			const float vx = (lx - bp.x) / T;
+			const float g = std::max(0.3f * BALL_GRAVITATION, 2.f * (ground - bp.y - bv.y * T) / (T * T));
+			const float w = mMatch->floatBroken() ? 1.f : 0.4f + 0.4f * std::max(0.f, std::min(1.f, mSkill / 100.f));
+			bv.x += (vx - bv.x) * w;
+			gravity += (g / BALL_GRAVITATION - gravity) * w;
+		}
+	}
+	setLuaGlobal("__FLOAT", floatComing ? 1 : 0);
 	setMatchState( state );
 	// predictions must know the field of these rules (e.g. no net in soccer)
 	if (mMatch->getLogic())
@@ -526,8 +553,6 @@ PlayerInputAbs ScriptedInputSource::getNextInput()
 	// every prediction of such a ball was wrong. hyp014 keeps its own gravity
 	// in the global g. At a rising tempo the ball's clock runs faster: per step
 	// it moves v*k and falls g*k*k, so the scripts get those (exact for them)
-	const float k = mMatch->ballTimeScale();
-	const float gravity = mMatch->getBallGravity() * k * k;
 	setSimulationBallGravity(gravity);
 	if (mScriptG > 0.f)
 		setLuaGlobal("g", mScriptG * gravity);

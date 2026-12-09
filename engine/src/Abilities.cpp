@@ -34,8 +34,8 @@ namespace
 		{"shield",    false, 56 * SEC, 11 * SEC},
 		{"wall",      false, 44 * SEC, 8 * SEC},
 		{"giant",     false, 44 * SEC, 13 * SEC},
-		// super blob: defensive (legs and power to reach what would fall), 10 s
-		{"super",     false, 44 * SEC, 10 * SEC},
+		// super blob: defensive (legs and power to reach what would fall), 12 s
+		{"super",     false, 44 * SEC, 12 * SEC},
 		// legacy (Ability::EXTRA_TOUCHES, outside COUNT: never offered)
 		{"extra",     false, 44 * SEC, 0},
 	};

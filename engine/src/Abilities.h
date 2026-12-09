@@ -40,7 +40,7 @@ enum class Ability
 	SHIELD,           ///< defensive: saves one point (floor / own goal)
 	WALL,             ///< defensive: a wall in mid-air in the own half sends attacks back
 	GIANT,            ///< defensive: the blob grows for a few seconds
-	SUPER_BLOB,       ///< defensive: a while much faster, higher jump, a little harder hits (the aura)
+	SUPER_BLOB,       ///< defensive: a while much faster, a quicker jump, a little harder hits (the aura)
 	COUNT,
 	/// legacy, never offered (outside COUNT: no picker, no draw, no bot kit):
 	/// two more touches until the point ends. It took the slot SUPER_BLOB has
@@ -93,10 +93,10 @@ namespace Abilities
 	// normal blob's is, reached and left sooner, so the ball does not pass
 	// under a blob that went too high), harder hits. Legs and power; the air
 	// belongs to the jetpack
-	constexpr float SUPER_SPEED = 1.45f;
-	constexpr float SUPER_JUMP = 1.12f;
+	constexpr float SUPER_SPEED = 1.6f;
+	constexpr float SUPER_JUMP = 1.2f;
 	constexpr float SUPER_GRAVITY = SUPER_JUMP * SUPER_JUMP;
-	constexpr float SUPER_HIT = 1.12f;
+	constexpr float SUPER_HIT = 1.06f;   // 1.12 sent it to the back wall and into the net
 	constexpr int SUPER_FADE_STEPS = 90;         // the aura flickers out in its last 1.2 s
 	constexpr float GIANT_SCALE = 1.45f;         // blob size (hit shape and sprite)
 	constexpr float GIANT_JUMP = 1.06f;          // jump speed of a giant blob (about 12 % higher)

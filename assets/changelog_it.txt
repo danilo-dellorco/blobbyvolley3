@@ -1,3 +1,9 @@
+v3.8.1
+gioco:
+- la float cade in modo più morbido dopo il dead: sempre improvvisa dopo la rete, ma non più come un sasso.
+- il dark self e i bot conoscono la float: prima del dead la leggono solo in parte (ogni tanto li batte ancora), poi sanno dove cade davvero.
+- super blob: ancora più veloce, salto più rapido alla stessa altezza, colpi un po' meno forti (finivano lunghi, contro il muro di fondo e poi in rete); dura 12 s (prima 10).
+
 v3.8.0
 gioco:
 - la float perfetta è più difficile da ricevere: segue la sua traiettoria, si allunga un po' proprio prima di morire e poi cade di colpo subito dopo la rete.

@@ -1,3 +1,9 @@
+v3.8.1
+gameplay:
+- the float drops dead more softly: still sudden past the net, but no longer falling like a stone.
+- the dark self and the bots know the float: they read it only in part before it dies (it still beats them now and then), then where it really comes down.
+- super blob: even faster on the ground, a quicker jump to the same height, hits a little softer (they went too long, into the back wall and back into the net); it lasts 12 s (was 10).
+
 v3.8.0
 gameplay:
 - the perfect float is harder to receive: it flies its plain line, carries a little long just before it dies, then drops dead right past the net, suddenly.

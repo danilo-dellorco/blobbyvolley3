@@ -119,7 +119,8 @@ namespace Serve
 	// a step, then FLOAT_POST_DRAG_X a step until anything touches it
 	constexpr float FLOAT_BREAK_KICK = 0.2f;
 	constexpr int FLOAT_BREAK_STEPS = 2;
-	constexpr float FLOAT_DROP_GRAVITY = 2.65f;
+	constexpr float FLOAT_DROP_GRAVITY = 2.1f;
+	constexpr float FLOAT_FALL_MAX = 13.f;       ///< px a step at most while it drops dead
 	constexpr float FLOAT_BREAK_DRAG_X = 0.8f;
 	constexpr float FLOAT_POST_DRAG_X = 0.958f;
 

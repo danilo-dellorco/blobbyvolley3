@@ -2349,52 +2349,83 @@ void DuelMatch::floatStep()
 	}
 	++mFloat.t;
 	Vector2 v = mPhysicWorld->getBallVelocity();
-	const float past = (mPhysicWorld->getBallPosition().x - NET_POSITION_X) * mFloat.dir;
+	float gravity = mPhysicWorld->getBallGravity();
+	floatAdvance(mFloat, mPhysicWorld->getBallPosition(), v, gravity);
+	mPhysicWorld->setBallGravity(gravity);
+	mPhysicWorld->setBallVelocity(v);
+	mPhysicWorld->setBallAngularVelocity(0.f);
+}
 
-	if (!mFloat.broken)
+/* One step of the float's air, on its own (floatStep for the ball, floatLanding
+   for its future): from the ball at \p pos with velocity \p v and gravity
+   factor \p gravity, the velocity and gravity of the next step. */
+void DuelMatch::floatAdvance(FloatFlight& f, const Vector2& pos, Vector2& v, float& gravity)
+{
+	const float past = (pos.x - NET_POSITION_X) * f.dir;
+	if (!f.broken)
 	{
 		// the plain flight (the physics at FLOAT_BASE_GRAVITY, the pace kept),
 		// lifted by the hang just before the break: its height over the line
 		// is a function of how far the ball is, hang(past), and the step
 		// changes the vertical speed by its second difference, so the ball is
 		// exactly hang(past) over its line at every step (in a replay too)
-		const float pace = std::max(1.f, mFloat.pace);
-		const float from = mFloat.breakAt - Serve::FLOAT_HANG_LEAD * pace;
+		const float pace = std::max(1.f, f.pace);
+		const float from = f.breakAt - Serve::FLOAT_HANG_LEAD * pace;
 		auto hang = [&](float x)
 		{
 			const float u = std::max(0.f, std::min(1.f, (x - from) / (Serve::FLOAT_HANG_RISE * pace)));
 			return -Serve::FLOAT_HANG * u * u * (3.f - 2.f * u);
 		};
-		const float step = v.x * mFloat.dir;
+		const float step = v.x * f.dir;
 		v.y += (hang(past + step) - hang(past)) - (hang(past) - hang(past - step));
 
 		// past breakAt (in sight or falling, or at the latest FLOAT_BREAK_LAST) it dies
-		const float y = mPhysicWorld->getBallPosition().y;
-		if ((past > mFloat.breakAt && (y > Serve::FLOAT_BREAK_TOP || v.y > 0.f)) || past > Serve::FLOAT_BREAK_LAST)
+		if ((past > f.breakAt && (pos.y > Serve::FLOAT_BREAK_TOP || v.y > 0.f)) || past > Serve::FLOAT_BREAK_LAST)
 		{
-			mFloat.broken = true;
-			mFloat.breakT = 0;
+			f.broken = true;
+			f.breakT = 0;
 			v.y += Serve::FLOAT_BREAK_KICK;
 		}
+		return;
 	}
-	else if (mFloat.breakT < Serve::FLOAT_BREAK_STEPS)
+	if (f.breakT < Serve::FLOAT_BREAK_STEPS)
 	{
 		// the dead: in a couple of steps the air lets it go and holds its pace
-		++mFloat.breakT;
-		const float p = mFloat.breakT / float(Serve::FLOAT_BREAK_STEPS);
+		++f.breakT;
+		const float p = f.breakT / float(Serve::FLOAT_BREAK_STEPS);
 		const float smoothP = p * p * (3.f - 2.f * p);
 		v.x *= 1.f + (Serve::FLOAT_BREAK_DRAG_X - 1.f) * p;
-		mPhysicWorld->setBallGravity(Serve::FLOAT_BASE_GRAVITY +
-		                             (Serve::FLOAT_DROP_GRAVITY - Serve::FLOAT_BASE_GRAVITY) * smoothP);
+		gravity = Serve::FLOAT_BASE_GRAVITY + (Serve::FLOAT_DROP_GRAVITY - Serve::FLOAT_BASE_GRAVITY) * smoothP;
 	}
 	else
 	{
 		v.x *= Serve::FLOAT_POST_DRAG_X;
-		mPhysicWorld->setBallGravity(Serve::FLOAT_DROP_GRAVITY);
+		gravity = Serve::FLOAT_DROP_GRAVITY;
 	}
+	// it drops dead, it is not thrown down: the air holds its fall
+	// (the next step's gravity included)
+	v.y = std::min(v.y, Serve::FLOAT_FALL_MAX - BALL_GRAVITATION * gravity);
+}
 
-	mPhysicWorld->setBallVelocity(v);
-	mPhysicWorld->setBallAngularVelocity(0.f);
+bool DuelMatch::floatLanding(Vector2& land, int& steps) const
+{
+	if (!mFloat.active)
+		return false;
+	FloatFlight f = mFloat;
+	Vector2 pos = mPhysicWorld->getBallPosition(), v = mPhysicWorld->getBallVelocity();
+	float gravity = mPhysicWorld->getBallGravity();
+	for (steps = 0; steps < 300; ++steps)
+	{
+		// as PhysicWorld: the position, then the velocity; then floatStep
+		const float g = BALL_GRAVITATION * gravity;
+		pos += Vector2(0, 0.5f * g) + v;
+		v.y += g;
+		if (pos.y + BALL_RADIUS >= GROUND_PLANE_HEIGHT_MAX)
+			break;
+		floatAdvance(f, pos, v, gravity);
+	}
+	land = pos;
+	return true;
 }
 
 /* A skyball, after the touch until anything touches it: if it gets to the
