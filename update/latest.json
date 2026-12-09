@@ -1,6 +1,6 @@
 {
-  "version": "3.7.0",
-  "android": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.7.0/blobby3-3.7.0.apk",
-  "windows": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.7.0/blobby-windows-3.7.0.zip",
-  "notes": "## Blobby Volley 3 v3.7.0\n\n### Gameplay\n- **New power: Super Blob** (defensive, replaces Extra Touches): an aura of power for 14 s. You move a third faster, jump about 25% higher and hit a little harder.\n- **The dark self plays like a person**: it goes up to block before your attack (lob it!), reads your shot a moment late instead of knowing where it lands, and changes its shots during a rally.\n- **Heavy ball**: it turns light again as soon as its shooter touches it on the other side, a block included.\n- **Ninja**: the shadow's set follows you. Run towards the net and it sets close to the net even from deep; the sets vary more.\n- **Balance**: Power Shot armed 8 s (was 5), Shield 11 s (was 8), Giant Blob 13 s (was 15); the underhand serve winds up a little faster.\n- **Story**: Avalanche now uses Super Blob.\n\n### Downloads\n- Android: `blobby3-3.7.0.apk`\n- Windows: `blobby-windows-3.7.0.zip`"
+  "version": "3.8.0",
+  "android": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.8.0/blobby3-3.8.0.apk",
+  "windows": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.8.0/blobby-windows-3.8.0.zip",
+  "notes": "gameplay:\n- the perfect float is harder to receive: it flies its plain line, carries a little long just before it dies, then drops dead right past the net, suddenly.\n- the float leaves pale afterimages behind it and a pale ball ahead, where it seems to be going.\n- super blob: much faster, a quicker jump to the same height (the ball no longer passes under a blob that went too high) and harder hits; it lasts 10 s (was 14).\n- mini blob lasts 10 s (was 7).\n- heavy ball: the set and the spike on it are a little less heavy.\nlan:\n- the opponent's blob shows its glow, aura and rainbow too (lan needs both players on 3.8.0)."
 }
