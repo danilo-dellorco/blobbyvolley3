@@ -279,6 +279,8 @@ class DuelMatch : public ObjectCounter<DuelMatch>
 		ForcedServe forcedServe() const { return mForcedServe; }
 		/// a perfect float in the air (it sways, then breaks and dives)
 		bool floatFlying() const { return mFloat.active; }
+		/// ... and past its break: dropping dead
+		bool floatBroken() const { return mFloat.active && mFloat.broken; }
 
 		// If remote is true, only physical responses will be calculated
 		// but hit events and score events are received from network

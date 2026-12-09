@@ -758,6 +758,7 @@ void LocalGameState::afterStep()
 	countStats();
 	serveEvents();
 	skyFlightStep();
+	floatFxStep();
 	impactStep();
 	mServeHitSide = NO_PLAYER;
 	recordRally();
@@ -2300,7 +2301,10 @@ void LocalGameState::step_impl()
 	if (mWinner)
 		drawWinnerWorld();
 	else
+	{
+		queueFloatFx();
 		presentGameUI();
+	}
 	drawGlows();
 	drawAbilityFx();
 	drawImpactFx(mMatch->getBallPosition());

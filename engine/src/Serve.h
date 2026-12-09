@@ -88,9 +88,9 @@ namespace Serve
 	constexpr float SPEED_FLOOR = 0.90f;
 
 	// The perfect float (knuckleball serve):
-	// A serve with zero spin that leaves driven and clean, glides through the air,
-	// smoothly oscillates vertically as it approaches the net, and undergoes a
-	// progressive drag crisis / stall (break) past the net that drops it short.
+	// A serve with zero spin that leaves driven and clean and flies its plain
+	// line (the one the eye expects), carries a little above it just before it
+	// dies, then stalls past the net and drops dead, suddenly.
 	constexpr float FLOAT_LIFT = 0.11f;          ///< radians upwards at the touch (down from 0.18 for flatter trajectory)
 	constexpr float FLOAT_TOP = 50.f;            ///< it never climbs above this (stays on screen)
 	constexpr float FLOAT_BREAK_TOP = 80.f;      ///< and breaks only below this (in sight) or falling
@@ -100,41 +100,28 @@ namespace Serve
 	constexpr float FLOAT_GROUND_SPEED = 12.5f;  ///< met from the ground: a flat ball at this speed...
 	constexpr float FLOAT_GROUND_CLEAR = 10.f;   ///< ... on the lowest line clearing the net by this much
 
-	// Aerodynamics, wave oscillation & stall constants:
-	constexpr float FLOAT_BASE_GRAVITY = 0.72f;  ///< base gravity multiplier (tighter trajectory before break)
-	constexpr float FLOAT_DROP_GRAVITY = 1.85f;  ///< final gravity multiplier after the break (up from 1.48)
-	constexpr float FLOAT_WAVE_START_X = -60.f;  ///< px relative to net where wave oscillation starts (-60 = 60px before net)
-	constexpr float FLOAT_WAVE_AMP = 0.42f;      ///< default vertical acceleration amplitude (~1.5x BALL_GRAVITATION)
-	constexpr float FLOAT_WAVE_CYCLES = 0.85f;   ///< default wave cycles in transition zone (0.75 .. 1.0)
-	/// the wave never lifts the ball: rising, it may only push it down; falling,
-	/// at least this part of its gravity stays (it hangs, it never climbs again)
-	constexpr float FLOAT_FALL_KEEP = 0.15f;
-	constexpr int FLOAT_BREAK_STEPS = 11;        ///< steps (~0.15 s) of progressive drag / stall transition (down from 18)
-	constexpr float FLOAT_BREAK_DRAG_X = 0.935f; ///< peak X drag multiplier per step at the end of break transition
-	constexpr float FLOAT_POST_DRAG_X = 0.985f;  ///< sustained post-break X drag multiplier per step (down from 0.992)
-	constexpr float FLOAT_BREAK_MIN = 40.f;      ///< legacy fallback bounds ...
-	constexpr float FLOAT_BREAK_SPAN = 190.f;
-	constexpr float FLOAT_BREAK_BEFORE = 70.f;   ///< ... and always this far before where it would come down
-	constexpr float FLOAT_BREAK_CAP = 215.f;     ///< maximum break distance past net (safe margin before back wall)
-
-	// Profiles: 3 deterministic float profiles chosen via serve.id % 3
-	// Profile 0 – Short Drop (sudden early drop short behind the net)
-	constexpr float FLOAT_P0_BREAK_MIN = 35.f;
-	constexpr float FLOAT_P0_BREAK_MAX = 95.f;
-	constexpr float FLOAT_P0_WAVE_AMP = 0.25f;   ///< 0.5x amplitude
-	constexpr float FLOAT_P0_WAVE_CYCLES = 0.75f;
-
-	// Profile 1 – Hang & Die (the fall is held, it hangs, then stalls and plunges)
-	constexpr float FLOAT_P1_BREAK_MIN = 100.f;
-	constexpr float FLOAT_P1_BREAK_MAX = 165.f;
-	constexpr float FLOAT_P1_WAVE_AMP = 0.48f;
-	constexpr float FLOAT_P1_WAVE_CYCLES = 0.65f;
-
-	// Profile 2 – S-Wave (smooth double-variation S-curve before deep break)
-	constexpr float FLOAT_P2_BREAK_MIN = 150.f;
-	constexpr float FLOAT_P2_BREAK_MAX = 215.f;
-	constexpr float FLOAT_P2_WAVE_AMP = 0.52f;
-	constexpr float FLOAT_P2_WAVE_CYCLES = 1.0f;
+	constexpr float FLOAT_BASE_GRAVITY = 0.72f;  ///< gravity multiplier of the flight before the break
+	// where it dies: FLOAT_BREAK_AT +- FLOAT_BREAK_VAR px past the net (serveRand),
+	// never under FLOAT_BREAK_MIN, always FLOAT_BREAK_BEFORE px before where it
+	// would come down by itself and never past FLOAT_BREAK_CAP
+	constexpr float FLOAT_BREAK_AT = 65.f;
+	constexpr float FLOAT_BREAK_VAR = 55.f;
+	constexpr float FLOAT_BREAK_MIN = 10.f;
+	constexpr float FLOAT_BREAK_BEFORE = 60.f;
+	constexpr float FLOAT_BREAK_CAP = 215.f;
+	// the hang: up to FLOAT_HANG px above its line, rising in FLOAT_HANG_RISE
+	// steps from FLOAT_HANG_LEAD steps before the break (it seems to go deep)
+	constexpr float FLOAT_HANG = 7.f;
+	constexpr float FLOAT_HANG_LEAD = 14.f;
+	constexpr float FLOAT_HANG_RISE = 10.f;
+	// the dead: a small push down, then in FLOAT_BREAK_STEPS steps the gravity
+	// goes up to FLOAT_DROP_GRAVITY and the pace is braked to FLOAT_BREAK_DRAG_X
+	// a step, then FLOAT_POST_DRAG_X a step until anything touches it
+	constexpr float FLOAT_BREAK_KICK = 0.2f;
+	constexpr int FLOAT_BREAK_STEPS = 2;
+	constexpr float FLOAT_DROP_GRAVITY = 2.65f;
+	constexpr float FLOAT_BREAK_DRAG_X = 0.8f;
+	constexpr float FLOAT_POST_DRAG_X = 0.958f;
 
 	/// a number 0 .. 1 for the serve \p id and the draw \p k (the same in a replay)
 	inline float serveRand(int id, unsigned k)

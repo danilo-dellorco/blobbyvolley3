@@ -1197,8 +1197,22 @@ void RenderManagerSDL::drawGame(const DuelMatchState& gameState)
 	}
 
 	// Drawing the Ball
-	position = ballRect(gameState.getBallPosition() + mBallOffset);
 	int animationState = int(gameState.getBallRotation() / M_PI / 2 * 16) % 16;
+	// its pale copies first, behind it (addBallGhost)
+	for (const BallGhost& g : mBallGhosts)
+	{
+		SDL_Texture* tex = mBall[animationState];
+		const SDL_Rect r = ballRect(g.pos + mBallOffset);
+		SDL_SetTextureColorMod(tex, g.col.r, g.col.g, g.col.b);
+		SDL_SetTextureAlphaMod(tex, (Uint8)std::lround(std::max(0.f, std::min(1.f, g.alpha)) * 255));
+		SDL_RenderCopy(mRenderer, tex, nullptr, &r);
+		SDL_SetTextureColorMod(tex, 255, 255, 255);
+		SDL_SetTextureAlphaMod(tex, 255);
+		if (g.veil > 0.f)
+			drawGlow(g.pos + mBallOffset, 47.f, Color(226, 238, 255), g.veil);
+	}
+	mBallGhosts.clear();
+	position = ballRect(gameState.getBallPosition() + mBallOffset);
 	BufferedImage* steel = nullptr;
 	if (mHeavyBall)
 	{

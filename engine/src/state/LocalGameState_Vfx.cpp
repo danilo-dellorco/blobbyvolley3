@@ -1108,6 +1108,91 @@ void LocalGameState::skyFlightStep()
 		mSkyFlight = false;
 }
 
+/* The perfect float: a few pale copies of the ball where it was, and a pale
+   ball ahead where it seems to go (its plain line), wavering a little: the
+   ball the receiver reads, while the real one hangs and then drops dead.
+   At the break the copies get stronger, then they fade with the ball. */
+namespace
+{
+	const int FLOAT_GHOSTS = 3;           // copies behind ...
+	const int FLOAT_GHOST_GAP = 5;        // ... one every this many steps
+	const float FLOAT_GHOST_ALPHA = 0.58f;
+	const float FLOAT_PALE = 0.55f;       // 0 = the ball's colours, 1 = all pale
+	const int FLOAT_LEAD_STEPS = 8;       // the ball ahead: where it would be in this many steps
+	const float FLOAT_LEAD_ALPHA = 0.3f;
+	const float FLOAT_LEAD_JITTER = 2.f;  // px
+}
+
+void LocalGameState::floatFxStep()
+{
+	FloatFx& f = mFloatFx;
+	if (mMatch->floatFlying())
+	{
+		if (!f.on || f.endSince >= 0)
+			f = FloatFx();   // a new float
+		f.on = true;
+	}
+	else if (!f.on)
+		return;
+	else if (++f.endSince > 12)
+	{
+		f = FloatFx();      // touched (or down) and faded out
+		return;
+	}
+	// the break counts on after the touch too (the copies keep fading)
+	if (f.brokeSince >= 0 || mMatch->floatBroken())
+		++f.brokeSince;
+	++f.steps;
+	f.trail.push_back(mMatch->getBallPosition());
+	const std::size_t keep = FLOAT_GHOSTS * FLOAT_GHOST_GAP + 1;
+	if (f.trail.size() > keep)
+		f.trail.erase(f.trail.begin(), f.trail.begin() + (f.trail.size() - keep));
+}
+
+void LocalGameState::queueFloatFx()
+{
+	const FloatFx& f = mFloatFx;
+	if (!mImpactFx || !f.on || f.trail.empty())
+		return;
+	// the strength: 1, a little more just after the break, then fading
+	float k = 1.f;
+	if (f.brokeSince >= 0)
+		k = f.brokeSince < 8 ? 1.25f : std::max(0.f, 1.25f - (f.brokeSince - 8) / 22.f);
+	if (f.endSince >= 0)
+		k *= std::max(0.f, 1.f - f.endSince / 12.f);
+	if (k <= 0.f)
+		return;
+	RenderManager& rm = getApp().getRenderManager();
+	const Color pale(255 - (int)std::lround(29 * FLOAT_PALE), 255 - (int)std::lround(17 * FLOAT_PALE), 255);
+	auto ghost = [&](const Vector2& at, float a)
+	{
+		if (a > 0.004f)
+			rm.addBallGhost(at, pale, a * (1.f - 0.5f * FLOAT_PALE), a * FLOAT_PALE * 0.8f);
+	};
+	const float boost = f.brokeSince >= 0 ? 1.3f : 1.f;
+	const int n = (int)f.trail.size() - 1;
+	for (int i = FLOAT_GHOSTS; i >= 1; --i)
+	{
+		const int idx = n - i * FLOAT_GHOST_GAP;
+		if (idx < 0)
+			continue;
+		const float t = i / float(FLOAT_GHOSTS + 1);
+		ghost(f.trail[idx], FLOAT_GHOST_ALPHA * k * boost * (1.f - t));
+	}
+	// ahead: the plain flight from here (no hang, no dead), while it flies
+	if (f.endSince < 0)
+	{
+		const Vector2 b = mMatch->getBallPosition(), v = mMatch->getBallVelocity();
+		const float s = (float)FLOAT_LEAD_STEPS;
+		const float g = BALL_GRAVITATION * Serve::FLOAT_BASE_GRAVITY;
+		Vector2 at(b.x + v.x * s, std::min(GROUND_PLANE_HEIGHT_MAX - BALL_RADIUS, b.y + v.y * s + 0.5f * g * s * s));
+		const float now = SDL_GetTicks() / 1000.f, st = (float)f.steps;
+		at.x += FLOAT_LEAD_JITTER * (0.6f * std::sin(st * 0.53f + now * 2.1f) + 0.4f * std::sin(st * 1.31f + 2.f));
+		at.y += FLOAT_LEAD_JITTER * (0.6f * std::sin(st * 0.41f + 1.f + now * 1.7f) + 0.4f * std::sin(st * 1.17f + 4.f));
+		ghost(at, FLOAT_LEAD_ALPHA * std::min(1.f, k));
+	}
+}
+
 /* The skyball leaving: a short airy trail behind the rising ball (a ball
    hit hard from below, not a rocket), fading as it climbs out of the picture. */
 void LocalGameState::drawSkyComet(const Vector2& ball)

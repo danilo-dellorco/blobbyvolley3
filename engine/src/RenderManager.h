@@ -173,6 +173,14 @@ class RenderManager : public ObjectCounter<RenderManager>
 		{
 			mUnderlays.push_back(Underlay{file, pos, size, angle, col, alpha});
 		}
+		/// a pale copy of the ball drawn by the next drawGame right behind the
+		/// ball (the float's afterimages): the ball's frame tinted \p col at
+		/// \p alpha, under a white glow of \p veil (washed out); the list
+		/// empties with that drawGame
+		void addBallGhost(const Vector2& pos, const Color& col, float alpha, float veil)
+		{
+			mBallGhosts.push_back(BallGhost{pos, col, alpha, veil});
+		}
 		/// translucent copy of a blob (first animation frame) at \p pos
 		virtual void drawBlobGhost(int player, const Vector2& pos, float alpha) {};
 		/// size (around the feet) and opacity of a blob in drawGame(), special abilities
@@ -311,6 +319,13 @@ class RenderManager : public ObjectCounter<RenderManager>
 			float alpha;
 		};
 		std::vector<Underlay> mUnderlays;      ///< addUnderlay
+		struct BallGhost
+		{
+			Vector2 pos;
+			Color col;
+			float alpha, veil;
+		};
+		std::vector<BallGhost> mBallGhosts;    ///< addBallGhost
 		Color mAuraColor[2];
 
 		float mMouseMarkerPosition;

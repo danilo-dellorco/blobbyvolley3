@@ -2045,7 +2045,7 @@ float DuelMatch::serveFactor(PlayerSide side, float power, const Vector2& pos, c
 	if (Serve::type(power) == Serve::FLOAT)
 	{
 		// the perfect float: fast, flat driven ball (FLOAT_SPEED = 0.98)
-		// whose wave oscillation and drag crisis play out in flight (floatStep)
+		// whose hang and dead play out in flight (floatStep)
 		float f = std::min(Serve::FLOAT_SPEED, Serve::SPEED_CAP);
 		if (v.x * dir < 0.f)
 			f = std::min(f, 1.f);
@@ -2316,11 +2316,11 @@ Vector2 DuelMatch::skyShot(PlayerSide side, const Vector2& pos, float land)
 }
 
 /* The perfect float, after the touch until the ball touches anything:
-   Leaves driven and clean without spin (angularVelocity = 0). As it approaches
-   the net, smooth delayed vertical wave oscillations kick in. Past the net,
-   it undergoes a progressive drag crisis (break) without sudden velocity cuts:
-   X drag increases smoothly over FLOAT_BREAK_STEPS and ball gravity smoothly
-   rises to FLOAT_DROP_GRAVITY, making the ball stall and drop naturally. */
+   it leaves driven and clean without spin (angularVelocity = 0) and flies its
+   plain line, the one the receiver reads; just before it dies it carries a
+   little above it (the hang: it seems to go deep). Past breakAt it drops
+   dead: a small push down, and in FLOAT_BREAK_STEPS steps the gravity goes up
+   to FLOAT_DROP_GRAVITY while the air brakes its pace. */
 void DuelMatch::floatStep()
 {
 	if (!mFloat.active)
@@ -2343,89 +2343,49 @@ void DuelMatch::floatStep()
 		return;
 	}
 	++mFloat.t;
-	const int id = mServe.id;
 	Vector2 v = mPhysicWorld->getBallVelocity();
 	const float past = (mPhysicWorld->getBallPosition().x - NET_POSITION_X) * mFloat.dir;
 
 	if (!mFloat.broken)
 	{
-		// Phase 1: Straight and driven start - light natural air resistance on X
-		v.x *= 0.9985f;
-
-		// Phase 2: Delayed smooth vertical wave oscillation near the net
-		if (past > Serve::FLOAT_WAVE_START_X)
+		// the plain flight (the physics at FLOAT_BASE_GRAVITY, the pace kept),
+		// lifted by the hang just before the break: its height over the line
+		// is a function of how far the ball is, hang(past), and the step
+		// changes the vertical speed by its second difference, so the ball is
+		// exactly hang(past) over its line at every step (in a replay too)
+		const float pace = std::max(1.f, mFloat.pace);
+		const float from = mFloat.breakAt - Serve::FLOAT_HANG_LEAD * pace;
+		auto hang = [&](float x)
 		{
-			constexpr float PI = 3.14159265f;
-			const float span = std::max(80.f, mFloat.breakAt - Serve::FLOAT_WAVE_START_X);
-			const float u = std::max(0.f, std::min(1.f, (past - Serve::FLOAT_WAVE_START_X) / span));
+			const float u = std::max(0.f, std::min(1.f, (x - from) / (Serve::FLOAT_HANG_RISE * pace)));
+			return -Serve::FLOAT_HANG * u * u * (3.f - 2.f * u);
+		};
+		const float step = v.x * mFloat.dir;
+		v.y += (hang(past + step) - hang(past)) - (hang(past) - hang(past - step));
 
-			const int profile = (std::abs(id)) % 3;
-			float waveAmp = Serve::FLOAT_WAVE_AMP;
-			float waveCycles = Serve::FLOAT_WAVE_CYCLES;
-			float waveSign = 1.f;
-
-			if (profile == 0) // Profile 0: Short Drop (minimal wave)
-			{
-				waveAmp = Serve::FLOAT_P0_WAVE_AMP;
-				waveCycles = Serve::FLOAT_P0_WAVE_CYCLES;
-				waveSign = Serve::serveRand(id, 21) < 0.5f ? -1.f : 1.f;
-			}
-			else if (profile == 1) // Profile 1: Hang & Die (pushes upward, waveSign = -1.0f in screen coords)
-			{
-				waveAmp = Serve::FLOAT_P1_WAVE_AMP;
-				waveCycles = Serve::FLOAT_P1_WAVE_CYCLES;
-				waveSign = -1.f; // against gravity (Y down): holds the fall, clamped below so it never climbs
-			}
-			else // Profile 2: S-Wave (full S-curve)
-			{
-				waveAmp = Serve::FLOAT_P2_WAVE_AMP;
-				waveCycles = Serve::FLOAT_P2_WAVE_CYCLES;
-				waveSign = Serve::serveRand(id, 21) < 0.5f ? -1.f : 1.f;
-			}
-
-			const float envelope = std::sin(u * PI);
-			float waveAccel = waveSign * waveAmp * envelope *
-			                  std::sin(u * PI * 2.f * waveCycles);
-			// the wave only bends the fall, it never lifts the ball: while it
-			// still rises the air may only push it down (no climb past its
-			// natural top), and falling it keeps part of its gravity (it may
-			// hang, never go back up)
-			const float g = BALL_GRAVITATION * Serve::FLOAT_BASE_GRAVITY;
-			if (v.y < 0.f)
-				waveAccel = std::max(waveAccel, 0.f);
-			else
-				waveAccel = std::max(waveAccel, -g * (1.f - Serve::FLOAT_FALL_KEEP));
-			v.y += waveAccel;
-		}
-
-		// Check for break transition trigger:
-		// activates past breakAt (when descending or in sight) or safety limit (FLOAT_BREAK_LAST)
+		// past breakAt (in sight or falling, or at the latest FLOAT_BREAK_LAST) it dies
 		const float y = mPhysicWorld->getBallPosition().y;
 		if ((past > mFloat.breakAt && (y > Serve::FLOAT_BREAK_TOP || v.y > 0.f)) || past > Serve::FLOAT_BREAK_LAST)
 		{
 			mFloat.broken = true;
 			mFloat.breakT = 0;
+			v.y += Serve::FLOAT_BREAK_KICK;
 		}
+	}
+	else if (mFloat.breakT < Serve::FLOAT_BREAK_STEPS)
+	{
+		// the dead: in a couple of steps the air lets it go and holds its pace
+		++mFloat.breakT;
+		const float p = mFloat.breakT / float(Serve::FLOAT_BREAK_STEPS);
+		const float smoothP = p * p * (3.f - 2.f * p);
+		v.x *= 1.f + (Serve::FLOAT_BREAK_DRAG_X - 1.f) * p;
+		mPhysicWorld->setBallGravity(Serve::FLOAT_BASE_GRAVITY +
+		                             (Serve::FLOAT_DROP_GRAVITY - Serve::FLOAT_BASE_GRAVITY) * smoothP);
 	}
 	else
 	{
-		// Phase 3: Drag crisis / progressive stall (Break) over FLOAT_BREAK_STEPS
-		if (mFloat.breakT < Serve::FLOAT_BREAK_STEPS)
-		{
-			++mFloat.breakT;
-			const float p = mFloat.breakT / float(Serve::FLOAT_BREAK_STEPS);
-			const float smoothP = p * p * (3.f - 2.f * p);
-			const float dragX = 0.998f + (Serve::FLOAT_BREAK_DRAG_X - 0.998f) * p;
-			v.x *= dragX;
-			mPhysicWorld->setBallGravity(Serve::FLOAT_BASE_GRAVITY +
-			                             (Serve::FLOAT_DROP_GRAVITY - Serve::FLOAT_BASE_GRAVITY) * smoothP);
-		}
-		else
-		{
-			// Post-break sustained aerodynamic stall drag
-			v.x *= Serve::FLOAT_POST_DRAG_X;
-			mPhysicWorld->setBallGravity(Serve::FLOAT_DROP_GRAVITY);
-		}
+		v.x *= Serve::FLOAT_POST_DRAG_X;
+		mPhysicWorld->setBallGravity(Serve::FLOAT_DROP_GRAVITY);
 	}
 
 	mPhysicWorld->setBallVelocity(v);
@@ -2572,18 +2532,10 @@ void DuelMatch::serveTouched(PlayerSide side, int before, int after)
 		mFloat.pace = std::fabs(v.x);
 		mFloat.t = -1;
 		mPhysicWorld->setBallAngularVelocity(0.f);   // a real float does not spin in flight
-		// where it breaks: selected according to the float profile (via serve.id % 3),
-		// and always before it would come down by itself, safely capped before the back wall
+		// where it dies: FLOAT_BREAK_AT +- FLOAT_BREAK_VAR past the net (the same
+		// in a replay), always before it would come down by itself, before the back wall
 		const int id = mServe.id;
-		const int profile = (std::abs(id)) % 3;
-		float breakAt = 100.f;
-		if (profile == 0)
-			breakAt = Serve::FLOAT_P0_BREAK_MIN + (Serve::FLOAT_P0_BREAK_MAX - Serve::FLOAT_P0_BREAK_MIN) * Serve::serveRand(id, 20);
-		else if (profile == 1)
-			breakAt = Serve::FLOAT_P1_BREAK_MIN + (Serve::FLOAT_P1_BREAK_MAX - Serve::FLOAT_P1_BREAK_MIN) * Serve::serveRand(id, 20);
-		else
-			breakAt = Serve::FLOAT_P2_BREAK_MIN + (Serve::FLOAT_P2_BREAK_MAX - Serve::FLOAT_P2_BREAK_MIN) * Serve::serveRand(id, 20);
-
+		float breakAt = Serve::FLOAT_BREAK_AT + Serve::FLOAT_BREAK_VAR * (2.f * Serve::serveRand(id, 20) - 1.f);
 		{
 			const float g = BALL_GRAVITATION * shotGravity;
 			Vector2 b = mPhysicWorld->getBallPosition(), bv = v;
@@ -2593,7 +2545,7 @@ void DuelMatch::serveTouched(PlayerSide side, int before, int after)
 				bv.y += g;
 			}
 			const float landPast = (b.x - NET_POSITION_X) * dir;
-			breakAt = std::max(15.f, std::min(breakAt, landPast - Serve::FLOAT_BREAK_BEFORE));
+			breakAt = std::max(Serve::FLOAT_BREAK_MIN, std::min(breakAt, landPast - Serve::FLOAT_BREAK_BEFORE));
 			breakAt = std::min(breakAt, Serve::FLOAT_BREAK_CAP);
 		}
 		mFloat.breakAt = breakAt;

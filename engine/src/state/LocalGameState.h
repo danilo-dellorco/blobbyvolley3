@@ -425,6 +425,20 @@ class LocalGameState : public GameState
 		int mSkyServeId = 0;
 		int mSkySteps = 0;
 		void drawServeFx(const Vector2& ball);   ///< game world: ring of the held ball, trail of the toss
+		/// the perfect float: its pale afterimages behind and the pale ball
+		/// ahead where it seems to go (floatFxStep after every step, queueFloatFx
+		/// before drawGame: they go behind the ball)
+		void floatFxStep();
+		void queueFloatFx();
+		struct FloatFx
+		{
+			std::vector<Vector2> trail;   ///< the ball at the last steps, newest last
+			bool on = false;              ///< a float in the air (or fading out)
+			int brokeSince = -1;          ///< steps since the break (-1: not yet)
+			int endSince = -1;            ///< steps since it ended (-1: still in the air)
+			int steps = 0;
+		};
+		FloatFx mFloatFx;
 		/// a smash is armed (power shot, the ninja's super smash, a perfect spike
 		/// serve): the part of the head that sends the ball down glows
 		void drawSmashSpot();
