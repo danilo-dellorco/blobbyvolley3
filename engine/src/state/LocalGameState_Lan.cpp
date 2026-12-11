@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 
 #include "LocalGameStateInternal.h"
+#include "LanTrace.h"
 
 using namespace LocalGameInternal;
 
@@ -159,6 +160,11 @@ void LocalGameState::takeSets(const LanSession::Snapshot& snap)
 void LocalGameState::lanSteps()
 {
 	const bool isHost = mLan->role() == LanSession::Role::HOST;
+	if (LanTrace::enabled() && !mLanTraceHead)
+	{
+		mLanTraceHead = true;
+		lanTraceBegin();
+	}
 
 	if (isHost)
 	{
@@ -211,6 +217,19 @@ void LocalGameState::lanSteps()
 
 		++mLanStatFrames;
 		mLanStatPlayed += mLanStep - before;
+		if (LanTrace::active())
+		{
+			// host frame: ticks,played,snaps_sent,snap_bytes,snap_max,input_age_ms,step,rtt
+			int count = 0, bytes = 0, largest = 0;
+			mLan->takeTraceSent(count, bytes, largest);
+			const unsigned in = mLan->lastInputTicks();
+			char f[160];
+			std::snprintf(f, sizeof(f), "%d,%d,%d,%d,%d,%d,%d,%d", ticks, mLanStep - before, count, bytes, largest,
+			              in ? (int)(SDL_GetTicks() - in) : -1, mLanStep, mLan->roundTrip());
+			LanTrace::frameField(f);
+			if (ticks > 2)
+				LanTrace::rowf('E', "host_catchup,%d", ticks);
+		}
 	}
 	else
 	{
@@ -246,6 +265,7 @@ void LocalGameState::lanSteps()
 				mMatch->setState(firstSnap.state);
 				mLanStep = firstSnap.step;
 				mInterpAlpha = 1.0f;
+				mSnapSpan = 1;
 				mLanWait = 0;
 			}
 			else
@@ -257,72 +277,83 @@ void LocalGameState::lanSteps()
 			}
 		}
 
-		// Buffer pacing: target buffer is 1 snapshot (~13ms headroom against UDP packet jitter)
-		// If queue is larger, gently speed up playback to reduce latency.
-		// If queue has 0 snapshots, gently slow down playback to bridge UDP jitter.
+		// Buffer pacing, in steps: the playback runs between two snapshots
+		// (prev and next, mSnapSpan steps apart: more than 1 where the network
+		// lost some, a phone's Wi-Fi a third of them, the movement then simply
+		// interpolated over the gap instead of the guest stopping to wait), and
+		// is held about the session's target ahead of it (how late the recent
+		// snapshots came) with the speed of the playback alone, a few percent
+		// either way; a jump forward only after a long stall of the network
 		const int queued = mLan->snapshotCount();
+		const int target = mLan->bufferTarget();
+		const int newest = queued > 0 ? mLan->newestSnapshotStep() : mLanStep;
+		// steps buffered ahead of the point shown now (prev + alpha)
+		const float ahead = (float)(newest - mLanStep) + ((float)mSnapSpan - mInterpAlpha);
 		float speedPace = 1.0f;
-		if (queued > 4)
+		if (queued > 1 && ahead > (float)target + 16.f)
 		{
-			// Backlog from burst/WiFi hiccup: fast-forward to latest 3
-			while (mLan->snapshotCount() > 3)
+			// a long stall's backlog: on to the latest few at once
+			LanTrace::rowf('E', "guest_fastforward,ahead,%.1f,target,%d", ahead, target);
+			while (mLan->snapshotCount() > 1 && mLan->newestSnapshotStep() - mLanStep > target + 2)
 			{
 				LanSession::Snapshot dropSnap;
-				if (mLan->takeSnapshot(dropSnap))
-				{
-					takeSets(dropSnap);
-					*mSnapPrevState = *mSnapNextState;
-					*mSnapNextState = dropSnap.state;
-					mLanStep = dropSnap.step;
-					mMatch->setState(dropSnap.state);
-					for (const auto& ev : dropSnap.events)
-						mMatch->trigger(ev);
-					if (mLanSetBreakPending)
-						break;   // the set's end: its break below
-				}
-				else break;
+				if (!mLan->takeSnapshot(dropSnap))
+					break;
+				takeSets(dropSnap);
+				*mSnapPrevState = *mSnapNextState;
+				*mSnapNextState = dropSnap.state;
+				mSnapSpan = 1;
+				mLanStep = dropSnap.step;
+				mMatch->setState(dropSnap.state);
+				for (const auto& ev : dropSnap.events)
+					mMatch->trigger(ev);
+				if (mLanSetBreakPending)
+					break;   // the set's end: its break below
 			}
+			mInterpAlpha = (float)mSnapSpan;
 			speedPace = 1.25f;
 			if (mLanSetBreakPending)
 			{
 				// the set ended in the skipped backlog: its break now (the host waits)
 				mLanSetBreakPending = false;
 				*mSnapPrevState = *mSnapNextState;
-				mInterpAlpha = 1.0f;
 				startSetBreak();
 				return;
 			}
 		}
-		else if (queued >= 2)
+		else
 		{
-			speedPace = 1.08f;
-		}
-		else if (queued == 0)
-		{
-			speedPace = 0.92f;
+			const float err = ahead - (float)target - 0.5f;
+			speedPace = std::max(0.88f, std::min(1.3f, 1.0f + 0.05f * err));
 		}
 
-		// Advance monotonic interpolation alpha
+		// Advance the playback (in steps)
 		mInterpAlpha += dt * gameFps * speedPace;
 
 		bool received = false;
-		while (mInterpAlpha >= 1.0f)
+		int traceTaken = 0;
+		bool traceStarved = false;
+		while (mInterpAlpha >= (float)mSnapSpan)
 		{
 			LanSession::Snapshot nextSnap;
 			if (mLan->takeSnapshot(nextSnap))
 			{
 				takeSets(nextSnap);
 				received = true;
+				mInterpAlpha -= (float)mSnapSpan;
+				// the steps to the new one: the lost ones between are interpolated
+				mSnapSpan = std::max(1, std::min(12, nextSnap.step - mLanStep));
 				*mSnapPrevState = *mSnapNextState;
 				*mSnapNextState = nextSnap.state;
 				mLanStep = nextSnap.step;
-				mInterpAlpha -= 1.0f;
 				++mLanStatPlayed;
+				++traceTaken;
 
 				// Synchronize match logic & physics state with authoritative snapshot
 				mMatch->setState(nextSnap.state);
 
-				// Trigger any events that occurred on this step (audio/haptics/effects)
+				// Trigger the events that came with it (audio/haptics/effects;
+				// those of lost steps too, sent again by the host)
 				for (const auto& ev : nextSnap.events)
 					mMatch->trigger(ev);
 				mMatch->updateEvents();
@@ -334,7 +365,7 @@ void LocalGameState::lanSteps()
 					// the host's set ended here: the same break (the host waits too)
 					mLanSetBreakPending = false;
 					startSetBreak();
-					mInterpAlpha = 1.0f;
+					mInterpAlpha = (float)mSnapSpan;
 					break;
 				}
 				if (mMatch->winningPlayer() != NO_PLAYER)
@@ -351,11 +382,20 @@ void LocalGameState::lanSteps()
 			}
 			else
 			{
-				// Starvation: no new snapshot available yet.
-				// Clamp to 1.0f so we hold smoothly at the newest known state without overshooting or snapping backwards.
-				mInterpAlpha = 1.0f;
+				// Starvation: no new snapshot yet: hold at the newest known state
+				mInterpAlpha = (float)mSnapSpan;
+				traceStarved = true;
 				break;
 			}
+		}
+		if (LanTrace::active())
+		{
+			// guest frame: queued_before,taken,starved,pace,alpha,step,queue_after,overflow_total,rtt,dt_ms,target,late_p95,span,ahead
+			char f[220];
+			std::snprintf(f, sizeof(f), "%d,%d,%d,%.2f,%.3f,%d,%d,%d,%d,%.2f,%d,%.1f,%d,%.2f", queued, traceTaken, traceStarved ? 1 : 0,
+			              speedPace, mInterpAlpha, mLanStep, mLan->snapshotCount(), mLan->traceOverflow(), mLan->roundTrip(),
+			              dt * 1000.f, target, mLan->snapshotLateness(), mSnapSpan, ahead);
+			LanTrace::frameField(f);
 		}
 
 		if (mSnapPrevState && mSnapNextState)
@@ -364,7 +404,7 @@ void LocalGameState::lanSteps()
 				mDrawPrev.reset(new DuelMatchState(*mSnapPrevState));
 			*mDrawPrev = *mSnapPrevState;
 			mMatch->setState(*mSnapNextState);
-			mDrawFractionOverride = std::max(0.0f, std::min(1.0f, mInterpAlpha));
+			mDrawFractionOverride = std::max(0.0f, std::min(1.0f, mInterpAlpha / (float)mSnapSpan));
 		}
 
 		if (received || queued > 0)
@@ -379,6 +419,39 @@ void LocalGameState::lanSteps()
 		mLanStatStart = std::max(1u, (unsigned)SDL_GetTicks());
 	else if (SDL_GetTicks() - mLanStatStart >= 1000)
 		lanStatLine();
+}
+
+void LocalGameState::lanTraceBegin()
+{
+	const bool isHost = mLan->role() == LanSession::Role::HOST;
+	LanTrace::begin(isHost ? "host" : "guest");
+	if (!LanTrace::active())
+		return;
+	LanTrace::rowf('H', "version,%s,protocol,%d", BLOBBY3_VERSION, LanSession::PROTOCOL);
+	const LanSettings& c = mLan->settings();
+	LanTrace::rowf('H', "settings,rules,%s,points,%d,fps,%d,powers,%d,serve,%d,tempo,%d,sets,%d", c.rules.c_str(), c.points,
+	               c.gameFps, (int)c.abilities, (int)c.serveBeta, (int)c.tempo, c.sets);
+	for (int k = 0; k < 2; ++k)
+	{
+		const LanPlayer& p = k == 0 ? mLan->me() : mLan->remote();
+		std::string parts;
+		for (const std::string& part : p.parts)
+			parts += (parts.empty() ? "" : ";") + part;
+		LanTrace::rowf('H', "player,%s,name,%s,color,%06x,oscillate,%d,glow,%d,aura,%d,dark_aura,%d,parts,%d,%s", k == 0 ? "me" : "remote",
+		               p.name.c_str(), p.color & 0xffffff, (int)p.oscillate, (int)p.glow, (int)p.aura, (int)p.darkAura,
+		               (int)p.parts.size(), parts.c_str());
+	}
+	SDL_DisplayMode mode;
+	if (SDL_GetCurrentDisplayMode(0, &mode) == 0)
+		LanTrace::rowf('H', "display,%dx%d,%dhz", mode.w, mode.h, mode.refresh_rate);
+	if (SpeedController* speed = SpeedController::getMainInstance())
+		LanTrace::rowf('H', "speed,game_fps,%.1f", speed->getGameSpeed());
+	LanTrace::row('H', isHost ? "F_cols,frame_ms,step_us,render_us,dropped,ticks,played,snaps_sent,snap_bytes,snap_max,input_age_ms,step,rtt"
+	                          : "F_cols,frame_ms,step_us,render_us,dropped,queued_before,taken,starved,pace,alpha,step,queue_after,overflow_total,rtt,dt_ms,target,late_p95,span,ahead");
+	LanTrace::row('H', "S_cols,step,step_gap,bytes,gap_ms,queue,overflow,events,rtt");
+	LanTrace::row('H', "I_cols,seq,seq_gap,gap_ms,guest_clock,flags,power");
+	LanTrace::row('H', "N_cols,packets_sent,packets_recv,bytes_sent,bytes_recv,resends,resend_queue,split_msgs,total_splits,"
+	                   "waiting_reassembly,out_queue,window,seq_out_of_order,seq_in_order,dup_msgs,bad_crc,ping,rtt,peak");
 }
 
 void LocalGameState::lanStatLine()
@@ -474,7 +547,7 @@ void LocalGameState::drawPauseAsk()
 		const Vector2 c(400, 140);
 		g.doOverlay(GEN_ID, c - Vector2(230, 26), c + Vector2(230, 26), Color(10, 10, 24), 0.8f);
 		g.doText(GEN_ID, c - Vector2(0, 20), g.textMgr().translate("pause asked"), TF_ALIGN_CENTER | TF_SMALL_FONT | TF_HIGHLIGHT);
-		g.doText(GEN_ID, c + Vector2(0, 2), g.textMgr().translate("before the next serve, or when the other player accepts"),
+		g.doText(GEN_ID, c + Vector2(0, 2), g.textMgr().translate("at the next serve, or if accepted"),
 		         TF_ALIGN_CENTER | TF_SMALL_FONT);
 		if (g.doClickArea(GEN_ID, c - Vector2(230, 26), c + Vector2(230, 26)))
 		{
@@ -515,15 +588,56 @@ void LocalGameState::drawPauseAsk()
 void LocalGameState::setPaused(bool paused)
 {
 	mPauseAsked = mRemoteAsksPause = false;
+	if (paused)
+		mResumeAt = 0;
 	if (paused && !mMatch->isPaused())
 		mMatch->pause();
 	else if (!paused && mMatch->isPaused())
-		mMatch->unpause();
+	{
+		if (mLan)
+		{
+			// LAN: back to the field, the match on after a 3 2 1 (the other
+			// phone counts the same from the resume it gets)
+			mResumeAt = std::max(1u, (unsigned)SDL_GetTicks() + 3000);
+			mResumeShown = 0;
+		}
+		else
+			mMatch->unpause();
+	}
 	if (mLan)
 	{
 		mLan->sendPause(paused);
 		mLanRemotePause = false;
 	}
+}
+
+void LocalGameState::lanResumeCountdown()
+{
+	IMGUI& imgui = getIMGUI();
+	const unsigned now = SDL_GetTicks();
+	if ((int)(mResumeAt - now) <= 0)
+	{
+		mResumeAt = 0;
+		mResumeShown = 0;
+		mLanRemotePause = false;
+		if (mMatch->isPaused())
+			mMatch->unpause();
+		return;
+	}
+	const unsigned left = mResumeAt - now;
+	const int secs = (int)(left + 999) / 1000;
+	const float frac = (left % 1000) / 1000.f;   // 1 at the start of the second .. 0
+	if (secs != mResumeShown)
+	{
+		mResumeShown = secs;
+		playSound(SND_BLOCK, 0.5f);
+	}
+	const float pop = 1.f + 0.35f * frac * frac;
+	const Vector2 c(400, 250);
+	imgui.doOverlay(GEN_ID, c - Vector2(46 * pop, 40 * pop), c + Vector2(46 * pop, 40 * pop), Color(10, 10, 24), 0.8f);
+	imgui.doOverlay(GEN_ID, c + Vector2(-46 * pop, 36 * pop), c + Vector2(46 * pop, 40 * pop), secs == 1 ? Color(232, 86, 78) : ui::ACCENT, 1.f);
+	imgui.doText(GEN_ID, c - Vector2(0, 14), std::to_string(secs), TF_ALIGN_CENTER | TF_HIGHLIGHT);
+	imgui.doCursor();
 }
 
 void LocalGameState::lanPower(PlayerSide side, uint8_t power)

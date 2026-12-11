@@ -2129,10 +2129,18 @@ void LocalGameState::step_impl()
 		{
 			mLanRemotePause = paused;
 			mPauseAsked = mRemoteAsksPause = false;
-			if (paused && !mMatch->isPaused())
-				mMatch->pause();
-			else if (!paused && mMatch->isPaused())
-				mMatch->unpause();
+			if (paused)
+			{
+				mResumeAt = 0;   // (paused again in the 3 2 1)
+				if (!mMatch->isPaused())
+					mMatch->pause();
+			}
+			else if (mMatch->isPaused())
+			{
+				// back to the field, the match on after a 3 2 1 (the same on both)
+				mResumeAt = std::max(1u, (unsigned)SDL_GetTicks() + 3000);
+				mResumeShown = 0;
+			}
 		}
 		// a pause asked during a rally (or withdrawn / declined)
 		bool ask = false;
@@ -2215,6 +2223,11 @@ void LocalGameState::step_impl()
 		presentGameUI();
 		drawAbilityFx();
 		imgui.setMirror(false);
+		if (mResumeAt)
+		{
+			lanResumeCountdown();
+			return;
+		}
 		stepPauseMenu();
 		imgui.doCursor();
 		return;

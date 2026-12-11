@@ -116,6 +116,7 @@ set (blobby_SRC ${common_SRC} ${inputdevice_SRC}
 	state/LobbyStates.cpp state/LobbyStates.h
 	state/LanMatchState.cpp state/LanMatchState.h
 	LanSession.cpp LanSession.h
+	LanTrace.cpp LanTrace.h
 	DetMath.h
 	input_device/JoystickInput.cpp
 	input_device/JoystickPool.cpp input_device/JoystickPool.h

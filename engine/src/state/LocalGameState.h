@@ -116,6 +116,9 @@ class LocalGameState : public GameState
 		uint8_t mLanPower = 0;                    ///< a power tap for the next own step (slot + 1)
 		bool mLanPicked = false;                  ///< the own power is chosen and sent
 		bool mLanRemotePause = false;             ///< the other player paused
+		unsigned mResumeAt = 0;                   ///< LAN: SDL ticks the 3 2 1 after a pause ends (0: none)
+		int mResumeShown = 0;                     ///< the second of it on screen (its tick)
+		void lanResumeCountdown();                ///< the field and the 3 2 1, then the match on
 		// LAN pause: at once only before a serve (the ball in the hands, or
 		// dead between rallies); during a rally it is asked, the other player
 		// accepts or declines, and it comes by itself before the next serve
@@ -138,6 +141,9 @@ class LocalGameState : public GameState
 		/// crash loses at most a few seconds of it, not the whole match
 		int mLanSaveCounter = 0;
 		void lanStatLine();
+		/// the trace of a test build (LanTrace): its header (who plays, with what)
+		void lanTraceBegin();
+		bool mLanTraceHead = false;   ///< its header written
 		unsigned mLanWait = 0;                    ///< waiting for the other phone since (SDL ticks)
 
 		LanSession::Step mLanLastRemote;   ///< the last confirmed remote Step (held if remote packet is late)
@@ -147,6 +153,7 @@ class LocalGameState : public GameState
 		std::unique_ptr<DuelMatchState> mSnapPrevState;
 		std::unique_ptr<DuelMatchState> mSnapNextState;
 		float mInterpAlpha = 0.f;
+		int mSnapSpan = 1;   ///< steps from the previous snapshot shown to the next (more than 1: lost ones between)
 		uint64_t mInterpLastPerf = 0;
 
 		// Live latency display cache (refreshed every 2 seconds to avoid rapid number flickering)

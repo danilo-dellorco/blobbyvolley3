@@ -348,7 +348,7 @@
 	<string english = "the rules, the powers, the serve" translation = "pravidla, schopnosti, podání" />
 	<!-- LAN: the pause asked during a rally -->
 	<string english = "pause asked" translation = "žádost o pauzu" />
-	<string english = "before the next serve, or when the other player accepts" translation = "před dalším podáním, nebo až druhý hráč přijme" />
+	<string english = "at the next serve, or if accepted" translation = "při dalším podání nebo po přijetí" />
 	<string english = "plays on: pause at the next serve" translation = "pokračuje: pauza při dalším podání" />
 	<string english = "asks for a pause" translation = "žádá o pauzu" />
 	<string english = "accept" translation = "přijmout" />

@@ -73,5 +73,6 @@ private:
 	/// "lan_bot_test"): unattended host-vs-host or host-vs-guest stress runs
 	/// to reproduce a crash or a desync without hand-playing both phones
 	bool mBotTest = false;
+	bool mAutoDone = false;   ///< test builds: BV_LANAUTO done
 #endif
 };

@@ -14,16 +14,25 @@ the Free Software Foundation; either version 2 of the License, or
 /* includes */
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 
 #include <SDL.h>
+#if defined(__ANDROID__)
+#include <jni.h>
+#endif
 
 #if defined(_WIN32)
 	#include <winsock2.h>
 	#include <ws2tcpip.h>
+	#include <iphlpapi.h>
+	#if defined(_MSC_VER)
+		#pragma comment(lib, "iphlpapi.lib")
+	#endif
 #else
 	#include <arpa/inet.h>
 	#include <netinet/in.h>
@@ -50,6 +59,8 @@ the Free Software Foundation; either version 2 of the License, or
 #include "NetworkMessage.h"
 #include "UserConfig.h"
 #include "GenericIO.h"
+#include "LanTrace.h"
+#include "raknet/RakNetStatistics.h"
 
 /* implementation */
 
@@ -279,6 +290,74 @@ namespace
 				::close(fd);
 			}
 		}
+#else
+		// Windows: every adapter with its own subnet broadcast. 255.255.255.255
+		// alone leaves through one adapter only, often a VPN's or a link-local
+		// one, and the phone that opened the match never heard the search
+		ULONG size = 16 * 1024;
+		std::vector<unsigned char> buf(size);
+		ULONG ret = ERROR_BUFFER_OVERFLOW;
+		for (int tries = 0; tries < 3 && ret == ERROR_BUFFER_OVERFLOW; ++tries)
+		{
+			buf.resize(size);
+			ret = GetAdaptersAddresses(AF_INET, GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
+			                           nullptr, (IP_ADAPTER_ADDRESSES*)buf.data(), &size);
+		}
+		if (ret == NO_ERROR)
+		{
+			for (IP_ADAPTER_ADDRESSES* a = (IP_ADAPTER_ADDRESSES*)buf.data(); a; a = a->Next)
+			{
+				std::string name;
+				if (a->FriendlyName)
+				{
+					char nb[256] = {0};
+					WideCharToMultiByte(CP_UTF8, 0, a->FriendlyName, -1, nb, sizeof(nb) - 1, nullptr, nullptr);
+					name = nb;
+				}
+				std::string desc;
+				if (a->Description)
+				{
+					char db[256] = {0};
+					WideCharToMultiByte(CP_UTF8, 0, a->Description, -1, db, sizeof(db) - 1, nullptr, nullptr);
+					desc = db;
+				}
+				std::string lower = name + " " + desc;
+				for (char& c : lower) c = (char)tolower((unsigned char)c);
+				for (IP_ADAPTER_UNICAST_ADDRESS* u = a->FirstUnicastAddress; u; u = u->Next)
+				{
+					if (!u->Address.lpSockaddr || u->Address.lpSockaddr->sa_family != AF_INET)
+						continue;
+					const sockaddr_in* sin = (const sockaddr_in*)u->Address.lpSockaddr;
+					const uint32_t ipInt = ntohl(sin->sin_addr.s_addr);
+					if ((ipInt >> 16) == 0xA9FE)
+						continue;   // 169.254.x.x: an adapter with no network
+					InterfaceInfo info;
+					info.name = name;
+					info.isUp = a->OperStatus == IfOperStatusUp;
+					info.isLoopback = a->IfType == IF_TYPE_SOFTWARE_LOOPBACK;
+					info.isVpn = a->IfType == IF_TYPE_TUNNEL || a->IfType == IF_TYPE_PPP || lower.find("vpn") != std::string::npos
+					          || lower.find("tap-") != std::string::npos || lower.find("wireguard") != std::string::npos
+					          || lower.find("tailscale") != std::string::npos || lower.find("zerotier") != std::string::npos
+					          || lower.find("hyper-v") != std::string::npos || lower.find("virtualbox") != std::string::npos
+					          || lower.find("vmware") != std::string::npos || lower.find("wsl") != std::string::npos;
+					char tb[INET_ADDRSTRLEN] = {0};
+					in_addr ad;
+					ad.s_addr = sin->sin_addr.s_addr;
+					if (inet_ntop(AF_INET, &ad, tb, sizeof(tb)))
+						info.ip = tb;
+					const unsigned prefix = std::min<unsigned>(32, u->OnLinkPrefixLength);
+					const uint32_t mask = prefix == 0 ? 0u : 0xFFFFFFFFu << (32 - prefix);
+					ad.s_addr = htonl(mask);
+					if (inet_ntop(AF_INET, &ad, tb, sizeof(tb)))
+						info.netmask = tb;
+					ad.s_addr = htonl(ipInt | ~mask);
+					if (prefix > 0 && prefix < 31 && inet_ntop(AF_INET, &ad, tb, sizeof(tb)))
+						info.broadcast = tb;
+					if (!info.ip.empty() && info.ip != "0.0.0.0")
+						list.push_back(info);
+				}
+			}
+		}
 #endif
 		return list;
 	}
@@ -385,6 +464,13 @@ namespace
 			}
 		}
 
+#if defined(_WIN32)
+		// Windows: the address of the route out (its adapters' names say
+		// nothing of what they are; a PC on cable and Wi-Fi has two)
+		const std::string routed = networkAddress();
+		if (!routed.empty())
+			return routed;
+#endif
 		std::string bestHotspot;
 		std::string bestWifi;
 		std::string bestEthernet;
@@ -444,6 +530,12 @@ namespace LanLog
 		if (lines.size() >= LOG_MAX)
 			lines.erase(lines.begin(), lines.begin() + LOG_MAX / 4);
 		lines.push_back(stamp + line);
+		if (LanTrace::active())
+		{
+			std::string t = line;
+			std::replace(t.begin(), t.end(), ',', ';');
+			LanTrace::row('L', t);
+		}
 		std::cerr << "LAN " << stamp << line << std::endl;
 #if defined(__ANDROID__)
 		__android_log_print(ANDROID_LOG_INFO, "BlobbyLAN", "%s%s", stamp, line.c_str());
@@ -550,8 +642,45 @@ LanSession::Step LanSession::Step::from(const PlayerInputAbs& in, uint8_t power)
 //  the session
 // ---------------------------------------------------------------------------
 
+namespace
+{
+	/// the open sessions: Android keeps the Wi-Fi out of power save while any is open
+	int gLanWifiUsers = 0;
+	void lanWifi(bool on)
+	{
+		gLanWifiUsers += on ? 1 : -1;
+		if (gLanWifiUsers < 0)
+			gLanWifiUsers = 0;
+#if defined(__ANDROID__)
+		if (on ? gLanWifiUsers != 1 : gLanWifiUsers != 0)
+			return;
+		JNIEnv* env = static_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
+		jobject activity = static_cast<jobject>(SDL_AndroidGetActivity());
+		if (!env || !activity)
+			return;
+		jclass cls = env->GetObjectClass(activity);
+		jmethodID mid = cls ? env->GetMethodID(cls, "setLanWifi", "(Z)Z") : nullptr;
+		bool ok = false;
+		if (mid)
+			ok = env->CallBooleanMethod(activity, mid, (jboolean)on);
+		if (env->ExceptionCheck())
+		{
+			env->ExceptionClear();
+			ok = false;
+		}
+		LanLog::log("wifi low latency ", on ? "on" : "off", ok ? "" : " (failed)");
+		if (cls)
+			env->DeleteLocalRef(cls);
+		env->DeleteLocalRef(activity);
+#endif
+	}
+}
+
 LanSession::~LanSession()
 {
+	LanTrace::end();
+	if (mWifiHeld)
+		lanWifi(false);
 	if (mServer)
 		mServer->Disconnect(50);
 	if (mClient)
@@ -612,7 +741,10 @@ std::shared_ptr<LanSession>& LanSession::current()
 std::shared_ptr<LanSession> LanSession::host(const LanSettings& settings, const LanPlayer& me)
 {
 	std::shared_ptr<LanSession> s(new LanSession);
+	s->mWifiHeld = true;
+	lanWifi(true);
 	s->mRole = Role::HOST;
+	LanTrace::begin("host");
 	s->mSettings = settings;
 	s->mMe = me;
 	s->mServer.reset(new RakServer);
@@ -647,7 +779,10 @@ std::shared_ptr<LanSession> LanSession::host(const LanSettings& settings, const 
 std::shared_ptr<LanSession> LanSession::join(const std::string& address, const LanPlayer& me)
 {
 	std::shared_ptr<LanSession> s(new LanSession);
+	s->mWifiHeld = true;
+	lanWifi(true);
 	s->mRole = Role::GUEST;
+	LanTrace::begin("guest");
 	s->mMe = me;
 	std::string ip = address;
 	int port = PORT;
@@ -699,6 +834,12 @@ void LanSession::close()
 		send(&id, 1);
 	}
 	LanLog::save();
+	LanTrace::end();
+	if (mWifiHeld)
+	{
+		mWifiHeld = false;
+		lanWifi(false);
+	}
 	mStatus = Status::CLOSED;
 	if (mServer)
 		mServer->Disconnect(100);
@@ -767,6 +908,10 @@ void LanSession::writeWelcome()
 	writeSettings(w, mSettings);
 	writePlayer(w, mMe);
 	send(w.GetData(), w.GetNumberOfBytesUsed());
+	// and out of the ordered channel too: a lost first welcome held every
+	// repeat behind it until RakNet sent it again (seconds on a phone's
+	// Wi-Fi, the guest waiting at the connection); a repeat is ignored
+	sendLoose(w.GetData(), w.GetNumberOfBytesUsed());
 }
 
 std::string LanSession::localAddress() const
@@ -891,6 +1036,23 @@ void LanSession::poll()
 			fail("no answer from the host");
 	}
 	repeatPreMatch();
+	if (mOwnTossAt && mHasPeer)
+	{
+		const unsigned now = SDL_GetTicks();
+		if (now - mOwnTossAt > 8000)
+			mOwnTossAt = 0;
+		else if (now - mOwnTossLast >= 400)
+		{
+			mOwnTossLast = std::max(1u, now);
+			RakNet::BitStream s;
+			s.Write((unsigned char)ID_LAN_TOSS);
+			s.Write(mOwnTossCall);
+			s.Write(mOwnTossFace);
+			sendLoose(s.GetData(), s.GetNumberOfBytesUsed());
+		}
+	}
+	traceStats();
+	releaseJitter();
 	if (mServer && mStatus == Status::READY && !mMatchStarted && mRemotePick < 0 && mHasPeer && mLastWelcomeFlush == 0)
 	{
 		writeWelcome();
@@ -1001,6 +1163,8 @@ void LanSession::handle(const unsigned char* data, unsigned length)
 		unsigned char call = 0, face = 0;
 		if (s.Read(call) && s.Read(face))
 		{
+			if (mToss)
+				break;   // a repeat
 			mToss = true;
 			mTossCall = call & 1;
 			mTossFace = face & 1;
@@ -1037,6 +1201,15 @@ void LanSession::handle(const unsigned char* data, unsigned length)
 		{
 			mEchoTime = sentTime;
 			mEchoReceived = std::max(1u, now);
+		}
+		if (LanTrace::active())
+		{
+			// I,seq,seq_gap,gap_ms,guest_clock,flags,power
+			const double t = LanTrace::now();
+			LanTrace::rowf('I', "%u,%d,%.2f,%u,%u,%u", inputSeq, mTraceInputSeq ? (int)(inputSeq - mTraceInputSeq) : 0,
+			               mTraceInputAt < 0 ? 0.0 : t - mTraceInputAt, sentTime, (unsigned)flags, (unsigned)power);
+			mTraceInputAt = t;
+			mTraceInputSeq = inputSeq;
 		}
 		break;
 	}
@@ -1079,18 +1252,50 @@ void LanSession::handle(const unsigned char* data, unsigned length)
 		{
 			for (int i = 0; i < eventCount; ++i)
 			{
-				unsigned char ev = 0, side = 0;
+				unsigned char age = 0, ev = 0, side = 0;
 				float intensity = 0.f;
-				if (s.Read(ev) && s.Read(side) && s.Read(intensity))
+				if (s.Read(age) && s.Read(ev) && s.Read(side) && s.Read(intensity))
 				{
-					snap.events.emplace_back((MatchEvent::EventType)ev, (PlayerSide)side, intensity);
+					// an event already taken with an earlier snapshot: not again
+					if (step - age > mLastEventStep)
+						snap.events.emplace_back((MatchEvent::EventType)ev, (PlayerSide)side, intensity);
 				}
 			}
 		}
 
-		mSnapshotQueue.push_back(std::move(snap));
-		if (mSnapshotQueue.size() > 8)
-			mSnapshotQueue.pop_front();
+#ifdef BLOBBY_CHEATS
+		if (mJitterMs < 0.f)
+		{
+			mJitterMs = 0.f;
+			if (const char* j = std::getenv("BV_LANJITTER"))
+			{
+				std::sscanf(j, "%f,%f,%f,%f", &mJitterMs, &mJitterStallRate, &mJitterStallMax, &mJitterLoss);
+				LanLog::log("test: snapshot jitter ", mJitterMs, " ms, stalls ", mJitterStallRate, "/s up to ", mJitterStallMax,
+				            " ms, loss ", mJitterLoss);
+			}
+		}
+		if (mJitterLoss > 0.f && (double)std::rand() / RAND_MAX < mJitterLoss)
+			break;   // lost on the way (the guest never sees it)
+#endif
+		mLastEventStep = std::max(mLastEventStep, step);
+#ifdef BLOBBY_CHEATS
+		if (mJitterMs > 0.f || mJitterStallRate > 0.f)
+		{
+			const double now = (double)SDL_GetPerformanceCounter() * 1000.0 / (double)SDL_GetPerformanceFrequency();
+			const double dtSec = mJitterLastAt > 0.0 ? (now - mJitterLastAt) / 1000.0 : 0.0;
+			mJitterLastAt = now;
+			if (now >= mJitterStallEnd && (double)std::rand() / RAND_MAX < mJitterStallRate * dtSec)
+				mJitterStallEnd = now + 20.0 + (double)std::rand() / RAND_MAX * std::max(0.f, mJitterStallMax - 20.f);
+			double at = now + (double)std::rand() / RAND_MAX * mJitterMs;
+			if (at < mJitterStallEnd)
+				at = mJitterStallEnd;
+			if (!mJitterHold.empty() && at < mJitterHold.back().at)
+				at = mJitterHold.back().at;   // Wi-Fi keeps the order
+			mJitterHold.push_back(HeldSnapshot{at, std::move(snap), length});
+			break;
+		}
+#endif
+		deliverSnapshot(std::move(snap), length);
 		break;
 	}
 	case ID_LAN_PAUSE:
@@ -1224,6 +1429,9 @@ void LanSession::resetMatch()
 	mStartPicks[0] = mStartPicks[1] = -1;
 	mMatchStarted = false;
 	mToss = false;
+	mOwnTossAt = mOwnTossLast = 0;
+	mRecentEvents.clear();
+	mLastEventStep = -1;
 	mPauses.clear();
 	mPauseAsks.clear();
 	mHostHashes.clear();
@@ -1231,6 +1439,10 @@ void LanSession::resetMatch()
 	mDesyncStep = -1;
 	mRematchLocal = mRematchRemote = false;
 	mSnapshotQueue.clear();
+	mJitterHold.clear();
+	mArrivals.clear();
+	mLateness.clear();
+	mBufferTarget = 2;
 
 	mLatestRemoteStep = Step::from(PlayerInputAbs(), 0);
 	mLatestRemoteInputSeq = 0;
@@ -1420,6 +1632,10 @@ void LanSession::sendToss(int call, int face)
 	s.Write((unsigned char)call);
 	s.Write((unsigned char)face);
 	send(s.GetData(), s.GetNumberOfBytesUsed());
+	sendLoose(s.GetData(), s.GetNumberOfBytesUsed());
+	mOwnTossCall = (unsigned char)call;
+	mOwnTossFace = (unsigned char)face;
+	mOwnTossAt = mOwnTossLast = std::max(1u, (unsigned)SDL_GetTicks());
 }
 
 bool LanSession::toss(int& call, int& face) const
@@ -1539,19 +1755,156 @@ void LanSession::sendSnapshot(int step, const DuelMatchState& state, const std::
 	s.Write((unsigned char)sets[0]);
 	s.Write((unsigned char)sets[1]);
 
-	s.Write((unsigned char)events.size());
-	for (const auto& e : events)
-	{
-		s.Write((unsigned char)e.event);
-		s.Write((unsigned char)e.side);
-		s.Write(e.intensity);
-	}
+	// the events of this step and of the 3 before it, each with its age in steps
+	// (the guest takes each once)
+	while (!mRecentEvents.empty() && (mRecentEvents.front().first <= step - 4 || mRecentEvents.front().first > step))
+		mRecentEvents.pop_front();
+	if (!events.empty())
+		mRecentEvents.emplace_back(step, events);
+	std::size_t count = 0;
+	for (const auto& r : mRecentEvents)
+		count += r.second.size();
+	count = std::min<std::size_t>(count, 255);
+	s.Write((unsigned char)count);
+	std::size_t written = 0;
+	for (const auto& r : mRecentEvents)
+		for (const auto& e : r.second)
+		{
+			if (written++ >= count)
+				break;
+			s.Write((unsigned char)(step - r.first));
+			s.Write((unsigned char)e.event);
+			s.Write((unsigned char)e.side);
+			s.Write(e.intensity);
+		}
 
 	PlayerID peer;
 	peer.binaryAddress = mPeerAddress;
 	peer.port = mPeerPort;
 	mServer->Send((const char*)s.GetData(), s.GetNumberOfBytesUsed(), HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0, peer, false);
 	++mPacketsOut;
+	++mTraceSent;
+	mTraceSentBytes += s.GetNumberOfBytesUsed();
+	mTraceSentMax = std::max(mTraceSentMax, (int)s.GetNumberOfBytesUsed());
+}
+
+void LanSession::traceStats()
+{
+	if (!LanTrace::active())
+		return;
+	const unsigned now = SDL_GetTicks();
+	if (now - mTraceStatsAt < 1000)
+		return;
+	mTraceStatsAt = now;
+	RakNetStatisticsStruct* st = nullptr;
+	if (mServer && mHasPeer)
+	{
+		PlayerID peer;
+		peer.binaryAddress = mPeerAddress;
+		peer.port = mPeerPort;
+		st = mServer->GetStatistics(peer);
+	}
+	else if (mClient)
+		st = mClient->GetStatistics();
+	if (!st)
+		return;
+	// N,packets_sent,packets_recv,bytes_sent,bytes_recv,resends,on_resend_queue,split_msgs,total_splits,
+	//   waiting_reassembly,out_queue,window,seq_out_of_order,seq_in_order,dup_msgs,bad_crc,ping,rtt,peak
+	LanTrace::rowf('N', "%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%d", st->packetsSent, st->packetsReceived,
+	               st->totalBitsSent / 8, st->bitsReceived / 8, st->messageResends, st->messagesOnResendQueue,
+	               st->numberOfSplitMessages, st->totalSplits, st->messagesWaitingForReassembly, st->internalOutputQueueSize,
+	               st->windowSize, st->sequencedMessagesOutOfOrder, st->sequencedMessagesInOrder, st->duplicateMessagesReceived,
+	               st->packetsWithBadCRCReceived, ping(), roundTrip(), roundTripPeak());
+}
+
+void LanSession::deliverSnapshot(Snapshot&& snap, unsigned length)
+{
+	const int snapStep = snap.step;
+	const int snapEvents = (int)snap.events.size();
+	measureArrival(snapStep);
+	mSnapshotQueue.push_back(std::move(snap));
+	bool overflow = false;
+	if (mSnapshotQueue.size() > 32)
+	{
+		mSnapshotQueue.pop_front();
+		overflow = true;
+		++mTraceOverflow;
+	}
+	if (LanTrace::active())
+	{
+		// S,step,step_gap,bytes,gap_ms,queue,overflow,events,rtt
+		const double t = LanTrace::now();
+		LanTrace::rowf('S', "%d,%d,%u,%.2f,%d,%d,%d,%d", snapStep, mTraceSnapStep < 0 ? 0 : snapStep - mTraceSnapStep, length,
+		               mTraceSnapAt < 0 ? 0.0 : t - mTraceSnapAt, (int)mSnapshotQueue.size(), overflow ? 1 : 0, snapEvents,
+		               roundTrip());
+		mTraceSnapAt = t;
+		mTraceSnapStep = snapStep;
+	}
+}
+
+void LanSession::measureArrival(int step)
+{
+	// how late each snapshot comes against the best of the recent ones
+	// (the time it would have come with no jitter at all): the buffer has to
+	// hold about that much, or the guest's screen stops and then hurries
+	const double now = (double)SDL_GetPerformanceCounter() * 1000.0 / (double)SDL_GetPerformanceFrequency();
+	const double nominal = 1000.0 / std::max(10, mSettings.gameFps);
+	if (!mArrivals.empty())
+	{
+		const std::pair<double, int>& last = mArrivals.back();
+		const int ds = step - last.second;
+		const double dt = now - last.first;
+		if (ds <= 0 || ds > 30 || dt > 600.0)
+		{
+			// a pause, a reset or a new match: start over
+			mArrivals.clear();
+			mLateness.clear();
+		}
+	}
+	if (mArrivals.empty())
+	{
+		mArrivalStart = now;
+		mArrivalStartStep = step;
+	}
+	// the host's real step time: the whole stream's (the jitter of its two
+	// ends spread over all of it), the nominal one for its first 2 seconds
+	const int span = step - mArrivalStartStep;
+	mStepMsEst = nominal;
+	if (now - mArrivalStart > 2000.0 && span > 0)
+		mStepMsEst = std::min(nominal * 1.5, std::max(nominal / 1.5, (now - mArrivalStart) / span));
+	double best = now;
+	for (const std::pair<double, int>& a : mArrivals)
+		best = std::min(best, a.first + (step - a.second) * mStepMsEst);
+	mArrivals.emplace_back(now, step);
+	if (mArrivals.size() > 90)
+		mArrivals.pop_front();
+	mLateness.push_back((float)(now - best));
+	if (mLateness.size() > 270)
+		mLateness.pop_front();
+	if (++mLateCount >= 15 && mLateness.size() >= 30)
+	{
+		mLateCount = 0;
+		std::vector<float> s(mLateness.begin(), mLateness.end());
+		const std::size_t k = s.size() * 95 / 100;
+		std::nth_element(s.begin(), s.begin() + k, s.end());
+		mLateP95 = s[k];
+		// one step of margin, plus the jitter in steps
+		const int target = 1 + (int)std::ceil(mLateP95 / mStepMsEst - 0.25);
+		mBufferTarget = std::max(1, std::min(6, target));
+	}
+}
+
+void LanSession::releaseJitter()
+{
+	if (mJitterHold.empty())
+		return;
+	const double now = (double)SDL_GetPerformanceCounter() * 1000.0 / (double)SDL_GetPerformanceFrequency();
+	while (!mJitterHold.empty() && mJitterHold.front().at <= now)
+	{
+		HeldSnapshot h = std::move(mJitterHold.front());
+		mJitterHold.pop_front();
+		deliverSnapshot(std::move(h.snap), h.length);
+	}
 }
 
 bool LanSession::takeSnapshot(Snapshot& out)

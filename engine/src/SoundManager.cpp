@@ -26,6 +26,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include <iostream>
 #include <cassert>
 #include <cmath>
+#include <cstdlib>
 
 #include "FileRead.h"
 
@@ -368,6 +369,15 @@ void SoundManager::setVolume(float volume)
 
 void SoundManager::setMute(bool mute)
 {
+#if defined(_WIN32) && defined(BLOBBY_CHEATS)
+	// the Windows test build is silent (it runs beside the phones on the desk);
+	// BV_SOUND=1 gives the sound back
+	{
+		const char* sound = std::getenv("BV_SOUND");
+		if (!sound || sound[0] != '1')
+			mute = true;
+	}
+#endif
 	// don't do anything if mute is set.
 	// this prevents the crash under xp when mute is set to false, as the second call to SDL_PauseAudio(false)
 	// never returns in that case.

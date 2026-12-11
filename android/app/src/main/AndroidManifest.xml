@@ -11,6 +11,12 @@
 
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- a LAN match: the Wi-Fi out of power save (WifiLock), or the router
+         drops a third of the host's steps on their way to the phone -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- a LAN match opened here: the PC's search is a broadcast, which Android
+         drops unless the app holds a MulticastLock -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- the in-app update: installs the APK downloaded from the GitHub release -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

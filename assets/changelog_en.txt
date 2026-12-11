@@ -1,3 +1,13 @@
+v3.8.3
+gameplay:
+- the dark self plays more like a person: varied serves (a toss and a drive, a low driven one, from further back), it reads your shots and comes to the block (and can be beaten when it guesses wrong), takes different spots when its shadow sets, smashes from the back line too, and no longer catches the ball by itself after your block.
+- bots with a power shot armed set the ball up for it near the net instead of firing it from deep, and judge the super blob's quicker jump.
+LAN:
+- the guest's match is smooth on a phone's Wi-Fi: it keeps a margin as large as the network needs, interpolates over lost steps instead of stopping, and gets the sounds of lost steps too.
+- a resume from the pause goes back to the field with a 3 2 1.
+- a PC finds the matches opened on a phone; the phone keeps its Wi-Fi out of power save during a LAN match.
+- the connection and the coin toss no longer get stuck when a packet is lost.
+
 v3.8.2
 gameplay:
 - super blob: a little less fast on the ground (it could not be controlled), a slightly higher jump (still quicker; never so high that a ball passes between it and the net).

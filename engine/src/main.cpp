@@ -43,6 +43,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 #include "RenderManager.h"
 #include "SoundManager.h"
+#include "LanTrace.h"
 #include "InputManager.h"
 #include "TextManager.h"
 #include "UserConfig.h"
@@ -57,6 +58,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include "state/State.h"
 #ifdef BLOBBY_CHEATS
 #include "state/LocalGameState.h"
+#include "state/LanMatchState.h"
 #include "state/BlobEditorState.h"
 #include "state/StoryState.h"
 #include "Story.h"
@@ -321,6 +323,8 @@ int main(int argc, char* argv[])
 				app.switchToState(std::unique_ptr<State>(LocalGameState::lastStand()));
 			else if (std::string(start) == "match")   // a match vs the bot (its power picker)
 				app.switchToState(std::unique_ptr<State>(new LocalGameState()));
+			else if (std::string(start) == "lan")   // the LAN screen (BV_LANAUTO: host / an address)
+				app.switchToState(std::unique_ptr<State>(new LanMatchState()));
 			else if (std::string(start) == "map")   // the story map
 				app.switchToState(std::unique_ptr<State>(new StoryState(0)));
 			else if (std::string(start).rfind("scene:", 0) == 0)   // scene:<n> the talk before story match n (screenshots)
@@ -340,7 +344,9 @@ int main(int argc, char* argv[])
 			// draw calls only between beginFrame and endFrame (RenderManagerSDL)
 			app.getRenderManager().beginFrame();
 			app.getIMGUI().begin();
+			const Uint64 traceStep0 = SDL_GetPerformanceCounter();
 			app.step();
+			const Uint64 traceStep1 = SDL_GetPerformanceCounter();
 			//draw FPS:
 			static int lastfps = 0;
 			static int lastlag = -1;
@@ -381,6 +387,14 @@ int main(int argc, char* argv[])
 				app.getRenderManager().refresh();
 			}
 			app.getRenderManager().endFrame();
+			if (LanTrace::active())
+			{
+				// a LAN match in a test build: how long the step and the render took
+				const Uint64 traceEnd = SDL_GetPerformanceCounter();
+				const double us = 1e6 / (double)SDL_GetPerformanceFrequency();
+				LanTrace::frameTimes((long long)((traceStep1 - traceStep0) * us), (long long)((traceEnd - traceStep1) * us),
+				                     scontroller.doFramedrop());
+			}
 			scontroller.update();
 		}
 	}

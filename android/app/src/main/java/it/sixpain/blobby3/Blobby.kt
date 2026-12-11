@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageInstaller
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -142,7 +143,43 @@ class Blobby : SDLActivity() {
             registerReceiver(installReceiver, filter)
     }
 
+    private var wifiLock: WifiManager.WifiLock? = null
+    private var multicastLock: WifiManager.MulticastLock? = null
+
+    /** A LAN match open (from LanSession): the Wi-Fi kept out of power save.
+     *  In power save the router holds the packets for the phone until it
+     *  wakes and drops what does not fit: the guest lost about a third of the
+     *  host's steps (the match at a few fps). */
+    @Suppress("DEPRECATION")
+    fun setLanWifi(on: Boolean): Boolean = try {
+        if (on) {
+            if (wifiLock == null) {
+                val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+                val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                           else WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                wifiLock = wifi.createWifiLock(mode, "blobby:lan").apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+                // the broadcasts too: the search of a PC for the match opened here
+                multicastLock = wifi.createMulticastLock("blobby:lan").apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+            }
+        } else {
+            wifiLock?.let { if (it.isHeld) it.release() }
+            wifiLock = null
+            multicastLock?.let { if (it.isHeld) it.release() }
+            multicastLock = null
+        }
+        true
+    } catch (_: Exception) {
+        false
+    }
+
     override fun onDestroy() {
+        setLanWifi(false)
         try { unregisterReceiver(installReceiver) } catch (_: Exception) {}
         super.onDestroy()
     }

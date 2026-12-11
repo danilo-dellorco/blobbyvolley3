@@ -347,7 +347,7 @@
 	<string english = "the rules, the powers, the serve" translation = "las reglas, los poderes, el saque" />
 	<!-- LAN: the pause asked during a rally -->
 	<string english = "pause asked" translation = "pausa solicitada" />
-	<string english = "before the next serve, or when the other player accepts" translation = "antes del próximo saque, o cuando el otro jugador acepte" />
+	<string english = "at the next serve, or if accepted" translation = "en el próximo saque o si acepta" />
 	<string english = "plays on: pause at the next serve" translation = "sigue jugando: pausa en el próximo saque" />
 	<string english = "asks for a pause" translation = "pide una pausa" />
 	<string english = "accept" translation = "aceptar" />

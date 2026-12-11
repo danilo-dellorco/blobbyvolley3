@@ -86,7 +86,7 @@ class LanSession
 {
 public:
 	static constexpr unsigned short PORT = BLOBBY_PORT + 1;
-	static constexpr int PROTOCOL = 3;   // 3: the glows of the blob (LanPlayer)
+	static constexpr int PROTOCOL = 4;   // 3: the glows of the blob (LanPlayer); 4: the events of the last steps in each snapshot
 	/// the first steps of a match nobody moves: both phones know them
 	static constexpr int PREFILL = 4;
 	/// own steps in one packet at most (RakNet's MTU is 576 bytes)
@@ -164,6 +164,8 @@ public:
 	/// step packets sent / received so far (diagnostics)
 	int packetsOut() const { return mPacketsOut; }
 	int packetsIn() const { return mPacketsIn; }
+	/// host: when the guest's latest input arrived (SDL ticks, 0: never)
+	unsigned lastInputTicks() const { return mEchoReceived; }
 
 	void sendPick(int ability);
 	int remotePick() const { return mRemotePick; }   ///< -1: not yet
@@ -210,6 +212,13 @@ public:
 	/// Guest: retrieves the latest authoritative state snapshot from the host
 	bool takeSnapshot(Snapshot& out);
 	int snapshotCount() const { return (int)mSnapshotQueue.size(); }
+	/// guest: the step of the newest snapshot queued (-1: none)
+	int newestSnapshotStep() const { return mSnapshotQueue.empty() ? -1 : mSnapshotQueue.back().step; }
+	/// guest: how many snapshots to keep queued against the jitter of the
+	/// network (1..6, from how late the recent ones came)
+	int bufferTarget() const { return mBufferTarget; }
+	/// guest: the 95th percentile of how late the recent snapshots came (ms)
+	float snapshotLateness() const { return mLateP95; }
 
 	/// chat (ID_LAN_CHAT): the lobby's lines, the quick messages of the match
 	/// (QuickChat.h) and "ready" in the lobby. Never part of the simulation;
@@ -284,6 +293,10 @@ private:
 	int mRemotePick = -1;
 	bool mMatchStarted = false;
 	bool mToss = false;
+	// the own call of the coin toss, said again out of the ordered channel for
+	// a while (a lost one left the other phone at the coin for good)
+	unsigned mOwnTossAt = 0, mOwnTossLast = 0;
+	unsigned char mOwnTossCall = 0, mOwnTossFace = 0;
 	int mTossCall = 0, mTossFace = 0;
 	std::vector<bool> mPauses;
 	std::vector<bool> mPauseAsks;
@@ -301,6 +314,49 @@ private:
 	bool mHasRemoteInput = false;
 	uint32_t mOwnInputSeq = 0;
 	uint8_t mOwnPowerSeq = 0;
+
+	// the trace of a test build (LanTrace): arrivals, sizes, statistics
+	double mTraceSnapAt = -1.0, mTraceInputAt = -1.0;
+	int mTraceSnapStep = -1;
+	uint32_t mTraceInputSeq = 0;
+	unsigned mTraceStatsAt = 0;
+	int mTraceSentBytes = 0, mTraceSentMax = 0, mTraceSent = 0;   ///< host: snapshots sent since the last frame row
+	int mTraceOverflow = 0;   ///< guest: snapshots dropped from the full queue
+public:
+	/// host: the snapshot bytes sent since the last call (count, total, largest)
+	void takeTraceSent(int& count, int& bytes, int& largest)
+	{
+		count = mTraceSent; bytes = mTraceSentBytes; largest = mTraceSentMax;
+		mTraceSent = mTraceSentBytes = mTraceSentMax = 0;
+	}
+	int traceOverflow() const { return mTraceOverflow; }
+private:
+	void traceStats();
+	// host: the events of the last few steps, sent again with every snapshot
+	// (a lost snapshot lost its hit sounds and effects); guest: the newest
+	// step whose events were taken
+	std::deque<std::pair<int, std::vector<MatchEvent>>> mRecentEvents;
+	int mLastEventStep = -1;
+	bool mWifiHeld = false;   ///< this session keeps the Wi-Fi out of power save (Android)
+	/// a snapshot into the queue (and the trace)
+	void deliverSnapshot(Snapshot&& snap, unsigned length);
+	/// test builds: BV_LANJITTER=<jitter ms>,<stalls per s>,<stall max ms> holds
+	/// the snapshots back like a phone's Wi-Fi in power save (in order)
+	void releaseJitter();
+	struct HeldSnapshot { double at; Snapshot snap; unsigned length; };
+	std::deque<HeldSnapshot> mJitterHold;
+	// guest: arrival times of the recent snapshots (ms, step) for the buffer target
+	std::deque<std::pair<double, int>> mArrivals;
+	std::deque<float> mLateness;
+	double mStepMsEst = 0.0;
+	double mArrivalStart = 0.0;
+	int mArrivalStartStep = 0;
+	int mBufferTarget = 2;
+	float mLateP95 = 0.f;
+	int mLateCount = 0;
+	void measureArrival(int step);
+	double mJitterStallEnd = 0.0, mJitterLastAt = 0.0;
+	float mJitterMs = -1.f, mJitterStallRate = 0.f, mJitterStallMax = 0.f, mJitterLoss = 0.f;
 };
 
 /*! \brief The diagnostic log of the LAN matches: connection, messages, and a

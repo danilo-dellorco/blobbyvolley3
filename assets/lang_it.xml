@@ -886,7 +886,7 @@
 	<string english = "the rules, the powers, the serve" translation = "le regole, i poteri, la battuta" />
 	<!-- LAN: the pause asked during a rally -->
 	<string english = "pause asked" translation = "pausa chiesta" />
-	<string english = "before the next serve, or when the other player accepts" translation = "prima della prossima battuta, o quando l'altro accetta" />
+	<string english = "at the next serve, or if accepted" translation = "alla prossima battuta o se accetta" />
 	<string english = "plays on: pause at the next serve" translation = "continua: pausa alla prossima battuta" />
 	<string english = "asks for a pause" translation = "chiede una pausa" />
 	<string english = "accept" translation = "accetta" />

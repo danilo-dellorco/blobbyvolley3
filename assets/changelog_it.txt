@@ -1,3 +1,13 @@
+v3.8.3
+gioco:
+- il dark self gioca più da umano: battute varie (alzata e tiro, tesa bassa, da più dietro), legge i tuoi colpi e viene a muro (e se sbaglia lo batti), si piazza in punti diversi quando alza l'ombra, schiaccia anche da dietro e non riprende più da solo la palla dopo un tuo muro.
+- i bot con il power shot pronto si fanno l'alzata verso la rete invece di sprecarlo da lontano, e calcolano il salto più rapido del super blob.
+LAN:
+- la partita del guest è fluida anche sul Wi-Fi del telefono: tiene il margine che serve alla rete, interpola gli step persi invece di fermarsi e riceve anche i suoni degli step persi.
+- dalla pausa si torna al campo con un 3 2 1 prima di riprendere.
+- il PC trova le partite aperte dal telefono; durante una partita LAN il telefono tiene il Wi-Fi fuori dal risparmio energetico.
+- connessione e lancio della moneta non si bloccano più se si perde un pacchetto.
+
 v3.8.2
 gioco:
 - super blob: un po' meno veloce a terra (era incontrollabile), salto leggermente più alto (sempre più rapido; mai così alto che una palla passi tra lui e la rete).

@@ -151,6 +151,31 @@ void LanMatchState::step_impl()
 	ui::screenBackground(g, 0.55f);
 	if (mSession)
 		mSession->poll();
+#ifdef BLOBBY_CHEATS
+	// test builds, no hands: BV_LANAUTO=host opens the match with the saved
+	// settings, BV_LANAUTO=<address> joins it; BV_LANBOT=1 lets the bot play
+	if (!mAutoDone && mPage == Page::MAIN)
+	{
+		mAutoDone = true;
+		if (const char* bot = std::getenv("BV_LANBOT"))
+			mBotTest = bot[0] == '1';
+		if (const char* autoLan = std::getenv("BV_LANAUTO"))
+		{
+			const std::string a = autoLan;
+			if (a == "host")
+			{
+				LanSettings settings = mSettings;
+				settings.seed = (uint32_t)SDL_GetTicks() * 2654435761u | 1u;
+				mSession = LanSession::host(settings, LanPlayer::fromConfig(mConfig));
+				LanSession::current() = mSession;
+				mPage = mSession ? Page::WAITING : Page::MAIN;
+			}
+			else if (!a.empty())
+				join(a);
+			return;
+		}
+	}
+#endif
 
 	switch (mPage)
 	{
