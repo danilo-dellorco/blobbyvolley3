@@ -284,6 +284,36 @@ PlayerInputAbs ScriptedInputSource::getNextInput()
 		mScriptSkipped = true;
 		return serveInput();
 	}
+	// a script that plays its own powers (darkself.lua) is a player: its attack
+	// blocked straight back at the net catches it coming down from its jump,
+	// turned the wrong way. A moment without a move (most of the time), then it
+	// reads the ball like any other (before, it was under it at once)
+	if (mScriptPowers)
+	{
+		++mStepCount;
+		const PlayerSide other = mSide == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER;
+		const int own = mMatch->getTouches(mSide), opp = mMatch->getTouches(other);
+		if (own > mOwnTouchesSeen)
+			mOwnTouchStep = mStepCount;
+		if (opp > mOppTouchesSeen && opp == 1 && mMatch->getBallActive() && !mMatch->getBallDown()
+		    && std::fabs(mMatch->getBallPosition().x - NET_POSITION_X) < 90.f && mStepCount - mOwnTouchStep < 50
+		    && !std::getenv("BV_NOSTUN"))
+		{
+			std::uniform_real_distribution<float> unit(0.f, 1.f);
+			if (unit(mRandom) < 0.75f)
+				mBlockStun = 7 + (int)(11.f * unit(mRandom));
+		}
+		mOwnTouchesSeen = own;
+		mOppTouchesSeen = opp;
+		if (!mMatch->getBallActive() || mMatch->getBallDown())
+			mBlockStun = 0;
+		if (mBlockStun > 0)
+		{
+			--mBlockStun;
+			mScriptSkipped = true;
+			return {false, false, false};
+		}
+	}
 	// smash / power shot attack (ninja super smash or power shot)
 	{
 		PlayerInputAbs smash;
@@ -822,6 +852,13 @@ PlayerInputAbs ScriptedInputSource::serveInput()
 				if (own > mServeScoreOwn)
 					++mUnderWins;
 			}
+			if (mServeStyleUsed >= 0)
+			{
+				++mStyleTries[mServeStyleUsed];
+				if (own > mServeScoreOwn)
+					++mStyleWins[mServeStyleUsed];
+				mServeStyleUsed = -1;
+			}
 			mServeType = -1;
 		}
 	}
@@ -951,6 +988,60 @@ PlayerInputAbs ScriptedInputSource::serveInput()
 			mServeUnder = false;
 		if (const char* forced = std::getenv("BV_UNDER"))   // tests: 1 always from below, 0 never
 			mServeUnder = forced[0] == '1';
+		// a script that plays its own powers (darkself.lua): a normal serve is not
+		// always the same lob from the serve line. A jump serve hit flat or down
+		// off a toss ahead, a low toss driven tight over the net, or a serve from
+		// deep in its zone; which ones, it learns from the rallies they won
+		mServeStyle = SV_CLASSIC;
+		if (mScriptPowers && !mServeUnder && forcedServe == DuelMatch::FORCE_NONE && Serve::type(target) == Serve::NORMAL
+		    && !std::getenv("BV_LOCKTARGET") && !std::getenv("BV_AIMTARGET"))
+		{
+			const float base[SV_COUNT] = {0.22f, 0.32f, 0.26f, 0.2f};
+			float w[SV_COUNT], total = 0.f;
+			for (int k = 0; k < SV_COUNT; ++k)
+			{
+				const float rate = (mStyleWins[k] + 1.f) / (mStyleTries[k] + 2.f);
+				w[k] = base[k] * (0.4f + 1.2f * rate);
+				total += w[k];
+			}
+			float r = unit(mRandom) * total;
+			int style = 0;
+			while (style < SV_COUNT - 1 && r >= w[style])
+				r -= w[style++];
+			if (const char* forced = std::getenv("BV_SERVESTYLE"))   // tests: 0 classic .. 3 deep
+				style = std::max(0, std::min(SV_COUNT - 1, std::atoi(forced)));
+			mServeStyle = style;
+			auto spot = [&](float fromWall) { return mSide == LEFT_PLAYER ? fromWall : RIGHT_PLANE - fromWall; };
+			switch (style)
+			{
+			case SV_JUMP:
+				// a high toss ahead, met at the top of a jump with a run-up
+				target = 0.55f + 0.3f * unit(mRandom);
+				mAimTarget = 0.18f + 0.2f * unit(mRandom);
+				mServeSpots.back() = spot(55.f + 45.f * unit(mRandom));
+				break;
+			case SV_DRIVE:
+				// a low toss, quick: a tight ball just over the net
+				target = 0.1f + 0.25f * unit(mRandom);
+				mAimTarget = -0.05f + 0.2f * unit(mRandom);
+				mServeSpots.back() = spot(45.f + 60.f * unit(mRandom));
+				break;
+			case SV_DEEP:
+				// from the back of the zone, the toss straight up (no walk to the line)
+				target = 0.35f + 0.45f * unit(mRandom);
+				mAimTarget = -0.12f + 0.14f * unit(mRandom);
+				mServeSpots.back() = spot(15.f + 25.f * unit(mRandom));
+				mServeDeepDrive = unit(mRandom) < 0.6f;
+				break;
+			default:
+				break;
+			}
+			mLockTarget = target;
+			if (style != SV_CLASSIC)
+				mServeSmash = false;
+			// where it should come down: mostly deep, now and then short
+			mServeWant = NET_POSITION_X + dir * (unit(mRandom) < 0.25f ? 110.f + 60.f * unit(mRandom) : 230.f + 120.f * unit(mRandom));
+		}
 		if (mServeUnder)
 		{
 			// from below the arrow is the direction the ball leaves the hands in
@@ -1081,6 +1172,7 @@ PlayerInputAbs ScriptedInputSource::serveInput()
 			// remember the serve to learn from its rally
 			mServeType = Serve::type(mMatch->servePower());
 			mServeWasUnder = mServeUnder;
+			mServeStyleUsed = mScriptPowers && !mServeUnder && mServeType == Serve::NORMAL ? mServeStyle : -1;
 			mServeScoreOwn = mMatch->getScore(mSide);
 			mServeScoreOpp = mMatch->getScore(mSide == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER);
 		}
@@ -1162,6 +1254,12 @@ void ScriptedInputSource::planToss()
 	// tests (matchbench --deep): as deep as it goes, off the back wall too,
 	// like a human hitting hard at the opponent's back corner
 	const bool deep = std::getenv("BV_SERVEDEEP") != nullptr;
+	// the driven styles of darkself.lua: at the classic hit's speed a flat
+	// ball lands in only off the receiver's back wall (fair: it comes down in
+	// that half). Allowed for them, as for a human driving it hard
+	const bool styledDrive = Serve::type(power) == Serve::NORMAL
+	    && (mServeStyle == SV_JUMP || mServeStyle == SV_DRIVE || (mServeStyle == SV_DEEP && mServeDeepDrive));
+	const bool wallOk = deep || styledDrive;
 
 	// the toss may lean: look around where it comes back down, not where it left
 	const float tossFlight = vel0.y < 0.f ? 2.f * -vel0.y / BALL_GRAVITATION : 0.f;
@@ -1275,7 +1373,7 @@ void ScriptedInputSource::planToss()
 				bv.y += g;
 				if (b.x - BALL_RADIUS < LEFT_PLANE || b.x + BALL_RADIUS > RIGHT_PLANE)
 				{
-					if (!deep || wall)
+					if (!wallOk || wall)
 						break;   // a wall: not a clean serve
 					wall = true;
 					bv.x = -bv.x;
@@ -1297,13 +1395,29 @@ void ScriptedInputSource::planToss()
 			}
 			// room over the net, and not near the back wall (a bounce back is out)
 			const float fromWall = dir > 0.f ? RIGHT_PLANE - land : land - LEFT_PLANE;
-			if (!ok || clearance < (Serve::type(power) == Serve::SPIKE ? 6.f : 16.f) || (!deep && fromWall < BALL_RADIUS + 45.f))
+			if (!ok || clearance < (Serve::type(power) == Serve::SPIKE ? 6.f : 16.f) || (!wallOk && fromWall < BALL_RADIUS + 45.f))
 				continue;
 			// a strong serve: from a jump, quick and deep; a float: high and
 			// deep-looking (it breaks by itself); else near the power's spot
 			float cost;
+			const bool drive = styledDrive;
 			if (deep)
 				cost = (wall ? -100.f : fromWall) + 0.2f * std::max(0.f, 40.f - clearance);
+			else if (drive)
+			{
+				// driven (the styles of darkself.lua): the flattest line that gets
+				// over with room, quick, down near where it wants it. The jump
+				// serve met high in the air (on the way up or at the top)
+				const float outAim = std::atan2(bvOut.y, bvOut.x * dir);   // negative = up
+				cost = 2.f * steps + 260.f * std::max(0.f, -outAim - 0.12f) + 0.12f * std::fabs(land - mServeWant)
+				     + 1.5f * std::max(0.f, 24.f - clearance);
+				if (mServeStyle == SV_JUMP)
+					cost += (contactAir ? 0.f : 400.f) + (contactVy > 1.f ? 200.f : 0.f)
+					      + 1.5f * std::max(0.f, 0.75f * BLOBBY_MAX_JUMP_HEIGHT - (GROUND_PLANE_HEIGHT - contactY));
+			}
+			else if (mServeStyle == SV_DEEP && Serve::type(power) == Serve::NORMAL)
+				// the deep lob: high, down where it wants it
+				cost = std::fabs(land - mServeWant) + (contactVy > 1.f ? 40.f : 0.f);
 			else if (Serve::type(power) == Serve::FLOAT)
 				cost = std::fabs(land - (NET_POSITION_X + dir * 260.f));
 			else if (mServeSmash && Serve::type(power) == Serve::NORMAL)
@@ -1323,7 +1437,8 @@ void ScriptedInputSource::planToss()
 				// the safe one: low, from the ground or a small jump (the other
 				// choice of the serve, against the jump serve above)
 				cost = std::fabs(land - landTarget) + 0.6f * (GROUND_PLANE_HEIGHT - contactY);
-			cost += 2.f * std::max(0.f, 40.f - clearance);
+			if (!drive)
+				cost += 2.f * std::max(0.f, 40.f - clearance);
 			if (cost < bestCost)
 			{
 				found = true;
@@ -1387,7 +1502,9 @@ bool ScriptedInputSource::lastTouchInput(PlayerInputAbs& out)
 	const bool ownHalf = (ball.x - NET_POSITION_X) * dir < 0.f;
 	// extra touches running: the script counts touches without them
 	const int extra = ab.enabled() ? ab.extraTouches(mSide) : 0;
-	if (!mScriptPowers || !ownHalf || !mMatch->getBallActive() || mMatch->getBallDown()
+	// the other bots: only with a power shot armed, to set the ball up for it
+	const bool powerSetup = !mScriptPowers && ab.enabled() && ab.active(mSide, Ability::POWER_SHOT);
+	if ((!mScriptPowers && !powerSetup) || !ownHalf || !mMatch->getBallActive() || mMatch->getBallDown()
 	    || mMatch->server() != NO_PLAYER
 	    || std::getenv("BV_NOLASTTOUCH"))
 	{
@@ -1398,7 +1515,9 @@ bool ScriptedInputSource::lastTouchInput(PlayerInputAbs& out)
 	// touch it chose a set for): its own model often sent it over instead
 	bool wantSet = false;
 	const int scriptTouches = std::max(0, touches - extra);   // as the script counts them
-	if (scriptTouches < 2)
+	if (powerSetup)
+		wantSet = scriptTouches < 2;   // a power shot armed: the set for it, then the attack
+	else if (scriptTouches < 2)
 	{
 		lua_getglobal(mState, "__PLAN_SET");
 		wantSet = lua_type(mState, -1) == LUA_TNUMBER && (int)lua_tointeger(mState, -1) == scriptTouches;
@@ -1427,6 +1546,7 @@ bool ScriptedInputSource::lastTouchInput(PlayerInputAbs& out)
 	const int key = touches * 4 + (wantSet ? 1 : 0) + (smash ? 2 : 0);
 	if (mLtKey != key || vx != mLtVx)
 	{
+		const bool shadowSmash = smash && mMatch->superSmashArmed(mSide) && touches == 2;
 		if (mLtKey != key)
 		{
 			// the shadow's set: how to finish it this time. A smash most of the
@@ -1434,17 +1554,39 @@ bool ScriptedInputSource::lastTouchInput(PlayerInputAbs& out)
 			// (and having blocked it before) invites a soft ball over its head,
 			// down behind it, with no smash at all; far from the net, now and
 			// then a soft ball short, in front of it
-			mLtSoft = false;
-			if (smash && mMatch->superSmashArmed(mSide) && touches == 2)
+			std::uniform_real_distribution<float> unit(0.f, 1.f);
+			mLtSoftRoll = unit(mRandom);
+		}
+		mLtSoft = false;
+		mLtDeep = false;
+		if (shadowSmash)
+		{
+			const PlayerSide other = mSide == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER;
+			const bool blocker = std::fabs(mMatch->getBlobPosition(other).x - NET_POSITION_X) < 130.f;
+			float chance = blocker ? std::min(0.7f, 0.22f + 0.16f * mSmashBlocked) : 0.08f;
+			// it waited deep for the set (teamInput) and the set comes down
+			// there: it plays it from back there (it does not run under the set
+			// to the net). A smash from deep most of the time, now and then a
+			// lob (or, when no smash lands in, a ball driven over). Read again
+			// on every flight: the shadow's set changes the ball after its touch
+			if (mScriptPowers && mTeamPlan == WITH_MATE && mAttackSpot > 140.f)
 			{
-				const PlayerSide other = mSide == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER;
-				const bool blocker = std::fabs(mMatch->getBlobPosition(other).x - NET_POSITION_X) < 130.f;
-				const float chance = blocker ? std::min(0.7f, 0.22f + 0.16f * mSmashBlocked) : 0.08f;
-				std::uniform_real_distribution<float> unit(0.f, 1.f);
-				mLtSoft = unit(mRandom) < chance;
-				if (const char* forced = std::getenv("BV_SOFT"))   // tests: 1 always the soft ball, 0 never
-					mLtSoft = forced[0] == '1';
+				const float ts = mMatch->ballTimeScale();
+				const float g = BALL_GRAVITATION * mMatch->getBallGravity() * ts * ts;
+				const float smashY = GROUND_PLANE_HEIGHT - BLOBBY_UPPER_SPHERE - BLOBBY_UPPER_RADIUS - BALL_RADIUS - 150.f;
+				Vector2 b = ball, v = mMatch->getBallVelocity() * ts;
+				for (int i = 0; i < 250 && !(v.y > 0.f && b.y >= smashY); ++i)
+				{
+					b += Vector2(0, 0.5f * g) + v;
+					v.y += g;
+				}
+				mLtDeep = std::fabs(b.x - NET_POSITION_X) > 140.f;
 			}
+			if (mLtDeep)
+				chance = blocker ? 0.45f : 0.3f;
+			mLtSoft = mLtSoftRoll < chance;
+			if (const char* forced = std::getenv("BV_SOFT"))   // tests: 1 always the soft ball, 0 never
+				mLtSoft = forced[0] == '1';
 		}
 		mLtKey = key;
 		mLtVx = vx;
@@ -1480,6 +1622,7 @@ void ScriptedInputSource::planLastTouch(int mode)
 	const float g = BALL_GRAVITATION * mMatch->getBallGravity();
 	const float size = mMatch->blobSize(mSide);
 	const float jumpV = BLOBBY_JUMP_ACCELERATION * mMatch->jumpFactor(mSide);
+	const float gravityK = mMatch->gravityFactor(mSide);   // the super blob: a quicker jump
 	// the blob's step (the super blob: longer) and the dead zone around a target
 	const float stepK = mMatch->speedFactor(mSide);
 	const float stepX = BLOBBY_SPEED * stepK;
@@ -1529,12 +1672,12 @@ void ScriptedInputSource::planLastTouch(int mode)
 	auto blobStep = [&](float T, int j, int i, float& x, float& y, float& vy)
 	{
 		int move = 0;
-		float bg = GRAVITATION;
+		float bg = GRAVITATION * gravityK;
 		if (j >= 0 && i - 1 >= j)
 		{
 			if (y >= GROUND_PLANE_HEIGHT)
 				vy = jumpV;
-			bg -= BLOBBY_JUMP_BUFFER;
+			bg -= BLOBBY_JUMP_BUFFER * gravityK;
 		}
 		if (x < T - 2.5f * stepK)
 			x += stepX, move = 1;
@@ -1617,6 +1760,8 @@ void ScriptedInputSource::planLastTouch(int mode)
 			{
 				const float lift = GROUND_PLANE_HEIGHT - y;
 				const float dx = (b.x - x) * dir;
+				if (mLtDeep && std::fabs(x - NET_POSITION_X) < 125.f)
+					continue;   // from deep: where the set comes down, not under it at the net
 				if (y >= GROUND_PLANE_HEIGHT - 4.f || lift < Abilities::POWER_SHOT_MIN_HEIGHT * size
 				    || dx < -Abilities::POWER_SHOT_BEHIND * size || b.y > y || bv.x * dir < -2.f)
 					continue;
@@ -1677,8 +1822,11 @@ void ScriptedInputSource::planLastTouch(int mode)
 				continue;
 			}
 			// the soft ball: no smash (the touch must not pass realAttack: on
-			// the ground or a low hop), the super smash is spent on it
-			if (mode == LT_SOFT && GROUND_PLANE_HEIGHT - y >= Abilities::POWER_SHOT_MIN_HEIGHT * size - 6.f)
+			// the ground or a low hop), the super smash is spent on it. The same
+			// for the attack from deep (mLtDeep), played from back there
+			if ((mode == LT_SOFT || mLtDeep) && GROUND_PLANE_HEIGHT - y >= Abilities::POWER_SHOT_MIN_HEIGHT * size - 6.f)
+				continue;
+			if (mLtDeep && std::fabs(x - NET_POSITION_X) < 125.f)
 				continue;
 			// the flight after the touch: over the net, down in the other half,
 			// and never back on the blob (that would be a fourth touch)
@@ -1881,9 +2029,17 @@ bool ScriptedInputSource::teamInput(PlayerInputAbs& out)
 				mTeamPlan = r < use ? WITH_MATE : ALONE;
 		}
 		// where it waits for the shadow's set (WITH_MATE): not always the same
-		// spot, so its smash does not always come from the same place
+		// spot, so its smash does not always come from the same place. The dark
+		// self now and then waits deep in its half: the shadow sets in front of
+		// it (DuelMatch::shadowSet), and from there it smashes, drives the ball
+		// over or lobs it (lastTouchInput)
 		const float spots[] = {72.f, 95.f, 112.f};
+		const float deepSpots[] = {165.f, 195.f, 225.f};
 		mAttackSpot = mScriptPowers ? spots[std::min(2, (int)(unit(mRandom) * 3.f))] : 95.f;
+		if (mScriptPowers && unit(mRandom) < 0.3f)
+			mAttackSpot = deepSpots[std::min(2, (int)(unit(mRandom) * 3.f))];
+		if (const char* forced = std::getenv("BV_ATTACKSPOT"))   // tests: px off the net
+			mAttackSpot = std::strtof(forced, nullptr);
 	}
 	mBallWasHere = ownHalf;
 	if (mScriptPowers)
@@ -1969,6 +2125,19 @@ bool ScriptedInputSource::teamInput(PlayerInputAbs& out)
 	// (the shadow sets towards the bot: from farther back than SUPER_SMASH_REACH
 	// the super smash finds no fast flight that lands in)
 	float spot = NET_POSITION_X - dir * mAttackSpot;
+	if (mAttackSpot > 140.f && (std::fabs(spot - landX) < 75.f || std::fabs(spot - mate.x) < 60.f))
+	{
+		// deep: the other deep places first
+		for (float fromNet : {225.f, 165.f, 195.f})
+		{
+			const float s = NET_POSITION_X - dir * fromNet;
+			if (std::fabs(s - landX) >= 60.f && std::fabs(s - mate.x) >= 50.f)
+			{
+				spot = s;
+				break;
+			}
+		}
+	}
 	if (std::fabs(spot - landX) < 75.f || std::fabs(spot - mate.x) < 60.f)
 	{
 		spot = NET_POSITION_X - dir * 175.f;
@@ -2079,9 +2248,10 @@ bool ScriptedInputSource::smashInput(PlayerInputAbs& out)
 	if (ninjaArmed && mScriptPowers && std::fabs(smashX - NET_POSITION_X) > SUPER_SMASH_REACH)
 		return false;
 	// the same for a power shot: from deep in the half it stays a normal touch
-	// ("no flight over the net") and the jump only spoilt the reception. The
-	// script plays such a ball and keeps the power for one near the net
-	if (!ninjaArmed && mScriptPowers && std::fabs(smashX - NET_POSITION_X) > SUPER_SMASH_REACH + 40.f)
+	// ("no flight over the net") and the jump only spoilt the reception (a
+	// header from below). Every bot plays such a ball (lastTouchInput: a set
+	// towards the net) and keeps the power for the touch near the net
+	if (!ninjaArmed && std::fabs(smashX - NET_POSITION_X) > SUPER_SMASH_REACH + 40.f)
 		return false;
 
 	float target = smashX - dir * frontOffset;

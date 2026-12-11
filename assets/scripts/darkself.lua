@@ -674,6 +674,20 @@ blockShy = 0
 -- attack that came back (rallyMood: heated or careful for a while)
 rallyShots = {}
 rallyMood = 0
+-- the opponent's habits: where its balls came down in this half (short at
+-- the net, the middle, deep), learnt during the match (a little prior each).
+-- On the other side it guesses the next one now and then and goes there
+-- before the touch (a player who reads the other one): right, it is there
+-- first; wrong, it is on the wrong foot (readShot)
+oppZones = {short = 1.5, mid = 2, deep = 1.5}
+guess = nil
+guessDecided = -1
+
+local function zoneOf(lx)
+	if lx > 275 then return "short" end
+	if lx < 135 then return "deep" end
+	return "mid"
+end
 
 local function newStyle(avoid)
 	local lead = getScore() - getOppScore()
@@ -754,6 +768,8 @@ local function pointPlayed(won)
 	blockJumped = 0
 	blockDecided = false
 	readLeft = 0
+	guess = nil
+	guessDecided = -1
 	lastShot = nil
 	burst = 0
 	styleLeft = styleLeft - 1
@@ -927,7 +943,10 @@ end
 -- how much it wants to block this attack before it comes: the hotter, the
 -- more; pressing styles more; what its blocks won so far; shy after a lob
 local function blockWish()
-	local w = 0.16 + 0.42 * mood
+	local w = 0.2 + 0.45 * mood
+	-- the other one keeps attacking short at the net: up to the block more
+	local tot = oppZones.short + oppZones.mid + oppZones.deep
+	w = w + 0.25 * (oppZones.short / tot - 0.3)
 	if style == "pressure" then w = w + 0.12 elseif style == "build" then w = w - 0.04 end
 	w = w * shotFactor("block")
 	-- a super blob jumps over the block; a giant one reaches past it
@@ -990,6 +1009,21 @@ local function readShot(wasBlocking)
 		readTotal = readTotal + math.random(7, 12)
 		err = err * 1.6
 		sign = 1
+	elseif guess ~= nil then
+		-- it had guessed where this one would go: the ball coming over
+		local lx = estimate(ballx(), bally(), bspeedx(), bspeedy(), 220)
+		if lx > 0 and lx < CONST_FIELD_MIDDLE then
+			if zoneOf(lx) == guess then
+				readTotal = math.max(1, readTotal - 2)   -- read right: off at once
+				err = err * 0.6
+			else
+				-- the wrong foot: leaning the wrong way, a moment to turn round
+				readTotal = readTotal + math.random(3, 7)
+				err = err * 1.4
+				if guess == "short" then sign = 1 elseif guess == "deep" then sign = -1 end
+			end
+			guess = nil
+		end
 	end
 	readLeft = readTotal
 	readErr = sign * err
@@ -1225,6 +1259,16 @@ function OnGame()
 	end
 	local side = x < CONST_FIELD_MIDDLE and -1 or 1
 	if lastSide ~= 0 and side ~= lastSide then crossings = crossings + 1 end
+	-- the opponent's ball came over: where it comes down (its habits)
+	if lastSide == 1 and side == -1 and get_touches(RIGHT_PLAYER) >= 1 then
+		local lx = estimate(x, y, vx, vy, 220)
+		if lx > 0 and lx < CONST_FIELD_MIDDLE then
+			local z = zoneOf(lx)
+			oppZones[z] = oppZones[z] + 1
+			-- recent balls count more (it adapts when the other one changes)
+			for k, v in pairs(oppZones) do oppZones[k] = v * 0.93 end
+		end
+	end
 	-- sent over: which shot was it (for what it wins)
 	if lastSide == -1 and side == 1 then
 		if (__TEAM_ACTIVE or 0) == 1 then lastShot = "team" else lastShot = plan end
@@ -1348,16 +1392,37 @@ function OnGame()
 		blockJumped = 0
 	end
 
+	-- the other one has the ball: a guess of its next ball now and then (by
+	-- its habits), once per touch of it; it goes there before the hit
+	if phase == 2 and not blocking and oppT >= 1 and guessDecided ~= oppT then
+		guessDecided = oppT
+		guess = nil
+		local want = 0.3 + 0.35 * mood + (style == "pressure" and 0.1 or 0)
+		if math.random() < want then
+			local w = {}
+			for k, v in pairs(oppZones) do w[k] = v ^ 1.4 end
+			guess = pick(w)
+			if guess == "short" then guessX = 285 + 35 * math.random()
+			elseif guess == "deep" then guessX = 80 + 35 * math.random()
+			else guessX = 185 + 40 * math.random() end
+		end
+	end
+	if phase ~= 2 and phase ~= 1 and phase ~= 6 then guess = nil end
+	if oppT == 0 then guessDecided = -1 end
+
 	if (phase == 2) and blocking then
+		guess = nil
 		playBlock()
+	elseif (phase == 2) and guess ~= nil then
+		moveto(guessX)
 	elseif (phase == 2) then
 		-- waiting for the other one: a spot that follows the mood (and wanders a little)
 		waitTimer = waitTimer - 1
 		if waitTimer <= 0 then
 			-- hot, it stands further forward (it wants the net); calm, deeper
-			local base = 190 + 70 * (mood - 0.5)
+			local base = 190 + 110 * (mood - 0.5)
 			if opp_power_active("power") or opp_power_active("jump") then base = base - 28 end
-			waitX = base + (math.random() - 0.5) * 30
+			waitX = base + (math.random() - 0.5) * 55
 			waitTimer = math.random(40, 95)
 		end
 		moveto(waitX)

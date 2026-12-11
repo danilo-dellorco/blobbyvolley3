@@ -147,6 +147,8 @@ class ScriptedInputSource : public InputSource, public IScriptableComponent
 		int mLtJump = -1;           ///< steps after the plan it holds jump from (-1: never)
 		int mLtStep = 0;            ///< steps since the plan
 		bool mLtSoft = false;       ///< this shadow's set: the soft ball instead of the smash
+		float mLtSoftRoll = 1.f;    ///< the draw for the soft ball, once per shadow's set
+		bool mLtDeep = false;       ///< this shadow's set was called deep: played from back there, no smash
 		float mSmashBlocked = 0.f;  ///< how often its smashes came back off a block at the net (learnt)
 		bool mSmashWasArmed = false;
 		int mSmashWatch = 0;        ///< steps it still watches its last smash for a block
@@ -181,6 +183,23 @@ class ScriptedInputSource : public InputSource, public IScriptableComponent
 		// the serves from below (scripts that play their own powers): tried / won
 		int mUnderTries = 0, mUnderWins = 0;
 		bool mServeWasUnder = false;
+		/// how a script that plays its own powers (darkself.lua) hits a normal
+		/// serve: the classic one above (mostly a lob), a jump serve hit flat or
+		/// down, a low toss driven tight over the net, or one from deep in its
+		/// zone (a lob or a drive). Learnt like the serve types
+		enum ServeStyle { SV_CLASSIC = 0, SV_JUMP, SV_DRIVE, SV_DEEP, SV_COUNT };
+		int mServeStyle = SV_CLASSIC;
+		bool mServeDeepDrive = false;   ///< SV_DEEP: driven (else a deep lob)
+		float mServeWant = 0.f;         ///< where the styled serve should come down (x)
+		int mStyleTries[SV_COUNT] = {0, 0, 0, 0};
+		int mStyleWins[SV_COUNT] = {0, 0, 0, 0};
+		int mServeStyleUsed = -1;       ///< the style of the serve whose rally is running
+		/// surprised: its attack came straight back off a block at the net (no move)
+		int mBlockStun = 0;
+		int mOwnTouchStep = -1000;      ///< step counter at its last touch
+		int mOppTouchesSeen = 0;
+		int mOwnTouchesSeen = 0;
+		int mStepCount = 0;
 
 		void setInputDelay(int delay);
 		void setBallError(int duration, float amount);
