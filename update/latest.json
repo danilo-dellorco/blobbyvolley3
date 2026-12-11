@@ -1,6 +1,6 @@
 {
-  "version": "3.8.2",
-  "android": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.8.2/blobby3-3.8.2.apk",
-  "windows": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.8.2/blobby-windows-3.8.2.zip",
-  "notes": "gameplay:\n- super blob: a little less fast on the ground (it could not be controlled), a slightly higher jump (still quicker; never so high that a ball passes between it and the net)."
+  "version": "3.8.3",
+  "android": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.8.3/blobby3-3.8.3.apk",
+  "windows": "https://github.com/danilo-dellorco/blobbyvolley3/releases/download/v3.8.3/blobby-windows-3.8.3.zip",
+  "notes": "gameplay:\n- the dark self plays more like a person: varied serves (a toss and a drive, a low driven one, from further back), it reads your shots and comes to the block (and can be beaten when it guesses wrong), takes different spots when its shadow sets, smashes from the back line too, and no longer catches the ball by itself after your block.\n- bots with a power shot armed set the ball up for it near the net instead of firing it from deep, and judge the super blob's quicker jump.\nLAN:\n- the guest's match is smooth on a phone's Wi-Fi: it keeps a margin as large as the network needs, interpolates over lost steps instead of stopping, and gets the sounds of lost steps too.\n- a resume from the pause goes back to the field with a 3 2 1.\n- a PC finds the matches opened on a phone; the phone keeps its Wi-Fi out of power save during a LAN match.\n- the connection and the coin toss no longer get stuck when a packet is lost."
 }
