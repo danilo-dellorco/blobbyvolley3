@@ -406,7 +406,7 @@ class DuelMatch : public ObjectCounter<DuelMatch>
 		bool mTempoBlock[MAX_PLAYERS] = {false, false};   ///< ... a block (a first touch at the net)
 		int mStepCount = 0;
 		int mTempoRaiseStep = -1000;  ///< step of the last rise
-		void raiseTempo();
+		void raiseTempo(int amount = 1);
 		/// moves mTempoProgress by \p amount (+up, -down) through the
 		/// exponential gaps (Abilities::tempoGap), crossing as many level
 		/// boundaries as it takes; resets progress whenever mTempo itself is

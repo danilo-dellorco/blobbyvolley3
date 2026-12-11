@@ -814,6 +814,35 @@ namespace
 		hitOver(LEFT_PLAYER, 1, false);
 		const int tempoV3 = m.tempo();
 		check(tempoV3 == 1, "a 3rd soft volley decreases tempo to level 1");
+
+		// the super blob: its hits raise the tempo twice as much as the same hits without it
+		auto progress = [&]()
+		{
+			int total = m.tempoProgress();
+			for (int l = 0; l < m.tempo(); ++l)
+				total += Abilities::tempoGap(l);
+			return total;
+		};
+		m.abilities().setEnabled(true);
+		m.abilities().setAbility(LEFT_PLAYER, Ability::SUPER_BLOB);
+		warmUp(m);
+		check(m.useAbility(LEFT_PLAYER), "super blob on for the tempo");
+		m.setTempoLevel(0);
+		hitOver(RIGHT_PLAYER, 0, false);   // a direct return: the chain on
+		const int q0 = progress();
+		hitOver(LEFT_PLAYER, 0, false);    // the super blob's direct return
+		const int q1 = progress();
+		hitOver(RIGHT_PLAYER, 0, false);   // the same without the power
+		const int q2 = progress();
+		hitOver(LEFT_PLAYER, 0, true);     // the super blob's direct smash
+		const int q3 = progress();
+		hitOver(RIGHT_PLAYER, 0, true);    // the same without the power
+		const int q4 = progress();
+		std::printf("  tempo progress: super blob's return +%d, a normal one +%d; super blob's smash +%d, a normal one +%d\n",
+		            q1 - q0, q2 - q1, q3 - q2, q4 - q3);
+		check(m.abilities().active(LEFT_PLAYER, Ability::SUPER_BLOB), "... still on");
+		check(q1 - q0 == 2 * (q2 - q1) && q2 - q1 == 1 && q3 - q2 == 2 * (q4 - q3) && q4 - q3 == 1,
+		      "a super blob's hit raises the tempo twice as much as the same hit without it");
 	}
 	// -------------------------------------------------------------------- ninja
 	void testNinja()

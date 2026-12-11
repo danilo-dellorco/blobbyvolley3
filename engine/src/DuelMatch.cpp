@@ -573,7 +573,8 @@ float DuelMatch::hitFactor(PlayerSide side) const
      (or power shot, ninja super smash) it adds tempo progress;
    - a ball that went back without a touch (wall, shield, orb): nothing.
    A rise comes at most every TEMPO_RAISE_GAP steps: blocks bouncing between
-   both blobs at the net (several touches in a moment) raise it only once. */
+   both blobs at the net (several touches in a moment) raise it only once.
+   A super blob's hit raises it twice as much (TEMPO_SUPER_RAISE). */
 void DuelMatch::tempoCrossed(PlayerSide sender)
 {
 	if (mTempoSkip)
@@ -584,21 +585,22 @@ void DuelMatch::tempoCrossed(PlayerSide sender)
 	const int touches = mLogic->getTouches(sender);
 	if (touches == 0)
 		return;   // no touch (wall, shield, orb): as it is
+	const int amount = mAbilities.active(sender, Ability::SUPER_BLOB) ? Abilities::TEMPO_SUPER_RAISE : 1;
 	if (touches >= 2)
 	{
 		if (mTempoSmash[sender])
-			raiseTempo();
+			raiseTempo(amount);
 		mTempoChain = false;
 	}
 	else
 	{
 		if (mTempoSmash[sender] || mTempoBlock[sender] || mTempoChain)
-			raiseTempo();
+			raiseTempo(amount);
 		mTempoChain = true;
 	}
 }
 
-void DuelMatch::raiseTempo()
+void DuelMatch::raiseTempo(int amount)
 {
 	const bool duel = mDuel.touches > 0 && mStepCount - mDuel.lastStep <= Abilities::TEMPO_DUEL_GAP;
 	if (duel && mDuel.sides == 3)
@@ -606,7 +608,7 @@ void DuelMatch::raiseTempo()
 	if (mStepCount - mTempoRaiseStep < Abilities::TEMPO_RAISE_GAP)
 		return;   // just raised: a flurry of touches at the net counts once
 	mTempoRaiseStep = mStepCount;
-	addTempoProgress(1);
+	addTempoProgress(amount);
 	if (duel)
 		++mDuel.raised;   // the block that opened a duel: part of its rise
 }

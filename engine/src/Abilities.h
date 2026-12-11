@@ -124,6 +124,7 @@ namespace Abilities
 	constexpr int TEMPO_MAX = 5;
 	constexpr float TEMPO_STEP = 0.035f;         // the ball's clock: +3.5 % per level (up to +17.5 %)
 	constexpr int TEMPO_RAISE_GAP = 15;          // steps between two rises (0.2 s: blocks bouncing at the net count once)
+	constexpr int TEMPO_SUPER_RAISE = 2;         // progress units of a super blob's hit (1 for the same hit without it)
 	/// progress units required to advance from tempo level n to n+1:
 	/// level 0 needs 6 units: tempo 1 is earned by a real exchange of direct
 	/// returns and smashes (3 was reached in the first rallies of every match);
