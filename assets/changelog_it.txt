@@ -1,3 +1,9 @@
+v3.8.4
+gioco:
+- tempo crescente: ogni colpo del super blob lo fa salire il doppio dello stesso colpo senza il potere.
+LAN:
+- il guest vede il tempo di gioco e le statistiche giuste (quelle dell'host): il tempo restava a 00:00 e i conteggi perdevano dei tocchi.
+
 v3.8.3
 gioco:
 - il dark self gioca più da umano: battute varie (alzata e tiro, tesa bassa, da più dietro), legge i tuoi colpi e viene a muro (e se sbaglia lo batti), si piazza in punti diversi quando alza l'ombra, schiaccia anche da dietro e non riprende più da solo la palla dopo un tuo muro.

@@ -143,6 +143,9 @@ class LocalGameState : public GameState
 		void lanStatLine();
 		/// the trace of a test build (LanTrace): its header (who plays, with what)
 		void lanTraceBegin();
+		/// host: the match clock and the statistics to the guest; guest: taken from the host
+		void lanMatchInfo();
+		unsigned mLanInfoSent = 0;
 		bool mLanTraceHead = false;   ///< its header written
 		unsigned mLanWait = 0;                    ///< waiting for the other phone since (SDL ticks)
 

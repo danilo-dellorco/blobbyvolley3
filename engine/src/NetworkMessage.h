@@ -68,7 +68,8 @@ enum MessageType
 	ID_LAN_CHAT,		// a chat line, a quick message or "ready" (lobby); older peers ignore it
 	ID_LAN_PAUSE_ASK,	// a pause asked during a rally (true), or withdrawn / declined (false)
 	ID_SERVER_PICK,		// dedicated server: chosen power before kick-off
-	ID_SERVER_SET		// dedicated server -> client: a set ended (sets won: own, opponent), the next starts
+	ID_SERVER_SET,		// dedicated server -> client: a set ended (sets won: own, opponent), the next starts
+	ID_LAN_MATCH_INFO	// host -> guest: the match clock and the statistics (the guest does not play the steps)
 };
 
 // General Information:

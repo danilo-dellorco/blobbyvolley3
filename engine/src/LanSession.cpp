@@ -1306,6 +1306,25 @@ void LanSession::handle(const unsigned char* data, unsigned length)
 		LanLog::log("the opponent ", paused ? "paused" : "resumed");
 		break;
 	}
+	case ID_LAN_MATCH_INFO:
+	{
+		unsigned char matchId = 0, count = 0;
+		int timeMs = 0;
+		if (!mClient || !s.Read(matchId) || matchId != mMatchId || !s.Read(timeMs) || !s.Read(count))
+			break;
+		std::vector<int> stats;
+		for (int i = 0; i < count; ++i)
+		{
+			unsigned short v = 0;
+			if (!s.Read(v))
+				return;
+			stats.push_back(v);
+		}
+		mMatchInfoTime = timeMs;
+		mMatchInfoStats.swap(stats);
+		mMatchInfoNew = true;
+		break;
+	}
 	case ID_LAN_PAUSE_ASK:
 	{
 		bool ask = false;
@@ -1432,6 +1451,7 @@ void LanSession::resetMatch()
 	mOwnTossAt = mOwnTossLast = 0;
 	mRecentEvents.clear();
 	mLastEventStep = -1;
+	mMatchInfoNew = false;
 	mPauses.clear();
 	mPauseAsks.clear();
 	mHostHashes.clear();
@@ -1786,6 +1806,31 @@ void LanSession::sendSnapshot(int step, const DuelMatchState& state, const std::
 	++mTraceSent;
 	mTraceSentBytes += s.GetNumberOfBytesUsed();
 	mTraceSentMax = std::max(mTraceSentMax, (int)s.GetNumberOfBytesUsed());
+}
+
+void LanSession::sendMatchInfo(int timeMs, const std::vector<int>& stats)
+{
+	if (mStatus != Status::READY || mRole != Role::HOST || !mHasPeer)
+		return;
+	RakNet::BitStream s;
+	s.Write((unsigned char)ID_LAN_MATCH_INFO);
+	s.Write((unsigned char)mMatchId);
+	s.Write(timeMs);
+	const std::size_t n = std::min<std::size_t>(stats.size(), 255);
+	s.Write((unsigned char)n);
+	for (std::size_t i = 0; i < n; ++i)
+		s.Write((unsigned short)std::max(0, std::min(65535, stats[i])));
+	sendLoose(s.GetData(), s.GetNumberOfBytesUsed());
+}
+
+bool LanSession::takeMatchInfo(int& timeMs, std::vector<int>& stats)
+{
+	if (!mMatchInfoNew)
+		return false;
+	mMatchInfoNew = false;
+	timeMs = mMatchInfoTime;
+	stats = mMatchInfoStats;
+	return true;
 }
 
 void LanSession::traceStats()

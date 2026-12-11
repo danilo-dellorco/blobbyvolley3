@@ -2123,6 +2123,7 @@ void LocalGameState::step_impl()
 		}
 		if (lanGone())
 			return;
+		lanMatchInfo();
 		// the other player paused / resumed (not before kick-off)
 		bool paused = false;
 		if (mLan->takePause(paused) && !mPicking && mToss == Toss::OFF && !mWinner && !finalRunning())

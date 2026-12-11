@@ -1,3 +1,9 @@
+v3.8.4
+gameplay:
+- rising tempo: every hit of the super blob raises it twice as much as the same hit without the power.
+LAN:
+- the guest sees the match clock and the right statistics (the host's): the clock stood at 00:00 and the counts missed touches.
+
 v3.8.3
 gameplay:
 - the dark self plays more like a person: varied serves (a toss and a drive, a low driven one, from further back), it reads your shots and comes to the block (and can be beaten when it guesses wrong), takes different spots when its shadow sets, smashes from the back line too, and no longer catches the ball by itself after your block.

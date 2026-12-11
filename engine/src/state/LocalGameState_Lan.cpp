@@ -421,6 +421,45 @@ void LocalGameState::lanSteps()
 		lanStatLine();
 }
 
+void LocalGameState::lanMatchInfo()
+{
+	if (mPicking)
+		return;
+	// the statistics as one list: both sides of every count
+	int* counts[] = {mStats.touches, mStats.smashes, mStats.powers, mStats.powerPoints, mStats.streak,
+	                 mStats.bestStreak, mStats.aces, mStats.faults, mStats.perfects};
+	const int kinds = (int)(sizeof(counts) / sizeof(counts[0]));
+	if (mLan->role() == LanSession::Role::HOST)
+	{
+		// the host plays the steps: its clock and its counts are the match's
+		const unsigned now = SDL_GetTicks();
+		if (mLanInfoSent && now - mLanInfoSent < 250)
+			return;
+		mLanInfoSent = std::max(1u, now);
+		std::vector<int> stats;
+		stats.reserve(kinds * 2);
+		for (int k = 0; k < kinds; ++k)
+			for (int side = 0; side < 2; ++side)
+				stats.push_back(counts[k][side]);
+		mLan->sendMatchInfo(mMatch->getMatchTimeMs(), stats);
+		return;
+	}
+	int timeMs = 0;
+	std::vector<int> stats;
+	if (!mLan->takeMatchInfo(timeMs, stats))
+		return;
+	// the guest only shows the host's snapshots: its own clock never ran
+	// (00:00) and its counts missed the touches of lost snapshots
+	mMatch->setMatchTimeMs(timeMs);
+	if (LanTrace::active() && stats.size() >= 4)
+		LanTrace::rowf('M', "%d,%s,touches,%d,%d,smashes,%d,%d", timeMs, mMatch->getTimeString().c_str(), stats[0], stats[1],
+		               stats[2], stats[3]);
+	if ((int)stats.size() == kinds * 2)
+		for (int k = 0; k < kinds; ++k)
+			for (int side = 0; side < 2; ++side)
+				counts[k][side] = stats[k * 2 + side];
+}
+
 void LocalGameState::lanTraceBegin()
 {
 	const bool isHost = mLan->role() == LanSession::Role::HOST;

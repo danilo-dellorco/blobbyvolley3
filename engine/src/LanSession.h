@@ -86,7 +86,7 @@ class LanSession
 {
 public:
 	static constexpr unsigned short PORT = BLOBBY_PORT + 1;
-	static constexpr int PROTOCOL = 4;   // 3: the glows of the blob (LanPlayer); 4: the events of the last steps in each snapshot
+	static constexpr int PROTOCOL = 5;   // 3: the glows of the blob (LanPlayer); 4: the events of the last steps in each snapshot; 5: the match clock and statistics (ID_LAN_MATCH_INFO)
 	/// the first steps of a match nobody moves: both phones know them
 	static constexpr int PREFILL = 4;
 	/// own steps in one packet at most (RakNet's MTU is 576 bytes)
@@ -211,6 +211,12 @@ public:
 	void sendSnapshot(int step, const DuelMatchState& state, const std::vector<MatchEvent>& events, const int sets[2]);
 	/// Guest: retrieves the latest authoritative state snapshot from the host
 	bool takeSnapshot(Snapshot& out);
+	/// host: the match clock and the statistics (a few times a second, out
+	/// of the snapshots: the guest's clock stood still at 00:00, its counts
+	/// missed the touches of lost snapshots)
+	void sendMatchInfo(int timeMs, const std::vector<int>& stats);
+	/// guest: the newest of them since the last call
+	bool takeMatchInfo(int& timeMs, std::vector<int>& stats);
 	int snapshotCount() const { return (int)mSnapshotQueue.size(); }
 	/// guest: the step of the newest snapshot queued (-1: none)
 	int newestSnapshotStep() const { return mSnapshotQueue.empty() ? -1 : mSnapshotQueue.back().step; }
@@ -337,6 +343,9 @@ private:
 	// step whose events were taken
 	std::deque<std::pair<int, std::vector<MatchEvent>>> mRecentEvents;
 	int mLastEventStep = -1;
+	bool mMatchInfoNew = false;
+	int mMatchInfoTime = 0;
+	std::vector<int> mMatchInfoStats;
 	bool mWifiHeld = false;   ///< this session keeps the Wi-Fi out of power save (Android)
 	/// a snapshot into the queue (and the trace)
 	void deliverSnapshot(Snapshot&& snap, unsigned length);

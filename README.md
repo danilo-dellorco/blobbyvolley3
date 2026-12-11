@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.8.3-blue" alt="Version 3.8.3" />
+  <img src="https://img.shields.io/badge/version-3.8.4-blue" alt="Version 3.8.4" />
   <img src="https://img.shields.io/badge/platforms-Android%20%7C%20Windows%20%7C%20Linux-brightgreen" alt="Platforms" />
   <img src="https://img.shields.io/badge/license-GPL--2.0--or--later-orange" alt="License" />
 </p>
