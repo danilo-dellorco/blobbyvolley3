@@ -1269,6 +1269,16 @@ void RenderManagerSDL::drawGame(const DuelMatchState& gameState)
 		SDL_RenderCopy(mRenderer, mBackground, &rodSource, &rodPosition);
 	}
 
+	// the divine aura behind the blobs (DivineAura), under the dark one (the ng++: both)
+	for (int player = 0; player < MAX_PLAYERS; ++player)
+	{
+		if (mDivineStrength[player] <= 0.f || mBlobAlpha[player] < 0.5f)
+			continue;
+		const float k = mBlobScale[player];
+		const Vector2 pos = gameState.getBlobPosition((PlayerSide)player);
+		DivineAura::back(*this, pos + Vector2(0, 45.f * (1.f - k)), k, SDL_GetTicks() / 1000.f, mDivineColor[player],
+		                 mDivineStrength[player]);
+	}
 	// the dark aura behind the blobs (and behind the ball)
 	for (int player = 0; player < MAX_PLAYERS; ++player)
 	{
@@ -1279,16 +1289,6 @@ void RenderManagerSDL::drawGame(const DuelMatchState& gameState)
 		// the blob grows around its feet: its centre rises with it
 		DarkAura::back(*this, pos + Vector2(0, 45.f * (1.f - k)), k, SDL_GetTicks() / 1000.f, mAuraColor[player],
 		               mAuraStrength[player]);
-	}
-	// the divine aura behind the blobs (DivineAura)
-	for (int player = 0; player < MAX_PLAYERS; ++player)
-	{
-		if (mDivineStrength[player] <= 0.f || mBlobAlpha[player] < 0.5f)
-			continue;
-		const float k = mBlobScale[player];
-		const Vector2 pos = gameState.getBlobPosition((PlayerSide)player);
-		DivineAura::back(*this, pos + Vector2(0, 45.f * (1.f - k)), k, SDL_GetTicks() / 1000.f, mDivineColor[player],
-		                 mDivineStrength[player]);
 	}
 	// the super blob's aura behind the blobs: light (SuperAura)
 	for (int player = 0; player < MAX_PLAYERS; ++player)

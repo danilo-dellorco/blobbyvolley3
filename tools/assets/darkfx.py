@@ -32,109 +32,113 @@ W, H = 152, 184          # aura sprite size (game px at scale 1, stored at full 
 CX, CY = 76, 121         # the blob's centre in it
 FRAMES = 24              # played at 12 a second, no crossfade (a crossfade doubled every edge: blurry)
 LEVELS = 2
-LEVEL_EDGE = (1.12, 1.0) # a thin halo, then the body of the smoke (its shading drawn into the sprite)
-TENTACLE_BLUR = 5.0      # supersampled px: blurred before the coverage cutoff, so neighbouring
-                         # tentacles melt into one flowing mass instead of reading as separate fingers
 AURA_BLOB_DARKEN = 0.72  # the blob itself under a full-strength aura (RenderManagerSDL: SDL_SetTextureColorMod)
 EYE_W, EYE_H = 34, 34
 EYE_FRAMES = 8
 
-# the tentacles: base angle (degrees from up, clockwise), length, base radius,
-# sway amplitude, phase, how many sways per loop (an integer: seamless)
-TENTACLES = [
-    (-146, 20, 14, 1.3, 4.4, 1),
-    (-112, 22, 15, 1.2, 0.7, 1),
-    (-84, 24, 16, 1.2, 3.3, 1),
-    (-58, 22, 17, 1.2, 0.0, 1),
-    (-22, 32, 20, 1.1, 1.9, 1),
-    (14, 36, 20, 1.0, 3.6, 1),
-    (48, 28, 18, 1.2, 5.0, 1),
-    (78, 24, 16, 1.2, 1.4, 1),
-    (104, 22, 15, 1.2, 2.6, 1),
-    (142, 20, 14, 1.3, 5.6, 1),
+RES = 2                  # stored at twice the game px (drawn at W wide: crisp on a phone)
+SS = 4                   # supersampling per game px
+OUTLINE = 3.0            # px of the mauve rim around the flame
+FILL_GREY = 115          # the fill's grey: x the fill colour = near black, never the key
+
+# one cartoon flame around the blob (the designer's key poses): a wide base
+# that wraps the blob down to the ground and tongues in an S, full in the
+# middle, the tip bent aside. Each tongue: root x, root y (from the blob's
+# centre), tip x, tip y, root half width, bend (the belly of the S), hook
+# (where the tip turns), phase, how far its tip sways
+TONGUES = [
+    (0, -30, -2, -114, 17, -7, 8, 0.00, 6),      # the tall one in the middle
+    (-22, -30, -32, -90, 12, -6, 6, 0.33, 5),    # left of it
+    (24, -28, 34, -88, 12, 6, -6, 0.66, 5),      # right of it
+    (-42, -6, -52, -60, 11, -7, 5, 0.15, 4),     # the outer left: out, then up
+    (44, -4, 54, -56, 11, 7, -5, 0.50, 4),       # the outer right
+    (-48, 30, -68, 2, 9, -3, 2, 0.80, 3),      # small licks low on the sides
+    (50, 32, 70, 4, 9, 3, -2, 0.40, 3),
 ]
 
 
-def field(t, s=1):
-    """the smoke as a field on the sprite grid (s pixels per px): below 1
-    inside, lower deeper inside. A cloud around the body (it wraps the blob)
-    and the tentacles; every motion is periodic in t (0..1)."""
-    h, w = H * s, W * s
-    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    x = x / s
-    y = y / s
+def tongue(x0, y0, xt, yt, w0, bend, hook, ph, sway, t):
+    """the outline of one tongue: wide at its root, full in the middle, a
+    sharp tip that turns aside; the S sways and the height breathes"""
+    tau = 2 * math.pi
+    k = math.sin(tau * (t + ph))
+    xt = xt + sway * k
+    yt = yt + 5 * math.sin(tau * (t + ph) + 1.3)
+    n = 48
+    left, right = [], []
+    for i in range(n + 1):
+        u = i / n
+        cx = (x0 + (xt - x0) * u + (bend + 3 * k) * math.sin(math.pi * u)
+              + (hook + 2 * k) * max(0.0, u - 0.55) ** 2 / 0.2)
+        cy = y0 + (yt - y0) * u
+        w = w0 * (1 - u) ** 0.8 * (1 + 0.2 * math.sin(math.pi * min(1.0, u * 1.3)))
+        # one side fuller than the other: the belly of the S
+        lean = 0.3 * math.sin(math.pi * u) * (1 if bend > 0 else -1)
+        left.append((cx - w * (1 - lean), cy))
+        right.append((cx + w * (1 + lean), cy))
+    return left + right[::-1]
+
+
+def drops(t):
+    """drops breaking off the flame and rising, turning slowly: (x, y, size)"""
+    out = []
+    for k, (x0, y0) in enumerate(((10, -112), (-48, -66), (44, -70))):
+        ph = (t + k * 0.37) % 1.0
+        x = x0 + 4 * math.sin(2 * math.pi * (ph + k * 0.2))
+        y = y0 - 34 * ph
+        size = 4.2 * (1 - ph) ** 0.5 * (0.6 + 0.4 * min(1.0, ph * 5))
+        out.append((CX + x, CY + y, size))
+    return out
+
+
+def silhouette(t, s=SS):
+    """the flame as a supersampled mask"""
+    from PIL import ImageDraw
+    img = Image.new("L", (W * s, H * s), 0)
+    d = ImageDraw.Draw(img)
     tau = 2 * math.pi * t
-    # the mass of smoke: the blob's shape, wider, and rising far above it
-    # (an egg: tall above the centre, short below), breathing a little
-    cy0 = CY - 6
-    rx = 52 + 2 * math.sin(tau)
-    up = 72 + 4 * math.sin(tau + 1.0)
-    down = 62
-    ang = np.arctan2(x - CX, cy0 - y)
-    # its edge billows in slow waves that roll upwards, more towards the top
-    hi = np.clip((cy0 - y) / up, 0, 1)
-    bill = (1 + (0.05 + 0.08 * hi) * np.sin(4 * ang - tau + 0.03 * y)
-            + (0.03 + 0.05 * hi) * np.sin(7 * ang + 2 * tau + 1))
-    dy = np.where(y < cy0, (cy0 - y) / up, (y - cy0) / down)
-    # narrower towards the top, like a flame
-    dx = (x - CX) / (rx * (1 - 0.35 * hi ** 1.5))
-    f = np.sqrt(dx ** 2 + dy ** 2) / bill
-    for ang, length, r0, amp, ph, n in TENTACLES:
-        a0 = math.radians(ang)
-        # its root on the cloud
-        px = CX + math.sin(a0) * rx * 0.55
-        py = cy0 - math.cos(a0) * up * 0.72
-        a = a0
-        steps = 26
-        ds = length / steps
-        best = np.full(x.shape, 9.0, np.float32)
-        for i in range(steps + 1):
-            u = i / steps
-            r = r0 * (1 - u) ** 1.1 + 3.0
-            d = np.sqrt((x - px) ** 2 + (y - py) ** 2) / r
-            np.minimum(best, d, out=best)
-            # a wave runs from the root to the tip, the tip swings the most;
-            # the smoke drifts upwards (towards angle 0) as it goes
-            wave = amp * math.sin(n * tau - 5.0 * u + ph) * (0.35 + u)
-            drift = -1.2 * a * ds / length
-            a = a + drift + wave * ds / length * 3.0
-            px += math.sin(a) * ds
-            py -= math.cos(a) * ds
-        np.minimum(f, best, out=f)
-    # nothing under the feet (the blob stands on the ground)
-    # under the feet (the ground) the smoke thins out softly, it is not cut
-    f = f + np.maximum(0, y - (CY + 40)) / 40.0
-    return f, x, y
+    # the base: wider than the blob, down to the ground under it, its sides
+    # bulging softly
+    edge = []
+    for k in range(120):
+        a = 2 * math.pi * k / 120
+        up = math.cos(a) > 0
+        r = 1 + 0.03 * math.sin(4 * a - tau)
+        rx = (50 if up else 56) * r
+        ry = (44 if up else 50) * r
+        edge.append(((CX + math.sin(a) * rx) * s, (CY + 2 - math.cos(a) * ry) * s))
+    d.polygon(edge, fill=255)
+    for x0, y0, xt, yt, w0, bend, hook, ph, sway in TONGUES:
+        pts = tongue(CX + x0, CY + y0, CX + xt, CY + yt, w0, bend, hook, ph, sway, t)
+        d.polygon([(x * s, y * s) for x, y in pts], fill=255)
+    # melted into one flame: the joins rounded, the tips kept sharp
+    img = img.filter(ImageFilter.GaussianBlur(1.6 * s)).point(lambda v: 255 if v > 128 else 0)
+    for x, y, r in drops(t):
+        if r > 0.8:
+            # a drop: a little bean, taller than wide
+            d2 = ImageDraw.Draw(img)
+            d2.ellipse([(x - r * 0.8) * s, (y - r * 1.5) * s, (x + r * 0.8) * s, (y + r * 1.2) * s], fill=255)
+    return img
+
+
+def down(img):
+    """supersampled down: a pixel is in when half covered (the key is black)"""
+    c = np.array(img.resize((W * RES, H * RES), Image.BOX), np.float32) / 255
+    return c >= 0.5
 
 
 def aura_frame(i):
+    """level 0: the rim (the flame grown by OUTLINE), level 1: the fill. The
+    engine draws the rim in mauve and the near-black fill over it (DarkAura.cpp):
+    two flat tones, as in the key poses"""
     t = i / FRAMES
-    ss = 3
-    f, x, y = field(t, ss)
-    tau = 2 * math.pi * t
-    # the body: lighter at its rim, darker inside, with soft streaks rising
-    # (the engine multiplies these greys by the smoke's colour)
-    rim = np.clip(f, 0, 1)
-    streak = 0.5 + 0.5 * np.sin(0.13 * x + 0.05 * y + tau) * np.sin(0.045 * y - tau + 0.4 * np.sin(0.08 * x))
-    body = 25 + 145 * rim ** 2.4 + 95 * streak * rim ** 0.7
-    out = []
-    for lvl, edge in enumerate(LEVEL_EDGE):
-        inside = f < edge
-        v = np.full(f.shape, 200.0, np.float32) if lvl == 0 else body
-        a = np.where(inside, np.clip(v, 70, 240), 0).astype(np.float32)
-        # blurred before the coverage cutoff: neighbouring tentacles melt
-        # into one flowing mass instead of reading as separate fingers
-        cover_img = Image.fromarray((inside * 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(TENTACLE_BLUR))
-        val_img = Image.fromarray(a.astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(TENTACLE_BLUR))
-        # supersampled down: a clean edge, one pixel of it blended with the key...
-        cover = cover_img.resize((W, H), Image.BOX)
-        val = val_img.resize((W, H), Image.BOX)
-        c = np.array(cover, np.float32) / 255
-        v2 = np.array(val, np.float32) / np.maximum(c, 1e-3)
-        # ... so a pixel is in when half covered, with the colour of its inside part
-        arr = np.where(c >= 0.5, np.clip(v2, 70, 240), 0).astype(np.uint8)
-        out.append(Image.fromarray(arr, "L"))
-    return out
+    sil = silhouette(t)
+    grown = sil.filter(ImageFilter.GaussianBlur(OUTLINE * 0.55 * SS)).point(lambda v: 255 if v > 14 else 0)
+    rim = down(grown)
+    inside = down(sil)
+    lv0 = np.where(rim, 230, 0).astype(np.uint8)
+    lv1 = np.where(inside, FILL_GREY, 0).astype(np.uint8)
+    return [Image.fromarray(lv0, "L"), Image.fromarray(lv1, "L")]
 
 
 def eye_frame(i):
@@ -206,14 +210,13 @@ def main():
     frames = [aura_frame(i) for i in range(FRAMES)]
     eyes = [eye_frame(i) for i in range(EYE_FRAMES)]
     if "--preview" in sys.argv:
-        preview(frames, eyes, os.path.join(root, "preview.png"), gfx)
+        preview(frames, eyes, sys.argv[sys.argv.index("--preview") + 1] if len(sys.argv) > sys.argv.index("--preview") + 1
+                else os.path.join(root, "preview.png"), gfx)
         return
     for old in os.listdir(gfx):
-        if old.startswith("darkaura_") or old.startswith("darkeye_"):
+        if old.startswith("darkeye_"):
             os.remove(os.path.join(gfx, old))   # a former set (other frame / level counts)
-    for i, levels in enumerate(frames):
-        for lvl, img in enumerate(levels):
-            img.save(os.path.join(gfx, "darkaura_%02d_%d.bmp" % (i, lvl)))
+    # the flames themselves: tools/assets/auraart.py dark, from the drawing
     for i, img in enumerate(eyes):
         img.save(os.path.join(gfx, "darkeye_%02d.bmp" % i))
         img.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(gfx, "darkeye_%02dr.bmp" % i))
@@ -226,51 +229,67 @@ def main():
     print("wrote %d aura frames and %d eye frames to %s" % (FRAMES, EYE_FRAMES, os.path.normpath(gfx)))
 
 
-# alphas of the levels behind the blob and of the veil in front (DarkAura.cpp)
-BACK_ALPHA = (0.22, 0.75)
-FRONT_ALPHA = (0.0, 0.14)
+# how DarkAura.cpp draws them: the rim in mauve, the fill over it (alphas
+# behind the blob; in front only a faint veil of the fill)
+BACK_ALPHA = (1.0, 1.0)
+FRONT_ALPHA = (0.0, 0.08)
+
+
+def colours(blob):
+    """the rim's and the fill's colour for a blob colour (DarkAura.cpp:
+    rimColour, fillColour): a mauve and a pitch black leaning a little to
+    the blob's hue"""
+    b = np.array(blob, np.float32) * 0.35
+    rim = 0.75 * np.array([82, 65, 79], np.float32) + 0.25 * b
+    fill = 0.85 * np.array([66, 51, 64], np.float32) + 0.15 * b
+    return rim / 255.0, fill / 255.0
 
 
 def preview(frames, eyes, path, gfx):
-    """frames over a red blob, drawn the way the engine draws them"""
-    tint = np.array([62, 16, 18], np.float32) / 255.0   # a red blob's smoke (DarkAura.cpp: smoke())
+    """an animated png over the desert, a magenta and a blue blob, drawn the
+    way the engine draws them"""
+    root = os.path.join(gfx, "..")
     blob = np.array(Image.open(os.path.join(gfx, "blobbym1.bmp")).convert("L"), np.float32)
-    cells = []
-    for k in range(0, FRAMES, 8):
-        img = np.full((H, W, 3), (150, 140, 120), np.float32)
+    bg = Image.open(os.path.join(root, "backgrounds", "desert.bmp")).convert("RGB")
+    bgc = np.asarray(bg.crop((280, 600 - 60 - H, 280 + 2 * W, 600 - 60)).resize((2 * W * RES, H * RES), Image.LANCZOS), np.float32)
+    blob = np.array(Image.open(os.path.join(gfx, "blobbym1.bmp")).convert("L").resize((75 * RES, 89 * RES), Image.LANCZOS), np.float32)
+    eyes = [e.resize((EYE_W * RES, EYE_H * RES), Image.LANCZOS) for e in eyes]
+    out = []
+    for k in range(FRAMES):
+        img = bgc.copy()
+        for c, blobc in enumerate(((150, 40, 110), (60, 90, 230))):
+            cell = img[:, c * W * RES:(c + 1) * W * RES]
+            rimc, fillc = colours(blobc)
 
-        def layer(sprite, alpha, at=(0, 0), flip=False, colour=tint):
-            a = np.array(sprite, np.float32)
-            if flip:
-                a = a[:, ::-1]
-            m = (a > 0)[..., None]
-            c = a[..., None] * colour
-            y0, x0 = at
-            sub = img[y0:y0 + a.shape[0], x0:x0 + a.shape[1]]
-            sub[:] = np.where(m, sub * (1 - alpha) + c * alpha, sub)
+            def layer(sprite, alpha, colour, at=(0, 0), flip=False):
+                a = np.array(sprite, np.float32)
+                if flip:
+                    a = a[:, ::-1]
+                m = (a > 0)[..., None]
+                col = a[..., None] * colour
+                y0, x0 = at
+                sub = cell[y0:y0 + a.shape[0], x0:x0 + a.shape[1]]
+                sub[:] = np.where(m, sub * (1 - alpha) + col * alpha, sub)
 
-        big = frames[k]
-        for lvl, s in enumerate(big):
-            layer(s, BACK_ALPHA[lvl])
-        bx, by = CX - 37, CY - 44
-        m = (blob > 0)[..., None]
-        # the blob itself a little darker: the aura wraps it, rather than
-        # just sitting behind it (RenderManagerSDL: SDL_SetTextureColorMod)
-        col = np.stack([blob, blob * 0.28, blob * 0.28], -1) * AURA_BLOB_DARKEN
-        sub = img[by:by + 89, bx:bx + 75]
-        sub[:] = np.where(m, col, sub)
-        for lvl, s in enumerate(big):
-            if FRONT_ALPHA[lvl] > 0:
-                layer(s, FRONT_ALPHA[lvl])
-        e = eyes[k % EYE_FRAMES]
-        ex, ey = CX - 14 - int(EYE_W * 0.55), CY - 14 - int(EYE_H * 0.66)
-        layer(e, 0.95, (ey, ex))
-        layer(e, 0.95, (ey, CX + 14 - (EYE_W - int(EYE_W * 0.55))), flip=True)
-        cells.append(Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)))
-    strip = Image.new("RGB", (W * len(cells), H))
-    for k, c in enumerate(cells):
-        strip.paste(c, (k * W, 0))
-    strip.resize((strip.width * 2, strip.height * 2), Image.LANCZOS).save(path)
+            lv = frames[k]
+            layer(lv[0], BACK_ALPHA[0], rimc)
+            layer(lv[1], BACK_ALPHA[1], fillc)
+            bx, by = (CX - 37) * RES, (CY - 44) * RES
+            m = (blob > 20)[..., None]
+            col = np.stack([blob * blobc[j] / 255.0 for j in range(3)], -1) * AURA_BLOB_DARKEN
+            sub = cell[by:by + 89 * RES, bx:bx + 75 * RES]
+            sub[:] = np.where(m, col, sub)
+            layer(lv[1], FRONT_ALPHA[1], fillc)
+            e = eyes[k % EYE_FRAMES]
+            ex, ey = (CX - 13 - int(EYE_W * 0.55)) * RES, (CY - 11 - int(EYE_H * 0.66)) * RES
+            layer(e, 0.95, rimc * 1.6, (ey, ex))
+            layer(e, 0.95, rimc * 1.6, (ey, (CX + 13 - (EYE_W - int(EYE_W * 0.55))) * RES), flip=True)
+        out.append(Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)))
+    out[0].save(path, save_all=True, append_images=out[1:], duration=1000 // 12, loop=0)
+    sheet = Image.new("RGB", (out[0].width, out[0].height * 3))
+    for i, k in enumerate((0, 8, 16)):
+        sheet.paste(out[k], (0, i * out[0].height))
+    sheet.save(path.replace(".png", "_frames.png"))
 
 
 if __name__ == "__main__":

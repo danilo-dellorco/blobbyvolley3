@@ -16,15 +16,13 @@ class RenderManager;
 class IMGUI;
 
 /*! \brief The reward of the ng++ (Story::divineAuraOn): the opposite of the
-	dark aura the champion burnt away. White and cold, a trace of the blob's
-	hue; slow veils of light that rise and fray (gfx/divineaura_*.bmp from
-	tools/assets/divinefx.py), a few motes of light drifting up, a silver
-	glint in the eyes. Calm, where the super blob's light (SuperAura) is
-	warm, spiky and crackling.
+	dark aura the champion burnt away. The same flame in light, soft and see
+	through, without an outline: light blue, a white core, a trace of the blob's hue
+	(gfx/divineaura_*.bmp from tools/assets/auraart.py, drawn as 4 key
+	poses), a few motes of light drifting up, a silver glint in the eyes.
 
-	As DarkAura: back() behind the blob (a faint shadow so it holds on light
-	sand, the halo as a tint, the light added), front() over it (a thin veil
-	of the light, the motes, the glint). In a match RenderManager draws both
+	As DarkAura: back() behind the blob (the flame), front() over it (the
+	motes, the glint). In a match RenderManager draws both
 	(setBlobDivineAura); the scenes and the blob editor call them around
 	their own blob. \p blob is its centre, \p size its scale, \p t the time in
 	seconds, \p colour the blob's colour, \p strength 0..1.

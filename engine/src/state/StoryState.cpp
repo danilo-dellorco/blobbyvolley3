@@ -876,6 +876,8 @@ void StorySceneState::drawStage(float t)
 	// the dark burnt into light: the divine aura from the mirror's defeat on
 	const bool heroDivine = ppHero && Story::ngPlusPlus() && mProgress > Story::PP_DARK_SELF &&
 	                        !(mirror && mKind == Kind::WIN && !mirrorLight);
+	// before that, the light under what is left of the dark (it shrinks onto the blob)
+	const float heroLight = heroDivine ? 1.f : ppHero && !heroDark ? Story::heroLight(hd) : 0.f;
 	if (ppHero && mKind == Kind::WIN)
 	{
 		const float since = (SDL_GetTicks() - mSceneStart) / 1000.f;
@@ -889,10 +891,10 @@ void StorySceneState::drawStage(float t)
 	rm.setBlobAura(RIGHT_PLAYER, darkRight ? darkStrength : 0.f, Color(look.r, look.g, look.b));
 	rm.setBlobAura(LEFT_PLAYER, heroAura, heroLook);
 	rm.setBlobAuraEyes(LEFT_PLAYER, heroEyes);
+	if (heroLight > 0.01f)
+		DivineAura::back(g, heroAt, heroSize, t, heroLook, heroLight);
 	if (heroAura > 0.01f)
 		DarkAura::back(g, heroAt, heroSize, t, heroLook, heroAura);
-	if (heroDivine)
-		DivineAura::back(g, heroAt, heroSize, t, heroLook, 1.f);
 	if (darkRight)
 	{
 		rm.setBlobLook(RIGHT_PLAYER, darkSize, 1.f);
@@ -914,8 +916,8 @@ void StorySceneState::drawStage(float t)
 		DarkAura::front(g, darkAt, darkSize, t, Color(look.r, look.g, look.b), darkStrength);
 	if (heroAura > 0.01f)
 		DarkAura::front(g, heroAt, heroSize, t, heroLook, heroAura, heroEyes);
-	if (heroDivine)
-		DivineAura::front(g, heroAt, heroSize, t, heroLook, 1.f);
+	if (heroLight > 0.01f)
+		DivineAura::front(g, heroAt, heroSize, t, heroLook, heroLight);
 	if (merging && mp > 0.7f)
 	{
 		// the moment they become one: light (it goes home) or darkness (it takes him)
@@ -1069,18 +1071,19 @@ void StorySceneState::drawVersus(float t)
 	rm.setBlobAuraEyes(LEFT_PLAYER, heroEyes);
 	rm.setBlobAura(RIGHT_PLAYER, oppDark, oppColor);
 	const bool heroDivine = Story::ngPlusPlus() && mProgress > Story::PP_DARK_SELF;
+	const float heroLight = heroDivine ? 1.f : Story::heroLight(hd);
+	if (heroLight > 0.01f)
+		DivineAura::back(g, heroAt, 1.f, t, mHeroColor, heroLight);
 	if (hd.smoke > 0.01f)
 		DarkAura::back(g, heroAt, 1.f, t, mHeroColor, hd.smoke);
-	if (heroDivine)
-		DivineAura::back(g, heroAt, 1.f, t, mHeroColor, 1.f);
 	if (oppDark > 0.f)
 		DarkAura::back(g, oppAt, 1.f, t, oppColor, oppDark);
 	g.doBlob(GEN_ID, heroAt, hd.smoke > 0.01f ? DarkAura::darkenBlob(mHeroColor, hd.smoke) : mHeroColor, LEFT_PLAYER);
 	g.doBlob(GEN_ID, oppAt, oppDark > 0.f ? DarkAura::darkenBlob(oppColor, oppDark) : oppColor, RIGHT_PLAYER);
 	if (hd.smoke > 0.01f)
 		DarkAura::front(g, heroAt, 1.f, t, mHeroColor, hd.smoke, heroEyes);
-	if (heroDivine)
-		DivineAura::front(g, heroAt, 1.f, t, mHeroColor, 1.f);
+	if (heroLight > 0.01f)
+		DivineAura::front(g, heroAt, 1.f, t, mHeroColor, heroLight);
 	if (oppDark > 0.f)
 		DarkAura::front(g, oppAt, 1.f, t, oppColor, oppDark);
 	g.doText(GEN_ID, Vector2(180, 226), mHeroName, TF_ALIGN_CENTER | TF_HIGHLIGHT);

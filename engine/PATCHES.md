@@ -800,7 +800,7 @@ Only `src/` and `deps/{lua,tinyxml}` are vendored; game data lives in
   - `blobby-abilitytest`: `BV_SERVERMATCH` (a whole match on a dedicated
     server) and `BV_LANPAIR` (LAN between two processes or machines).
 - **The ng++, "trust"** (`Story::Mode`, `Story::ppList`, `Story::heroDarkness`,
-  `StoryState`, `LocalGameState`, `DivineAura.*`, `tools/assets/divinefx.py`):
+  `StoryState`, `LocalGameState`, `DivineAura.*`, `tools/assets/auraart.py`):
   a third run after the good ending (`Story::ngPlusPlusUnlocked`: the dark
   self beaten by the own blob). The map's run button cycles story / ng+ /
   ng++ (`Story::setMode`, configs `story_ngpp*`); the emperor and pina offer

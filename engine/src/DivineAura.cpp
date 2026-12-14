@@ -20,14 +20,21 @@ the Free Software Foundation; either version 2 of the License, or
 
 namespace
 {
-	// tools/assets/divinefx.py: the sprites and how they are drawn
+	// tools/assets/auraart.py (from the drawing art/divineaura_poses.jpg): the sprites
 	constexpr int FRAMES = 24;
-	constexpr float FPS = 8.f;                  // a 3 s breath
+	constexpr int LEVELS = 3;                   // the light blue flame (no outline, soft), the white core, its glow
+	constexpr float FPS = 8.f;                  // a 3 s loop through the 4 poses
 	constexpr float WIDTH = 152.f;              // game px at scale 1
-	constexpr float CENTRE_DY = 92.f - 121.f;   // sprite centre - the blob's centre in it
-	constexpr float SHADOW_ALPHA = 0.12f, HALO_ALPHA = 0.45f, LIGHT_ALPHA = 0.5f, FRONT_ALPHA = 0.1f;
+	constexpr float CENTRE_DY = 104.f - 158.f;  // sprite centre - the blob's centre in it (152x208)
 	constexpr int MOTES = 7;
 	constexpr float EYE_DX = 13.f, EYE_DY = -14.f;   // the eyes on the face (DarkAura.cpp)
+	// the drawing's flat tones, each taking a trace of the blob's colour (auraart.py: DIVINE, DIVINE_HUE)
+	const int TONES[LEVELS][3] = {{101, 208, 251}, {218, 247, 253}, {218, 247, 253}};
+	constexpr float HUE = 0.1f;
+	// soft sprites drawn as a tint (their grey is the opacity) and added (the white
+	// glows): an angelic light (auraart.py: blend)
+	const float TINT_ALPHA[LEVELS] = {0.85f, 0.9f, 0.f};
+	const float ADD_ALPHA[LEVELS] = {0.f, 0.35f, 0.55f};
 
 	std::string auraFile(int frame, int level)
 	{
@@ -36,13 +43,10 @@ namespace
 		return name;
 	}
 
-	/// white, a trace of the blob's hue, a cold edge (divinefx.py: divine_colour)
-	Color colour(const Color& blob)
+	Color tone(int level, const Color& blob)
 	{
-		auto ch = [](float white, int c, float cold) {
-			return std::max(0, std::min(255, int(0.82f * white + 0.18f * c + cold)));
-		};
-		return Color(ch(236.f, blob.r, 0.f), ch(244.f, blob.g, 6.f), ch(255.f, blob.b, 14.f));
+		auto ch = [](int base, int c) { return std::max(0, std::min(255, int((1.f - HUE) * base + HUE * c))); };
+		return Color(ch(TONES[level][0], blob.r), ch(TONES[level][1], blob.g), ch(TONES[level][2], blob.b));
 	}
 
 	/// how a sprite is drawn: as RenderManager::drawSprite, drawSpriteTint or drawSpriteAdd
@@ -56,20 +60,19 @@ namespace
 			return;
 		const int frame = (int)std::floor(t * FPS) % FRAMES;
 		const Vector2 centre = blob + Vector2(0, CENTRE_DY * k);
-		const Color c = colour(blobColour);
-		sprite(auraFile(frame, 0), centre, WIDTH * k * 1.04f, Color(20, 22, 34), SHADOW_ALPHA * strength, NORMAL);
-		sprite(auraFile(frame, 0), centre, WIDTH * k, c, HALO_ALPHA * strength, TINT);
-		sprite(auraFile(frame, 1), centre, WIDTH * k, c, LIGHT_ALPHA * strength, ADD);
+		for (int lvl = 0; lvl < LEVELS; ++lvl)
+		{
+			if (TINT_ALPHA[lvl] > 0.f)
+				sprite(auraFile(frame, lvl), centre, WIDTH * k, tone(lvl, blobColour), TINT_ALPHA[lvl] * strength, TINT);
+			if (ADD_ALPHA[lvl] > 0.f)
+				sprite(auraFile(frame, lvl), centre, WIDTH * k, tone(lvl, blobColour), ADD_ALPHA[lvl] * strength, ADD);
+		}
 	}
 
-	void frontLayers(const Sprite& sprite, const Glow& glow, const Vector2& blob, float k, float t, const Color& blobColour, float strength)
+	void frontLayers(const Sprite&, const Glow& glow, const Vector2& blob, float k, float t, const Color&, float strength)
 	{
 		if (strength <= 0.01f)
 			return;
-		const int frame = (int)std::floor(t * FPS) % FRAMES;
-		const Vector2 centre = blob + Vector2(0, CENTRE_DY * k);
-		const Color c = colour(blobColour);
-		sprite(auraFile(frame, 1), centre, WIDTH * k, c, FRONT_ALPHA * strength, ADD);
 		// motes of light drifting up, like dust in the sun
 		for (int i = 0; i < MOTES; ++i)
 		{

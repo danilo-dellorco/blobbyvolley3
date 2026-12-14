@@ -442,7 +442,7 @@ void LocalGameState::applyDarkAuras()
 			}
 		}
 		rm.setBlobSuperAura(side, super, base);
-		rm.setBlobDivineAura(side, mDivine[side] ? 1.f : 0.f, base);
+		rm.setBlobDivineAura(side, mDivine[side] ? 1.f : ppHero ? Story::heroLight(mHeroDarkness) : 0.f, base);
 	}
 	// the black wind over the dark beach: from the split on, and all match long
 	if (mDarkSelf)

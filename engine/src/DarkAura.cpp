@@ -19,14 +19,14 @@ the Free Software Foundation; either version 2 of the License, or
 
 namespace
 {
-	// tools/assets/darkfx.py: the sprites and how they are drawn
+	// tools/assets/auraart.py (the flames, from the drawing art/darkaura_poses.jpg) and darkfx.py (eyes, wind)
 	constexpr int FRAMES = 24;
-	constexpr int LEVELS = 2;                   // a thin halo, the body of the smoke
+	constexpr int LEVELS = 2;                   // the mauve rim, the pitch-black fill over it
 	constexpr float FPS = 12.f;                 // a 2 s loop, frame by frame (a crossfade doubled the edges)
 	constexpr float WIDTH = 152.f;              // game px at scale 1
-	constexpr float CENTRE_DY = 92.f - 121.f;   // sprite centre - the blob's centre in it
-	const float BACK_ALPHA[LEVELS] = {0.22f, 0.75f};
-	const float FRONT_ALPHA[LEVELS] = {0.f, 0.14f};
+	constexpr float CENTRE_DY = 104.f - 158.f;  // sprite centre - the blob's centre in it (152x208)
+	const float BACK_ALPHA[LEVELS] = {1.f, 1.f};
+	const float FRONT_ALPHA[LEVELS] = {0.f, 0.08f};
 	constexpr int EYE_FRAMES = 8;
 	constexpr float EYE_FPS = 10.f;
 	constexpr float EYE_SIZE = 32.f;   // drawn size of the 34 px sprite
@@ -62,21 +62,43 @@ namespace
 		return Color(channel(blob.r), channel(blob.g), channel(blob.b));
 	}
 
-	/// the levels of the smoke, crossfading from one frame to the next
+	/// the rim of the flames: a dark mauve (#4A3B47 on the sprite's grey),
+	/// leaning a little to the blob's hue
+	Color rimColour(const Color& blob)
+	{
+		auto ch = [](float base, int c) { return std::max(0, std::min(255, int(0.75f * base + 0.25f * 0.35f * c))); };
+		return Color(ch(82.f, blob.r), ch(65.f, blob.g), ch(79.f, blob.b));
+	}
+	/// their fill: a dark plum smoke, nearly black at its edge (#1F181E on
+	/// the sprite's grey, never the key), its currents lighter
+	Color fillColour(const Color& blob)
+	{
+		auto ch = [](float base, int c) { return std::max(0, std::min(255, int(0.85f * base + 0.15f * 0.35f * c))); };
+		return Color(ch(66.f, blob.r), ch(51.f, blob.g), ch(64.f, blob.b));
+	}
+
+	constexpr float GROUND_DY = 205.f - 158.f;  // where the flame closes under the blob - the blob's centre (sprite px)
+	constexpr float SPRITE_DY = 104.f - 205.f;  // the sprite's centre - that ground point
+
+	/// the levels of the flames (tools/assets/auraart.py): the rim, the fill over it.
+	/// A weaker aura does not fade, it shrinks onto the blob (the ng++: the dark
+	/// goes back into the blob and leaves room for the light, DivineAura); only
+	/// the last tenth fades
 	template<class Sprite>
 	void layers(Sprite sprite, const float* alpha, const Vector2& blob, float k, float t, const Color& colour, float strength)
 	{
 		if (strength <= 0.01f)
 			return;
 		const int a = (int)std::floor(t * FPS) % FRAMES;
-		const Vector2 centre = blob + Vector2(0, CENTRE_DY * k);
-		const Color c = smoke(colour);
+		const float shrink = 0.5f + 0.5f * std::pow(std::min(1.f, strength), 0.8f);
+		const float fade = std::min(1.f, strength / 0.1f);
+		const Vector2 centre = blob + Vector2(0, (GROUND_DY + SPRITE_DY * shrink) * k);
 		for (int lvl = 0; lvl < LEVELS; ++lvl)
 		{
-			const float al = alpha[lvl] * strength;
+			const float al = alpha[lvl] * fade;
 			if (al <= 0.f)
 				continue;
-			sprite(auraFile(a, lvl), centre, WIDTH * k, 0.f, c, al);
+			sprite(auraFile(a, lvl), centre, WIDTH * k * shrink, 0.f, lvl == 0 ? rimColour(colour) : fillColour(colour), al);
 		}
 	}
 

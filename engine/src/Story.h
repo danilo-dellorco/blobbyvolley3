@@ -228,6 +228,9 @@ namespace Story
 		bool any() const { return smoke > 0.01f || eye[0] || eye[1]; }
 	};
 	Darkness heroDarkness(int won);
+	/// the divine aura under that dark (DivineAura, drawn below the shrinking
+	/// DarkAura): the light the champion won back so far, 0..1
+	inline float heroLight(const Darkness& d) { return d.any() ? 1.f - d.smoke : 0.f; }
 	/// the dark self's look of the ng++ mirror follows the player's own blob:
 	/// read it again (the map, the scenes and the match call it)
 	void refreshHeroLook();
