@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 /* includes */
 #include "DuelMatchState.h"
@@ -95,6 +96,11 @@ const FieldConfig& DuelMatch::mField() const
 	return mLogic->getField();
 }
 
+#ifdef BLOBBY_CHEATS
+/// test builds: the frame a recording (BV_RECORD, RenderManagerSDL) is at, 0 when none
+int g_bvRecordFrame = 0;
+#endif
+
 bool DuelMatch::useAbility(PlayerSide side, int slot, const std::string& reason)
 {
 	// never while the ball is dead (after a point, before the serve): the
@@ -116,6 +122,14 @@ bool DuelMatch::useAbility(PlayerSide side, int slot, const std::string& reason)
 	if (mLog)
 		mLog->powerUse(*this, side, mAbilities.ability(side, slot), reason);
 	mEvents.emplace_back(MatchEvent::ABILITY_USED, side, (float)slot);
+#ifdef BLOBBY_CHEATS
+	// a recording: where the powers are (for the cuts of a video)
+	if (g_bvRecordFrame > 0)
+		std::printf("BV_RECORD power %s %s frame %d blob %.0f %.0f ball %.0f %.0f\n", side == LEFT_PLAYER ? "left" : "right",
+		            Abilities::info(mAbilities.ability(side, slot)).id, g_bvRecordFrame,
+		            mPhysicWorld->getBlobPosition(side).x, mPhysicWorld->getBlobPosition(side).y,
+		            mPhysicWorld->getBallPosition().x, mPhysicWorld->getBallPosition().y);
+#endif
 	return true;
 }
 
@@ -1066,6 +1080,12 @@ void DuelMatch::step()
 					mAbilities.consume(event.side, Ability::POWER_SHOT);
 					if (mLog)
 						mLog->powerFx(*this, event.side, Ability::POWER_SHOT, "fired");
+#ifdef BLOBBY_CHEATS
+					if (g_bvRecordFrame > 0)
+						std::printf("BV_RECORD smash %s power frame %d blob %.0f %.0f ball %.0f %.0f\n", event.side == LEFT_PLAYER ? "left" : "right", g_bvRecordFrame,
+						            mPhysicWorld->getBlobPosition(event.side).x, mPhysicWorld->getBlobPosition(event.side).y,
+						            mPhysicWorld->getBallPosition().x, mPhysicWorld->getBallPosition().y);
+#endif
 					mAbilities.fx(event.side).ballTrail = 50;
 					mSuperSmash[event.side] = false;   // already a fast shot
 					mFirstTouchByPlayer[event.side] = false;
@@ -1113,6 +1133,12 @@ void DuelMatch::step()
 						{
 							if (mLog)
 								mLog->powerFx(*this, event.side, Ability::NINJA, "super smash");
+#ifdef BLOBBY_CHEATS
+							if (g_bvRecordFrame > 0)
+								std::printf("BV_RECORD smash %s ninja frame %d blob %.0f %.0f ball %.0f %.0f\n", event.side == LEFT_PLAYER ? "left" : "right", g_bvRecordFrame,
+						            mPhysicWorld->getBlobPosition(event.side).x, mPhysicWorld->getBlobPosition(event.side).y,
+						            mPhysicWorld->getBallPosition().x, mPhysicWorld->getBallPosition().y);
+#endif
 							mAbilities.fx(event.side).ballTrail = 50;
 							mAbilities.fx(event.side).ninjaSmash = 30;
 						}

@@ -1102,6 +1102,8 @@ void RenderManagerSDL::refresh()
 		static std::vector<unsigned char> pixels;
 		const int start = std::getenv("BV_RECORD_FRAME") ? std::atoi(std::getenv("BV_RECORD_FRAME")) : 1;
 		const int count = std::getenv("BV_RECORD_COUNT") ? std::atoi(std::getenv("BV_RECORD_COUNT")) : 900;
+		extern int g_bvRecordFrame;
+		g_bvRecordFrame = frame - start + 2;   // the video frame (0 based) the next step lands in
 		if (++frame >= start && mRenderTarget)
 		{
 			int tw = 800, th = 600;
