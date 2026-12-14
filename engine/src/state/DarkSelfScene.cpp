@@ -422,7 +422,11 @@ void LocalGameState::applyDarkAuras()
 	{
 		const PlayerIdentity& p = mMatch->getPlayer(side);
 		const Color base = p.getOscillating() ? rm.getOscillationColor() : p.getStaticColor();
-		rm.setBlobAura(side, mDarkAura[side] ? 1.f : 0.f, base);
+		// (the ng++ champion: only what is left of it, Story::heroDarkness)
+		const bool ppHero = side == LEFT_PLAYER && mStory >= 0 && Story::ngPlusPlus();
+		rm.setBlobAura(side, mDarkAura[side] ? (ppHero ? mHeroDarkness.smoke : 1.f) : 0.f, base);
+		rm.setBlobAuraEyes(side, ppHero ? (mHeroDarkness.eye[0] ? DarkAura::EYE_LEFT : 0) | (mHeroDarkness.eye[1] ? DarkAura::EYE_RIGHT : 0)
+		                                : DarkAura::EYES_BOTH);
 		// the super blob's aura: it flares up, then flickers out in the last moments
 		float super = 0.f;
 		const AbilityState& ab = mMatch->abilities();
@@ -438,6 +442,7 @@ void LocalGameState::applyDarkAuras()
 			}
 		}
 		rm.setBlobSuperAura(side, super, base);
+		rm.setBlobDivineAura(side, mDivine[side] ? 1.f : 0.f, base);
 	}
 	// the black wind over the dark beach: from the split on, and all match long
 	if (mDarkSelf)

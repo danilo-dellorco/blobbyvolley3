@@ -799,3 +799,26 @@ Only `src/` and `deps/{lua,tinyxml}` are vendored; game data lives in
     of `blobby-server` flushes every line (redirected output).
   - `blobby-abilitytest`: `BV_SERVERMATCH` (a whole match on a dedicated
     server) and `BV_LANPAIR` (LAN between two processes or machines).
+- **The ng++, "trust"** (`Story::Mode`, `Story::ppList`, `Story::heroDarkness`,
+  `StoryState`, `LocalGameState`, `DivineAura.*`, `tools/assets/divinefx.py`):
+  a third run after the good ending (`Story::ngPlusPlusUnlocked`: the dark
+  self beaten by the own blob). The map's run button cycles story / ng+ /
+  ng++ (`Story::setMode`, configs `story_ngpp*`); the emperor and pina offer
+  it once (`StorySceneState::Kind::NGPLUSPLUS`). The sixteen rivals two script
+  steps above the story, +30 skill, their own powers, best of five sets of
+  two thirds of the points and a short fifth (`Match::decidingPoints`,
+  `LocalGameState::applySetPoints`, shown on the versus card and the set
+  card); the player has no powers (`Story::heroPowers`: no picker, no
+  button). The final in three acts (`PP_EMPEROR`, `PP_DARK_SELF`,
+  `PP_PINA`): the emperor (a friend, classic game), the dark self as a pure
+  mirror (darkself.lua with no powers on either side, `Story::isMirror`),
+  granny pina (hyp014 at 100, classic game). The champion wears what is left
+  of the dark aura, one piece less per win (`heroDarkness`: the left eye,
+  the smoke, the right eye; `RenderManager::setBlobAuraEyes` shows the
+  blob's own eye for a freed side, half the eyes sprite), his glows and the
+  rainbow off. Beating the mirror unlocks the divine aura
+  (`story_divine_aura`, `<side>_blobby_divineaura`, a choice of the blob
+  editor's glow; white veils of light, `IMGUI::doSprite` with tint / add
+  blends), worn against pina. Suspended matches have format 4 with the run
+  (`Suspended::mode`). Achievement "trust regained". Test builds: Settings
+  "ng++: unlock / to the final (debug)"; `matchbench --run ng++`.

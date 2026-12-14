@@ -1,3 +1,10 @@
+v3.9.0
+story:
+- ng++ "trust": after the good ending, the run button on the map has a third run. the 16 rivals keep their powers, play smarter and harder, best of 5 sets (a short deciding set); you play without powers. the final has three acts: the emperor, your dark self as a pure mirror (no powers for anyone) and granny pina.
+- you start the ng++ still wearing the dark self's aura: an eye comes back at the first win, the other at the third, the smoke thins win after win.
+- beat the mirror to unlock the divine aura: white, calm veils and rising motes of light. choose it in the blob editor (instead of the rainbow).
+- new achievement: "trust regained".
+
 v3.8.4
 gameplay:
 - rising tempo: every hit of the super blob raises it twice as much as the same hit without the power.

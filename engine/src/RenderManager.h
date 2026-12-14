@@ -159,12 +159,22 @@ class RenderManager : public ObjectCounter<RenderManager>
 			mAuraStrength[player] = strength;
 			mAuraColor[player] = blob;
 		}
+		/// which eyes of the dark aura burn (DarkAura::EYE_LEFT | EYE_RIGHT, the
+		/// default): a freed one shows the blob's own eye (the ng++ champion)
+		void setBlobAuraEyes(int player, int eyes) { mAuraEyes[player] = eyes; }
 		/// the super blob's aura (SuperAura) drawn around a blob in drawGame:
 		/// \p strength 0..1 (0 = none), \p blob the blob's colour (it tints the light)
 		void setBlobSuperAura(int player, float strength, const Color& blob)
 		{
 			mSuperStrength[player] = strength;
 			mSuperColor[player] = blob;
+		}
+		/// the divine aura (DivineAura) drawn around a blob in drawGame: \p
+		/// strength 0..1 (0 = none), \p blob the blob's colour (a trace of its hue)
+		void setBlobDivineAura(int player, float strength, const Color& blob)
+		{
+			mDivineStrength[player] = strength;
+			mDivineColor[player] = blob;
 		}
 		/// an effect sprite (like drawSprite) drawn by the next drawGame right
 		/// over the background, behind the net, the ball and the blobs (the
@@ -308,8 +318,11 @@ class RenderManager : public ObjectCounter<RenderManager>
 
 		std::map<std::string, BufferedImage*> mImageMap;
 		float mAuraStrength[2] = {0.f, 0.f};   ///< setBlobAura (per player)
+		int mAuraEyes[2] = {3, 3};             ///< setBlobAuraEyes (per player)
 		float mSuperStrength[2] = {0.f, 0.f};  ///< setBlobSuperAura (per player)
 		Color mSuperColor[2];
+		float mDivineStrength[2] = {0.f, 0.f}; ///< setBlobDivineAura (per player)
+		Color mDivineColor[2];
 		struct Underlay
 		{
 			std::string file;

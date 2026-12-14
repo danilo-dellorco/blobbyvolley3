@@ -591,10 +591,10 @@ void SettingsState::stepMore(float y)
 #ifdef BLOBBY_CHEATS
 	// cheat: every story match open, up to the final (to test the emperor)
 	{
-		const bool unlocked = Story::baseProgress() >= (int)Story::matches().size();
+		const bool unlocked = Story::baseProgress() >= (int)Story::baseMatches().size();
 		if (ui::linkRow(g, y, std::string("unlock story (debug)") + (unlocked ? "  -  ok!" : "")) && !unlocked)
 		{
-			const int target = (int)Story::matches().size();
+			const int target = (int)Story::baseMatches().size();
 			Story::setBaseProgress(target);
 			mConfig.setInteger(Story::CONFIG_PROGRESS, target);   // save() writes mConfig back
 			mBackgrounds = FileSystem::getSingleton().enumerateFiles("backgrounds", ".bmp", true);
@@ -611,6 +611,20 @@ void SettingsState::stepMore(float y)
 			Story::setBaseProgress(target);
 			mConfig.setInteger(Story::CONFIG_PROGRESS, target);
 			mConfig.setBool(Story::CONFIG_FINAL_REVEALED, false);
+			playSound(SoundManager::WHISTLE, 0.6f);
+		}
+		y += ROW_STEP;
+		// cheat: the good ending reached (the ng++ offered on the map); a
+		// second tap once it is started: its final (the emperor next)
+		const bool ppStarted = mConfig.getBool(Story::CONFIG_NGPP_STARTED, false);
+		if (ui::linkRow(g, y, ppStarted ? "ng++: to the final (debug)" : "ng++: unlock (debug)"))
+		{
+			mConfig.setBool("story_completed", true);
+			mConfig.setBool(Story::CONFIG_NGPLUS_STARTED, true);
+			mConfig.setBool(Story::CONFIG_NGPLUS_COMPLETED, true);
+			mConfig.setBool(Story::CONFIG_DARKSELF_BEATEN, true);
+			if (ppStarted)
+				mConfig.setInteger(Story::CONFIG_NGPP_PROGRESS, Story::PP_EMPEROR);
 			playSound(SoundManager::WHISTLE, 0.6f);
 		}
 		y += ROW_STEP;

@@ -24,6 +24,7 @@ the Free Software Foundation; either version 2 of the License, or
 #include "UiKit.h"
 #include "Story.h"
 #include "DarkAura.h"
+#include "DivineAura.h"
 #include "Tutorial.h"
 
 namespace
@@ -82,6 +83,7 @@ void BlobEditorState::init()
 	mGlowUnlocked = Story::completed();
 	mAuraUnlocked = Story::emperorAuraUnlocked();   // his last stand won
 	mDarkUnlocked = Story::darkSelfBeaten();
+	mDivineUnlocked = Story::divineAuraUnlocked();
 
 	mColors.assign(std::begin(COLOR_PRESETS), std::end(COLOR_PRESETS));
 	for (int side = 0; side < 2; ++side)
@@ -103,6 +105,7 @@ void BlobEditorState::init()
 		mGlow[side] = mConfig.getBool(std::string(SIDE_PREFIX[side]) + "_blobby_glow", false);
 		mAura[side] = mAuraUnlocked && mConfig.getBool(std::string(SIDE_PREFIX[side]) + "_blobby_aura", false);
 		mDarkAura[side] = mDarkUnlocked && mConfig.getBool(std::string(SIDE_PREFIX[side]) + "_blobby_darkaura", false);
+		mDivineAura[side] = mDivineUnlocked && mConfig.getBool(std::string(SIDE_PREFIX[side]) + "_blobby_divineaura", false);
 		// the rainbow is a glow now, a reward of the story like the glow
 		mRainbow[side] = mGlowUnlocked && mConfig.getBool(std::string(SIDE_PREFIX[side]) + "_blobby_oscillate");
 		if (mRainbow[side])
@@ -149,6 +152,7 @@ void BlobEditorState::save()
 		mConfig.setBool(p + "_blobby_glow", mGlow[side] || mRainbow[side]);
 		mConfig.setBool(p + "_blobby_aura", mAura[side]);
 		mConfig.setBool(p + "_blobby_darkaura", mDarkAura[side]);
+		mConfig.setBool(p + "_blobby_divineaura", mDivineAura[side]);
 		{
 			// (the rainbow keeps the colour underneath: it is back when the rainbow is off)
 			const Color& c = mColors.at(mColor[side]);
@@ -224,13 +228,18 @@ void BlobEditorState::step_impl()
 		const int darkIdx = mDarkUnlocked ? (int)names.size() : -1;
 		if (mDarkUnlocked)
 			names.push_back(g.textMgr().translate("dark aura"));
-		int sel = mDarkAura[mSide] && darkIdx >= 0 ? darkIdx : mAura[mSide] && auraIdx >= 0 ? auraIdx
-		        : mRainbow[mSide] ? 2 : mGlow[mSide] ? 1 : 0;
+		// and the ng++ the divine aura
+		const int divineIdx = mDivineUnlocked ? (int)names.size() : -1;
+		if (mDivineUnlocked)
+			names.push_back(g.textMgr().translate("divine aura"));
+		int sel = mDivineAura[mSide] && divineIdx >= 0 ? divineIdx : mDarkAura[mSide] && darkIdx >= 0 ? darkIdx
+		        : mAura[mSide] && auraIdx >= 0 ? auraIdx : mRainbow[mSide] ? 2 : mGlow[mSide] ? 1 : 0;
 		ui::stepper(g, y, g.getText(TextManager::BE_GLOW), names[sel], sel, (int)names.size());
 		mGlow[mSide] = sel == 1;
 		mRainbow[mSide] = sel == 2;
 		mAura[mSide] = sel == auraIdx;
 		mDarkAura[mSide] = sel == darkIdx;
+		mDivineAura[mSide] = sel == divineIdx;
 	}
 	else
 	{
@@ -244,7 +253,9 @@ void BlobEditorState::step_impl()
 	const float py = 492.f;
 	g.doOverlay(g.getNextId(), Vector2(px[mSide] - 50, py + 46), Vector2(px[mSide] + 50, py + 50), ui::ACCENT, 1.0f);
 	for (int side = 0; side < 2; ++side)
-		if (mDarkAura[side])
+		if (mDivineAura[side])
+			DivineAura::back(g, Vector2(px[side], py), 1.f, time, shown[side], 1.f);
+		else if (mDarkAura[side])
 			DarkAura::back(g, Vector2(px[side], py), 1.f, time, shown[side], 1.f);
 		else if (mAura[side])
 			g.doGlow(g.getNextId(), Vector2(px[side], py + 10), 72.f + 8.f * std::sin(time * 4.f + side), Color(170, 12, 24), 0.7f);
@@ -256,6 +267,8 @@ void BlobEditorState::step_impl()
 	for (int side = 0; side < 2; ++side)
 		if (mDarkAura[side])
 			DarkAura::front(g, Vector2(px[side], py), 1.f, time, shown[side], 1.f);
+		else if (mDivineAura[side])
+			DivineAura::front(g, Vector2(px[side], py), 1.f, time, shown[side], 1.f);
 	for (int side = 0; side < 2; ++side)
 		if (g.doClickArea(g.getNextId(), Vector2(px[side] - 50, py - 75), Vector2(px[side] + 50, py + 50)))
 			mSide = side;

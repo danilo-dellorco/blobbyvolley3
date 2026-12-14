@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 /* header include */
 #include "RenderManagerSDL.h"
 #include "DarkAura.h"
+#include "DivineAura.h"
 #include "SuperAura.h"
 
 #include <algorithm>
@@ -392,8 +393,11 @@ void RenderManagerSDL::drawBlobParts(int player, int frame, const SDL_Rect& blob
 	const float sx = blob.w / 75.f, sy = blob.h / 89.f;
 	for (const auto& prefix : mBlobParts[player])
 	{
-		// the dark aura gives the blob its eyes of black fire instead (DarkAura::front)
-		if (mAuraStrength[player] > 0.5f && prefix.find("eyes_") != std::string::npos)
+		// the dark aura gives the blob its eyes of black fire instead (DarkAura::front);
+		// a freed eye (setBlobAuraEyes) is its own again: that half of the sprite
+		const bool eyesPart = prefix.find("eyes_") != std::string::npos;
+		const int fire = eyesPart && mAuraStrength[player] > 0.5f ? mAuraEyes[player] & DarkAura::EYES_BOTH : 0;
+		if (fire == DarkAura::EYES_BOTH)
 			continue;
 		BufferedImage* img = getImage(prefix + std::to_string(frame + 1) + ".bmp");
 		if (!img)
@@ -403,9 +407,22 @@ void RenderManagerSDL::drawBlobParts(int player, int frame, const SDL_Rect& blob
 		dst.y = blob.y - (int)std::lround(BlobParts::PAD_Y * sy);
 		dst.w = (int)std::lround(img->w * sx);
 		dst.h = (int)std::lround(img->h * sy);
+		SDL_Rect src = {0, 0, img->w, img->h};
+		if (fire)
+		{
+			// only the free half: the left one if the right eye burns, and back
+			src.w = img->w / 2;
+			const int dw = dst.w / 2;
+			if (fire == DarkAura::EYE_LEFT)
+			{
+				src.x = img->w - src.w;
+				dst.x += dst.w - dw;
+			}
+			dst.w = dw;
+		}
 		const float alpha = std::max(0.f, std::min(1.f, mBlobAlpha[player]));
 		SDL_SetTextureAlphaMod(img->sdlImage, (Uint8)std::lround(alpha * 255));
-		SDL_RenderCopy(mRenderer, img->sdlImage, nullptr, &dst);
+		SDL_RenderCopy(mRenderer, img->sdlImage, &src, &dst);
 		SDL_SetTextureAlphaMod(img->sdlImage, 255);
 	}
 }
@@ -1263,6 +1280,16 @@ void RenderManagerSDL::drawGame(const DuelMatchState& gameState)
 		DarkAura::back(*this, pos + Vector2(0, 45.f * (1.f - k)), k, SDL_GetTicks() / 1000.f, mAuraColor[player],
 		               mAuraStrength[player]);
 	}
+	// the divine aura behind the blobs (DivineAura)
+	for (int player = 0; player < MAX_PLAYERS; ++player)
+	{
+		if (mDivineStrength[player] <= 0.f || mBlobAlpha[player] < 0.5f)
+			continue;
+		const float k = mBlobScale[player];
+		const Vector2 pos = gameState.getBlobPosition((PlayerSide)player);
+		DivineAura::back(*this, pos + Vector2(0, 45.f * (1.f - k)), k, SDL_GetTicks() / 1000.f, mDivineColor[player],
+		                 mDivineStrength[player]);
+	}
 	// the super blob's aura behind the blobs: light (SuperAura)
 	for (int player = 0; player < MAX_PLAYERS; ++player)
 	{
@@ -1330,7 +1357,7 @@ void RenderManagerSDL::drawGame(const DuelMatchState& gameState)
 			const float k = mBlobScale[player];
 			const Vector2 pos = gameState.getBlobPosition((PlayerSide)player);
 			DarkAura::front(*this, pos + Vector2(0, 45.f * (1.f - k)), k, SDL_GetTicks() / 1000.f, mAuraColor[player],
-			                mAuraStrength[player]);
+			                mAuraStrength[player], mAuraEyes[player]);
 		}
 		if (mSuperStrength[player] > 0.f && mBlobAlpha[player] >= 0.5f)
 		{
@@ -1338,6 +1365,13 @@ void RenderManagerSDL::drawGame(const DuelMatchState& gameState)
 			const Vector2 pos = gameState.getBlobPosition((PlayerSide)player);
 			SuperAura::front(*this, pos + Vector2(0, 45.f * (1.f - k)), k, SDL_GetTicks() / 1000.f, mSuperColor[player],
 			                 mSuperStrength[player]);
+		}
+		if (mDivineStrength[player] > 0.f && mBlobAlpha[player] >= 0.5f)
+		{
+			const float k = mBlobScale[player];
+			const Vector2 pos = gameState.getBlobPosition((PlayerSide)player);
+			DivineAura::front(*this, pos + Vector2(0, 45.f * (1.f - k)), k, SDL_GetTicks() / 1000.f, mDivineColor[player],
+			                  mDivineStrength[player]);
 		}
 	}
 

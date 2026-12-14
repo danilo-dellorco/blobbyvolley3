@@ -253,6 +253,10 @@ class LocalGameState : public GameState
 		DarkSelfPowers mDarkPowers;
 		/// the dark aura around a blob: the dark self, and the reward after it (Story::darkAuraOn)
 		bool mDarkAura[MAX_PLAYERS] = {false, false};
+		/// the ng++: what is left of the dark on the champion (the left blob)
+		Story::Darkness mHeroDarkness;
+		/// the divine aura (the reward of the ng++, Story::divineAuraOn)
+		bool mDivine[MAX_PLAYERS] = {false, false};
 		int mDarkPhase = 0;                 ///< cinematic phase (DarkSelfScene.cpp)
 		unsigned mDarkStart = 0;            ///< SDL ticks of the phase start
 		unsigned mDarkBeat = 0;             ///< the last tremor of the quake (ticks)
@@ -289,6 +293,9 @@ class LocalGameState : public GameState
 		void stepSetBreak();                ///< draws it and moves it on
 		/// a set is won: true if the match goes on with the next one
 		bool nextSet();
+		/// the points of the set being played: the short deciding set of the
+		/// ng++ (Story::Match::decidingPoints) once both sides are one set away
+		void applySetPoints();
 		void drawSets();                    ///< the sets under the scores, the banner
 		/// LAN guest: the sets of the host's snapshot (a new one shows the banner)
 		void takeSets(const LanSession::Snapshot& snap);

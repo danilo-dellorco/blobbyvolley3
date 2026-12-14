@@ -190,7 +190,12 @@ void IMGUI::end(RenderManager& renderer)
 				break;
 
 			case SPRITE:
-				renderer.drawSprite(obj.text, obj.pos1, obj.pos2.x, obj.pos2.y, obj.col, obj.alpha);
+				if (obj.flags == IMGUI::SPRITE_ADD)
+					renderer.drawSpriteAdd(obj.text, obj.pos1, obj.pos2.x, obj.pos2.y, obj.col, obj.alpha);
+				else if (obj.flags == IMGUI::SPRITE_TINT)
+					renderer.drawSpriteTint(obj.text, obj.pos1, obj.pos2.x, obj.pos2.y, obj.col, obj.alpha);
+				else
+					renderer.drawSprite(obj.text, obj.pos1, obj.pos2.x, obj.pos2.y, obj.col, obj.alpha);
 				break;
 
 			case BLOB:
@@ -1165,11 +1170,12 @@ void IMGUI::setTextMgr(std::string lang) {
 }
 
 void IMGUI::doSprite(int id, const Vector2& position, const std::string& file, float size, float angle,
-                     const Color& col, float alpha)
+                     const Color& col, float alpha, SpriteBlend blend)
 {
 	QueueObject obj;
 	obj.id = id;
 	obj.type = SPRITE;
+	obj.flags = blend;
 	obj.pos1 = Vector2(mx(position.x), position.y);
 	obj.pos2 = Vector2(size, mMirror ? -angle : angle);
 	obj.text = file;

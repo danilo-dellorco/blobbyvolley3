@@ -90,9 +90,11 @@ class IMGUI : public ObjectCounter<IMGUI>
 		/// an additive glow (RenderManager::drawGlow) in the drawing order of the
 		/// gui: above gui images such as the screen background
 		void doGlow(int id, const Vector2& position, float radius, const Color& col, float intensity);
+		/// how doSprite draws: RenderManager::drawSprite, drawSpriteTint or drawSpriteAdd
+		enum SpriteBlend { SPRITE_NORMAL, SPRITE_TINT, SPRITE_ADD };
 		/// an effect sprite (RenderManager::drawSprite) in the drawing order of the queue
 		void doSprite(int id, const Vector2& position, const std::string& file, float size, float angle,
-		              const Color& col, float alpha);
+		              const Color& col, float alpha, SpriteBlend blend = SPRITE_NORMAL);
 
 		/// mirrored layout (a LAN player who sees the match from the other
 		/// side): from now on positions are mirrored around x = 400 (images,

@@ -34,7 +34,7 @@ namespace
 		// powers
 		POWER_USER_ID, POWER_ADDICT, COLLECTOR, POWER_PLAY, PURE_SKILL,
 		// story and endless
-		STORY_FIRST, STORY_BOSS, CHAMPION, NG_PLUS, DARK_SELF, LAST_STAND, ENDLESS_5, ENDLESS_10, ENDLESS_20,
+		STORY_FIRST, STORY_BOSS, CHAMPION, NG_PLUS, DARK_SELF, LAST_STAND, NG_PLUS_PLUS, ENDLESS_5, ENDLESS_10, ENDLESS_20,
 		// training
 		TUT_BASICS, TUT_PHYSICS, TUT_ALL, TUT_CHALLENGE,
 		ID_COUNT
@@ -81,6 +81,7 @@ namespace
 		case NG_PLUS: return Story::ngPlusCompleted();
 		case DARK_SELF: return Story::darkSelfBeaten();
 		case LAST_STAND: return Story::emperorAuraUnlocked();
+		case NG_PLUS_PLUS: return Story::ngPlusPlusCompleted();
 		case CHAMPION: return Story::completed();
 		case TUT_BASICS: return sectionLearned(Tutorial::BASICS);
 		case TUT_PHYSICS: return sectionLearned(Tutorial::PHYSICS);
@@ -193,6 +194,7 @@ const std::vector<Achievement>& achievements()
 		{"ng_plus", STORY, "new game plus", "beat the transformed emperor", C::NONE, 0},
 		{"dark_self", STORY, "face yourself", "beat your dark self", C::NONE, 0},
 		{"last_stand", STORY, "the emperor's last stand", "win the last stand as the emperor", C::NONE, 0},
+		{"ng_plus_plus", STORY, "trust regained", "finish the ng++: every rival's trust, without powers", C::NONE, 0},
 		{"endless_5", STORY, "wave rider", "win 5 waves in a row in endless", C::ENDLESS, 5},
 		{"endless_10", STORY, "tireless", "win 10 waves in a row in endless", C::ENDLESS, 10},
 		{"endless_20", STORY, "endless legend", "win 20 waves in a row in endless", C::ENDLESS, 20},

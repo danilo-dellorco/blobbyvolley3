@@ -79,7 +79,8 @@ namespace Story
 		const char* arena;           ///< background
 		int threat;                  ///< 1..10, shown on the map
 		std::vector<Line> pre, win, lose;
-		int sets;                    ///< sets to win (ng+: 2 = best of 3), 0 = a single set
+		int sets;                    ///< sets to win (ng+: 2 = best of 3, ng++: 3 = best of 5), 0 = a single set
+		int decidingPoints;          ///< points of the deciding set (ng++: the short fifth), 0 = \c points
 	};
 
 	struct Chapter
@@ -90,7 +91,7 @@ namespace Story
 		bool final;                  ///< the emperor's chapter
 	};
 
-	/// the matches of the story, or their ng+ versions while ngPlus() is on
+	/// the matches of the story, or their ng+ / ng++ versions while that run is shown (mode())
 	const std::vector<Match>& matches();
 	/// the matches of the first story, whatever ngPlus() says
 	const std::vector<Match>& baseMatches();
@@ -177,6 +178,61 @@ namespace Story
 	/// the emperor offers the ng+ (then the player chooses to start it)
 	const std::vector<Line>& ngPlusIntro();
 	const std::vector<Line>& ngPlusEpilogue();
+
+	/* New game plus plus, "trust": after the good ending (the dark self beaten
+	   by the own blob). The whole planet saw the champion turn into something
+	   dark; the rivals are afraid of him. Every beach again, the player without
+	   powers (the powers fed the dark), the rivals with theirs, stronger (two
+	   script steps, +30 skill), best of five with a short fifth set. Every win
+	   gives back a rival's trust and takes a piece of the dark aura away
+	   (heroDarkness). The final in three acts: the emperor, the dark self as a
+	   pure mirror (nobody has powers), then granny pina. Its reward: the
+	   divine aura (after the dark self). */
+	enum class Mode { STORY, PLUS, PLUSPLUS };
+	Mode mode();                   ///< which run the map shows (and matches() / progress() are)
+	/// switches the map to \p m (only to a run already started; else to the story)
+	void setMode(Mode m);
+	/// tools without a config.xml (matchbench): matches() of run \p m, nothing saved
+	void overrideMode(Mode m);
+	/// a replay of the story (ng+ or ng++): no prologue, no chapter intros, no teasers
+	inline bool replay() { return mode() != Mode::STORY; }
+	constexpr const char* CONFIG_NGPP = "story_ngpp";                        ///< the map shows the ng++
+	constexpr const char* CONFIG_NGPP_STARTED = "story_ngpp_started";
+	constexpr const char* CONFIG_NGPP_PROGRESS = "story_ngpp_progress";
+	constexpr const char* CONFIG_NGPP_COMPLETED = "story_ngpp_completed";
+	bool ngPlusPlus();             ///< matches() / progress() are those of the ng++
+	bool ngPlusPlusUnlocked();     ///< the good ending is reached: the ng++ can be offered
+	bool ngPlusPlusStarted();
+	void startNgPlusPlus();        ///< accepts the offer: started, and the map shows it
+	bool ngPlusPlusCompleted();    ///< granny pina is beaten
+	/// the matches of the ng++ final (matches() while ngPlusPlus())
+	constexpr int PP_EMPEROR = 16, PP_DARK_SELF = 17, PP_PINA = 18;
+	/// the emperor's match of the run shown (the last one, PP_EMPEROR in the ng++)
+	bool isEmperor(int match);
+	/// the classic game (no advanced serve, no rising tempo): the emperor, and
+	/// pina's final in the ng++
+	bool classicMatch(int match);
+	/// the ng++ dark self (a pure mirror, a story match with no powers at all)
+	inline bool isMirror(int match) { return ngPlusPlus() && match == PP_DARK_SELF; }
+	/// the player may choose a power (never in the ng++)
+	inline bool heroPowers() { return !ngPlusPlus(); }
+	/// the emperor and pina offer the ng++ (then the player chooses to start it)
+	const std::vector<Line>& ngPlusPlusIntro();
+	const std::vector<Line>& ngPlusPlusEpilogue();
+	/// the dark aura the champion still carries in the ng++ after \p won wins:
+	/// its smoke 0..1 and the eyes still on fire (the left one, the right one)
+	struct Darkness
+	{
+		float smoke = 0.f;
+		bool eye[2] = {false, false};
+		bool any() const { return smoke > 0.01f || eye[0] || eye[1]; }
+	};
+	Darkness heroDarkness(int won);
+	/// the dark self's look of the ng++ mirror follows the player's own blob:
+	/// read it again (the map, the scenes and the match call it)
+	void refreshHeroLook();
+	/// "best of 3 sets" / "best of 5 sets" (English, to translate)
+	const char* bestOf(int sets);
 	/// the emperor's aura (config "<side>_blobby_aura"): unlocked by his last
 	/// stand (emperorAuraUnlocked) and switched on for that side
 	bool auraOn(const IUserConfigReader& config, int side);
@@ -233,6 +289,13 @@ namespace Story
 	/// the dark aura of the own blob: unlocked by the dark self and switched on
 	bool darkAuraOn(const IUserConfigReader& config, int side);
 
+	/// the divine aura (config "<side>_blobby_divineaura"): the reward of the
+	/// ng++, unlocked when its dark self is beaten, and switched on for that side
+	constexpr const char* CONFIG_DIVINE_AURA = "story_divine_aura";
+	bool divineAuraUnlocked();
+	void setDivineAuraUnlocked();
+	bool divineAuraOn(const IUserConfigReader& config, int side);
+
 	/* A long match put aside (the ng+ and the dark self: best of three sets,
 	   often 20 minutes): suspended before one of the player's serves or at the
 	   end of a set (LocalGameState), resumed later from the map at the same
@@ -242,7 +305,8 @@ namespace Story
 	constexpr int SUSPENDED_DARK_SELF = -2;   ///< Suspended::match of the dark self
 	struct Suspended
 	{
-		int match = -1;              ///< ng+ match, or SUSPENDED_DARK_SELF
+		Mode mode = Mode::PLUS;      ///< the run of \c match (format 4; the older ones are the ng+)
+		int match = -1;              ///< ng+ / ng++ match, or SUSPENDED_DARK_SELF
 		int sets[2] = {0, 0};
 		int score[2] = {0, 0};
 		int server = 0;              ///< PlayerSide that serves next
@@ -256,9 +320,9 @@ namespace Story
 		int botServeWins[3] = {0, 0, 0};
 	};
 	void suspend(const Suspended& s);
-	/// the suspended match, if there is one (and it belongs to the ng+)
+	/// the suspended match, if there is one
 	bool suspended(Suspended& s);
-	/// the suspended match of \p match (a match of the ng+, or SUSPENDED_DARK_SELF)
+	/// the suspended match of \p match (a match of the run shown, or SUSPENDED_DARK_SELF)
 	bool suspendedFor(int match, Suspended& s);
 	void clearSuspended();
 

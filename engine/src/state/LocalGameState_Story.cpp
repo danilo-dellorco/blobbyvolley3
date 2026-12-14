@@ -26,8 +26,8 @@ using namespace LocalGameInternal;
 
 void LocalGameState::checkEmperorAwakening()
 {
-	// the ng+ final: a match between friends, he does not transform
-	if (mStory < 0 || !Story::isFinal(mStory) || mEmperorAwake || mPlusFinal)
+	// only the story's own final: the ng+ and the ng++ emperor are friends, they do not transform
+	if (mStory < 0 || Story::replay() || !Story::isFinal(mStory) || mEmperorAwake || mPlusFinal)
 		return;
 	const int half = (Story::matches().at(mStory).points + 1) / 2;
 	if (mMatch->getScore(LEFT_PLAYER) < half)
@@ -53,6 +53,7 @@ bool LocalGameState::nextSet()
 	                   ":" + std::to_string(mMatch->getScore(RIGHT_PLAYER)) + "; the score starts again");
 	// the next set from 0:0 (this also takes the winner back, GameLogic)
 	mMatch->setScore(0, 0);
+	applySetPoints();
 	mPrevScore[LEFT_PLAYER] = mPrevScore[RIGHT_PLAYER] = 0;
 	mScoreSum = 0;
 	mSetWinner = w;
@@ -60,6 +61,21 @@ bool LocalGameState::nextSet()
 	playSound(SoundManager::WHISTLE, ROUND_START_SOUND_VOLUME);
 	startSetBreak();
 	return true;
+}
+
+void LocalGameState::applySetPoints()
+{
+	if (mSetsToWin <= 0 || !fixedOpponent())
+		return;
+	const Story::Match& m = opponent();
+	const bool deciding = mSets[LEFT_PLAYER] == mSetsToWin - 1 && mSets[RIGHT_PLAYER] == mSetsToWin - 1;
+	const int points = deciding && m.decidingPoints > 0 ? m.decidingPoints : m.points;
+	if (mMatch->getScoreToWin() != points)
+	{
+		mMatch->setScoreToWin(points);
+		if (deciding)
+			mLog.note(*mMatch, "the deciding set: " + std::to_string(points) + " points");
+	}
 }
 
 namespace
@@ -220,7 +236,10 @@ void LocalGameState::stepSetBreak()
 	const float out = std::min(1.f, ((suspendable() ? SET_CARD_MS + 1800.f : SET_CARD_MS) / 1000.f - since) / 0.3f);
 	const float k = std::max(0.f, std::min(in, out));
 	const int sets = (int)mSetScores.size();
-	const float h = 118.f + 30.f * sets;
+	// the ng++: the short deciding set comes next (applySetPoints)
+	const bool deciding = fixedOpponent() && opponent().decidingPoints > 0 && mSetsToWin > 0 &&
+	                      mSets[LEFT_PLAYER] == mSetsToWin - 1 && mSets[RIGHT_PLAYER] == mSetsToWin - 1;
+	const float h = 118.f + 30.f * sets + (deciding ? 30.f : 0.f);
 	const float y0 = 300.f - h / 2 - 30.f * (1.f - in);
 	g.doOverlay(GEN_ID, Vector2(0, 0), Vector2(800, 600), Color(0, 0, 0), 0.35f * k);
 	g.doOverlay(GEN_ID, Vector2(220, y0), Vector2(580, y0 + h), Color(10, 10, 24), 0.9f * k);
@@ -244,6 +263,10 @@ void LocalGameState::stepSetBreak()
 		}
 		g.doText(GEN_ID, Vector2(400, y + 8), g.textMgr().translate("sets") + " " + std::to_string(mSets[LEFT_PLAYER]) +
 		         " : " + std::to_string(mSets[RIGHT_PLAYER]), TF_ALIGN_CENTER | TF_SMALL_FONT | TF_HIGHLIGHT);
+		if (deciding)
+			g.doText(GEN_ID, Vector2(400, y + 38), g.textMgr().translate("deciding set") + ": " +
+			         std::to_string(mMatch->getScoreToWin()) + " " + g.getText(TextManager::TR_POINTS),
+			         TF_ALIGN_CENTER | TF_SMALL_FONT);
 	}
 	// the long matches: put it aside here, between the sets
 	// the next set first (the main way on), the suspend under it

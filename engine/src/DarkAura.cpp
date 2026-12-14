@@ -82,7 +82,7 @@ namespace
 
 	/// the eyes of fire in the aura's own colour (the right one mirrored: turned half around)
 	template<class Sprite>
-	void eyes(Sprite sprite, const Vector2& blob, float k, float t, float strength, const Color& colour)
+	void eyes(Sprite sprite, const Vector2& blob, float k, float t, float strength, const Color& colour, int mask)
 	{
 		if (strength <= 0.2f)
 			return;
@@ -93,6 +93,8 @@ namespace
 		const Vector2 almond(EYE_AX - EYE_SIZE / 2, EYE_AY - EYE_SIZE / 2);
 		for (int side : {-1, 1})
 		{
+			if (!(mask & (side < 0 ? DarkAura::EYE_LEFT : DarkAura::EYE_RIGHT)))
+				continue;
 			const Vector2 at = blob + Vector2(side * EYE_DX * k, EYE_DY * k);
 			const Vector2 off(side < 0 ? -almond.x : almond.x, -almond.y);
 			sprite(eyeFile(frame), at + off.scale(k), size, 0.f, fire, std::min(1.f, strength), side > 0);
@@ -111,7 +113,7 @@ void back(RenderManager& rm, const Vector2& blob, float size, float t, const Col
 	       BACK_ALPHA, blob, size, t, colour, strength);
 }
 
-void front(RenderManager& rm, const Vector2& blob, float size, float t, const Color& colour, float strength)
+void front(RenderManager& rm, const Vector2& blob, float size, float t, const Color& colour, float strength, int eyeMask)
 {
 	layers([&rm](const std::string& f, const Vector2& p, float w, float an, const Color& c, float a) {
 		       rm.drawSprite(f, p, w, an, c, a);
@@ -121,13 +123,14 @@ void front(RenderManager& rm, const Vector2& blob, float size, float t, const Co
 	{
 		const Color fire = smoke(colour);   // the eyes burn in the aura's own colour
 		for (int side : {-1, 1})
-			rm.drawGlow(blob + Vector2(side * EYE_DX * size, (EYE_DY - 3.f) * size), 16.f * size, fire,
+			if (eyeMask & (side < 0 ? EYE_LEFT : EYE_RIGHT))
+				rm.drawGlow(blob + Vector2(side * EYE_DX * size, (EYE_DY - 3.f) * size), 16.f * size, fire,
 			            0.55f * strength * (0.85f + 0.15f * std::sin(t * 7.f + side)));
 	}
 	eyes([&rm](const std::string& f, const Vector2& p, float w, float an, const Color& c, float a, bool flip) {
 		     rm.drawSprite(flip ? f.substr(0, f.size() - 4) + "r.bmp" : f, p, w, an, c, a);
 	     },
-	     blob, size, t, strength, colour);
+	     blob, size, t, strength, colour, eyeMask);
 }
 
 void back(IMGUI& g, const Vector2& blob, float size, float t, const Color& colour, float strength)
@@ -138,7 +141,7 @@ void back(IMGUI& g, const Vector2& blob, float size, float t, const Color& colou
 	       BACK_ALPHA, blob, size, t, colour, strength);
 }
 
-void front(IMGUI& g, const Vector2& blob, float size, float t, const Color& colour, float strength)
+void front(IMGUI& g, const Vector2& blob, float size, float t, const Color& colour, float strength, int eyeMask)
 {
 	layers([&g](const std::string& f, const Vector2& p, float w, float an, const Color& c, float a) {
 		       g.doSprite(g.getNextId(), p, f, w, an, c, a);
@@ -148,13 +151,14 @@ void front(IMGUI& g, const Vector2& blob, float size, float t, const Color& colo
 	{
 		const Color fire = smoke(colour);   // the eyes burn in the aura's own colour
 		for (int side : {-1, 1})
-			g.doGlow(g.getNextId(), blob + Vector2(side * EYE_DX * size, (EYE_DY - 3.f) * size), 16.f * size, fire,
+			if (eyeMask & (side < 0 ? EYE_LEFT : EYE_RIGHT))
+				g.doGlow(g.getNextId(), blob + Vector2(side * EYE_DX * size, (EYE_DY - 3.f) * size), 16.f * size, fire,
 			         0.55f * strength * (0.85f + 0.15f * std::sin(t * 7.f + side)));
 	}
 	eyes([&g](const std::string& f, const Vector2& p, float w, float an, const Color& c, float a, bool flip) {
 		     g.doSprite(g.getNextId(), p, flip ? f.substr(0, f.size() - 4) + "r.bmp" : f, w, an, c, a);
 	     },
-	     blob, size, t, strength, colour);
+	     blob, size, t, strength, colour, eyeMask);
 }
 
 }

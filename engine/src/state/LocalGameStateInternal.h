@@ -38,6 +38,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include "state/UiKit.h"
 #include "state/StoryState.h"
 #include "Story.h"
+#include "DarkAura.h"
 #include "Endless.h"
 #include "MatchSets.h"
 #include "Gamepad.h"

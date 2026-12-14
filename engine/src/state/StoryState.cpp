@@ -18,6 +18,7 @@ the Free Software Foundation; either version 2 of the License, or
 
 #include "BlobParts.h"
 #include "DarkAura.h"
+#include "DivineAura.h"
 #include "BlobbyApp.h"
 #include "Endless.h"
 #include "EndlessState.h"
@@ -142,6 +143,8 @@ namespace
 StoryState::StoryState(int chapter, bool revealFinal)
 	: mRevealFinal(revealFinal && Story::finalVisible())
 {
+	if (Story::ngPlusPlus())
+		Story::refreshHeroLook();
 	const int done = Story::progress();
 	const int n = (int)Story::matches().size();
 	mSelected = std::min(done, n - 1);
@@ -218,12 +221,13 @@ void StoryState::step_impl()
 	// chapter heading
 	const std::string heading = chapter.final ? g.getText(TextManager::TR_FINAL)
 	                                          : g.getText(TextManager::TR_ROUND) + " " + std::to_string(mChapter + 1);
-	g.doText(GEN_ID, Vector2(400, 70), (Story::ngPlus() ? "ng+  -  " : "") + heading + ": " + tr(g, chapter.title),
+	const char* run = Story::ngPlusPlus() ? "ng++  -  " : Story::ngPlus() ? "ng+  -  " : "";
+	g.doText(GEN_ID, Vector2(400, 70), run + heading + ": " + tr(g, chapter.title),
 	         TF_ALIGN_CENTER | TF_HIGHLIGHT);
 
 	// the opponents of the chapter
 	float y = 110.f;
-	const float rowH = chapter.final ? 120.f : 76.f;
+	const float rowH = chapter.final && chapter.count == 1 ? 120.f : 76.f;
 	for (int i = chapter.first; i < chapter.first + chapter.count; ++i)
 	{
 		const Story::Match& m = matches[i];
@@ -249,12 +253,12 @@ void StoryState::step_impl()
 				         g.getText(TextManager::TR_WON), TF_SMALL_FONT | TF_HIGHLIGHT);
 			g.doText(GEN_ID, Vector2(x, y + 38),
 			         tr(g, m.title) + "  -  " + std::to_string(m.points) + " " + g.getText(TextManager::TR_POINTS) +
-			         (m.sets > 0 ? ", " + tr(g, "best of 3 sets") : ""),
+			         (m.sets > 0 ? ", " + tr(g, Story::bestOf(m.sets)) : ""),
 			         TF_SMALL_FONT);
 			threatPips(g, Vector2(x, y + 58), m.threat);
 
 			// powers on the right (the ng+ emperor's own line already says so: no teaser there)
-			if (m.powers.empty() && !Story::ngPlus())
+			if (m.powers.empty() && !Story::replay())
 				g.doText(GEN_ID, Vector2(ui::ROW_X1 - 16, y + 30), g.getText(TextManager::TR_NO_POWERS) + "?", TF_SMALL_FONT | TF_ALIGN_RIGHT);
 			const int np = (int)m.powers.size();
 			for (int k = 0; k < np; ++k)
@@ -299,7 +303,7 @@ void StoryState::step_impl()
 		// two lines: in one the text ran under the powers on the right
 		g.doText(GEN_ID, Vector2(x, y + 38), tr(g, m.title), TF_SMALL_FONT);
 		g.doText(GEN_ID, Vector2(x, y + 58),
-		         std::to_string(m.points) + " " + g.getText(TextManager::TR_POINTS) + ", " + tr(g, "best of 3 sets"),
+		         std::to_string(m.points) + " " + g.getText(TextManager::TR_POINTS) + ", " + tr(g, Story::bestOf(m.sets)),
 		         TF_SMALL_FONT);
 		threatPips(g, Vector2(x, y + 84), m.threat);
 		// the clone always, the other three drawn at random in the match
@@ -314,7 +318,7 @@ void StoryState::step_impl()
 		y += rowH + 8;
 	}
 
-	if (chapter.final && chapterOpen && !Story::ngPlus())
+	if (chapter.final && chapterOpen && !Story::replay())
 		g.doText(GEN_ID, Vector2(400, y + 20), g.getText(TextManager::TR_NO_POWERS) + "?", TF_ALIGN_CENTER | TF_SMALL_FONT);
 
 	// the final has just appeared: a crimson flash over the tabs and a banner
@@ -340,7 +344,8 @@ void StoryState::step_impl()
 	// "ng+ complete" only once the dark self is beaten by the own blobby (the
 	// emperor's last stand does not count): finishing the ng+ list only unlocks it
 	if (done >= total && (!Story::ngPlus() || Story::darkSelfBeaten()))
-		g.doText(GEN_ID, Vector2(400, 430), Story::ngPlus() ? tr(g, "ng+ complete") : g.getText(TextManager::TR_CHAMPION),
+		g.doText(GEN_ID, Vector2(400, chapter.final && chapter.count > 1 ? 450 : 430),
+		         Story::ngPlusPlus() ? tr(g, "ng++ complete") : Story::ngPlus() ? tr(g, "ng+ complete") : g.getText(TextManager::TR_CHAMPION),
 		         TF_ALIGN_CENTER | TF_HIGHLIGHT);
 	// the dark self's stage selected: with the own blobby, or (once it has
 	// beaten the hero) as the transformed emperor, side by side
@@ -408,13 +413,22 @@ void StoryState::step_impl()
 		switchState(new EndlessState());
 		return;
 	}
-	if (post && ui::button(g, Vector2(650, 556), Story::ngPlus() ? g.getText(TextManager::MNU_LABEL_TOURNAMENT) : "ng+", false, 200))
+	// the runs in turn: the story, the ng+, and the ng++ once the good ending
+	// is reached (the dark self beaten by the own blob)
+	const Story::Mode next = Story::mode() == Story::Mode::STORY ? Story::Mode::PLUS
+	                       : Story::mode() == Story::Mode::PLUS && Story::ngPlusPlusUnlocked() ? Story::Mode::PLUSPLUS
+	                       : Story::Mode::STORY;
+	const std::string nextLabel = next == Story::Mode::STORY ? g.getText(TextManager::MNU_LABEL_TOURNAMENT)
+	                            : next == Story::Mode::PLUS ? std::string("ng+") : std::string("ng++");
+	if (post && ui::button(g, Vector2(650, 556), nextLabel, false, 200))
 	{
-		if (!Story::ngPlus() && !Story::ngPlusStarted())
+		if (next == Story::Mode::PLUS && !Story::ngPlusStarted())
 			switchState(new StorySceneState(total - 1, StorySceneState::Kind::NGPLUS));
+		else if (next == Story::Mode::PLUSPLUS && !Story::ngPlusPlusStarted())
+			switchState(new StorySceneState(total - 1, StorySceneState::Kind::NGPLUSPLUS));
 		else
 		{
-			Story::setNgPlus(!Story::ngPlus());
+			Story::setMode(next);
 			switchState(new StoryState());
 		}
 		return;
@@ -441,20 +455,24 @@ StorySceneState::StorySceneState(int match, Kind kind, bool transformed)
 	switch (mKind)
 	{
 		case Kind::PRE:
-			// (the ng+ does not tell the story again)
-			if (mMatch == 0 && !Story::ngPlus())
+			// (the ng+ and the ng++ do not tell the story again)
+			if (mMatch == 0 && !Story::replay())
 				append(Story::prologue());
-			if (Story::chapters().at(chapter).first == mMatch && !Story::ngPlus())
+			if (Story::chapters().at(chapter).first == mMatch && !Story::replay())
 				append(Story::chapters().at(chapter).intro);
 			append(m.pre);
 			break;
 		case Kind::WIN:
 			append(m.win);
 			if (mMatch == (int)Story::matches().size() - 1)
-				append(Story::ngPlus() ? Story::ngPlusEpilogue() : Story::epilogue());
+				append(Story::ngPlusPlus() ? Story::ngPlusPlusEpilogue() : Story::ngPlus() ? Story::ngPlusEpilogue()
+				                                                                         : Story::epilogue());
 			break;
 		case Kind::NGPLUS:
 			append(Story::ngPlusIntro());
+			break;
+		case Kind::NGPLUSPLUS:
+			append(Story::ngPlusPlusIntro());
 			break;
 		case Kind::LOSE:
 			if (mTransformed && Story::isFinal(mMatch))
@@ -494,6 +512,7 @@ StorySceneState::~StorySceneState()
 	rm.setBlobLook(RIGHT_PLAYER, 1.f, 1.f);
 	rm.setBlobAura(RIGHT_PLAYER, 0.f, Color(0, 0, 0));
 	rm.setBlobAura(LEFT_PLAYER, 0.f, Color(0, 0, 0));
+	rm.setBlobAuraEyes(LEFT_PLAYER, DarkAura::EYES_BOTH);
 	rm.setBlobLook(LEFT_PLAYER, 1.f, 1.f);
 	rm.setBlobParts(LEFT_PLAYER, BlobParts::fromConfig(config, LEFT_PLAYER));
 }
@@ -546,7 +565,8 @@ void StorySceneState::init()
 	}
 	if (mRight < 0)
 		setRight(Story::OPP);
-	mLineStart = SDL_GetTicks();
+	mLineStart = mSceneStart = SDL_GetTicks();
+	mProgress = Story::progress();   // (read once: the scene's darkness, not every frame)
 	if (mLines.empty())
 		finishDialogue();
 	getInputMgr().suppressTouchUntilRelease();
@@ -703,6 +723,7 @@ void StorySceneState::finishDialogue()
 			break;
 		case Kind::LOSE:
 		case Kind::NGPLUS:   // the offer is made: start it, or not
+		case Kind::NGPLUSPLUS:
 			mPhase = Phase::CHOICE;
 			setRight(Story::OPP);
 			break;
@@ -828,16 +849,50 @@ void StorySceneState::drawStage(float t)
 		darkSize = 1.f - 0.6f * smoothK((mp - 0.55f) / 0.2f);
 	}
 	const bool heroDark = mKind == Kind::DARK_LOSE && (mMerged || (merging && mp > 0.72f));
+	// the ng++ mirror: the dark self in its smoke once more; after its loss the
+	// last veil burns into light (from the narrator's line of its win on)
+	const bool mirror = Story::isMirror(mMatch) && (mKind == Kind::PRE || mKind == Kind::WIN || mKind == Kind::LOSE);
+	bool mirrorLight = false;
+	if (mirror && mKind == Kind::WIN)
+		for (int i = 0; i <= mLine && i < (int)mLines.size(); ++i)
+			mirrorLight = mirrorLight || mLines[i].who == Story::NARRATOR;
+	if (mirror && mKind == Kind::WIN && !mirrorLight)
+		darkStrength = 0.45f;   // already beaten: thin
 	const bool darkRight = mKind == Kind::LAST_WIN ? !mFaded && (darkStrength > 0.01f || who == Story::DISSOLVE)
+	                     : mirror ? mRight == Story::OPP && !mirrorLight
 	                     : dark() && mRight == Story::OPP && !mMerged && !(merging && mp > 0.72f);
+	// (then the dark self is gone: it was the champion's last veil)
+	const bool mirrorGone = mirrorLight && mRight == Story::OPP;
+	// the ng++ champion still carries the dark: what is left of it after the
+	// wins so far (the offer: all of it); a win shows the piece it took away
+	// as a flash of light
+	const bool ppHero = !dark() && !last() && (Story::ngPlusPlus() || mKind == Kind::NGPLUSPLUS);
+	Story::Darkness hd;
+	if (ppHero)
+		hd = Story::heroDarkness(mKind == Kind::NGPLUSPLUS ? 0 : mProgress);
+	const int heroEyes = heroDark ? DarkAura::EYES_BOTH
+	                   : (hd.eye[0] ? DarkAura::EYE_LEFT : 0) | (hd.eye[1] ? DarkAura::EYE_RIGHT : 0);
+	const float heroAura = heroDark ? 1.f : hd.smoke;
+	// the dark burnt into light: the divine aura from the mirror's defeat on
+	const bool heroDivine = ppHero && Story::ngPlusPlus() && mProgress > Story::PP_DARK_SELF &&
+	                        !(mirror && mKind == Kind::WIN && !mirrorLight);
+	if (ppHero && mKind == Kind::WIN)
+	{
+		const float since = (SDL_GetTicks() - mSceneStart) / 1000.f;
+		if (since < 2.5f)
+			g.doGlow(GEN_ID, heroAt, 60.f + 50.f * since, Color(245, 250, 255), 0.6f * (1.f - since / 2.5f));
+	}
 	// the champion freed: its own blob, its own eyes
 	const bool championShown = mKind == Kind::LAST_WIN && mDissolved && !mFaded;
 	const Color heroLook = mHeroColor;
 	// its own eyes give way to the eyes of black fire (RenderManagerSDL::drawBlobParts)
 	rm.setBlobAura(RIGHT_PLAYER, darkRight ? darkStrength : 0.f, Color(look.r, look.g, look.b));
-	rm.setBlobAura(LEFT_PLAYER, heroDark ? 1.f : 0.f, heroLook);
-	if (heroDark)
-		DarkAura::back(g, left, 1.f, t, heroLook, 1.f);
+	rm.setBlobAura(LEFT_PLAYER, heroAura, heroLook);
+	rm.setBlobAuraEyes(LEFT_PLAYER, heroEyes);
+	if (heroAura > 0.01f)
+		DarkAura::back(g, heroAt, heroSize, t, heroLook, heroAura);
+	if (heroDivine)
+		DivineAura::back(g, heroAt, heroSize, t, heroLook, 1.f);
 	if (darkRight)
 	{
 		rm.setBlobLook(RIGHT_PLAYER, darkSize, 1.f);
@@ -846,19 +901,21 @@ void StorySceneState::drawStage(float t)
 	if (championShown)
 		rm.setBlobLook(RIGHT_PLAYER, darkSize, 1.f);
 	if (!mFallen)
-		g.doBlob(GEN_ID, heroAt, heroDark ? DarkAura::darkenBlob(mHeroColor, 1.f) : mHeroColor, LEFT_PLAYER);
+		g.doBlob(GEN_ID, heroAt, heroAura > 0.01f ? DarkAura::darkenBlob(mHeroColor, heroAura) : mHeroColor, LEFT_PLAYER);
 	if (last() && !mDissolved && !mFallen)
 		g.doGlow(GEN_ID, heroAt, 90.f + 8.f * std::sin(t * 4.f), Color(170, 12, 24), 0.45f);   // his dark fire
 	if (mFallen)
 		g.doOverlay(GEN_ID, Vector2(0, 0), Vector2(800, 600), Color(4, 0, 6), 0.75f);
-	if (!dark() || darkRight || championShown || (mKind == Kind::DARK_LOSE && mRight == Story::EMPEROR))
+	if ((!dark() && !mirrorGone) || darkRight || championShown || (mKind == Kind::DARK_LOSE && mRight == Story::EMPEROR))
 		g.doBlob(GEN_ID, darkRight || championShown ? darkAt : rightAt,
 		         darkRight ? DarkAura::darkenBlob(Color(look.r, look.g, look.b), darkStrength) : Color(look.r, look.g, look.b),
 		         RIGHT_PLAYER);
 	if (darkRight)
 		DarkAura::front(g, darkAt, darkSize, t, Color(look.r, look.g, look.b), darkStrength);
-	if (heroDark)
-		DarkAura::front(g, left, 1.f, t, heroLook, 1.f);
+	if (heroAura > 0.01f)
+		DarkAura::front(g, heroAt, heroSize, t, heroLook, heroAura, heroEyes);
+	if (heroDivine)
+		DivineAura::front(g, heroAt, heroSize, t, heroLook, 1.f);
 	if (merging && mp > 0.7f)
 	{
 		// the moment they become one: light (it goes home) or darkness (it takes him)
@@ -999,8 +1056,33 @@ void StorySceneState::drawVersus(float t)
 	g.doOverlay(GEN_ID, Vector2(470, 70), Vector2(770, 300), Color(10, 10, 24), 0.7f);
 	g.doOverlay(GEN_ID, Vector2(470, 70), Vector2(770, 74), Story::isBoss(mMatch) ? ui::PRIMARY : ui::ACCENT, 1.f);
 	g.doOverlay(GEN_ID, Vector2(30, 70), Vector2(330, 74), ui::ACCENT, 1.f);
-	g.doBlob(GEN_ID, Vector2(180, 160 + bob), mHeroColor, LEFT_PLAYER);
-	g.doBlob(GEN_ID, Vector2(620, 160 - bob), Color(m.look.r, m.look.g, m.look.b), RIGHT_PLAYER);
+	// the ng++: the dark the champion still carries, and the mirror's own
+	RenderManager& rm = getApp().getRenderManager();
+	Story::Darkness hd;
+	if (Story::ngPlusPlus())
+		hd = Story::heroDarkness(mProgress);
+	const int heroEyes = (hd.eye[0] ? DarkAura::EYE_LEFT : 0) | (hd.eye[1] ? DarkAura::EYE_RIGHT : 0);
+	const Vector2 heroAt(180, 160 + bob), oppAt(620, 160 - bob);
+	const Color oppColor(m.look.r, m.look.g, m.look.b);
+	const float oppDark = Story::isMirror(mMatch) ? 1.f : 0.f;
+	rm.setBlobAura(LEFT_PLAYER, hd.smoke, mHeroColor);
+	rm.setBlobAuraEyes(LEFT_PLAYER, heroEyes);
+	rm.setBlobAura(RIGHT_PLAYER, oppDark, oppColor);
+	const bool heroDivine = Story::ngPlusPlus() && mProgress > Story::PP_DARK_SELF;
+	if (hd.smoke > 0.01f)
+		DarkAura::back(g, heroAt, 1.f, t, mHeroColor, hd.smoke);
+	if (heroDivine)
+		DivineAura::back(g, heroAt, 1.f, t, mHeroColor, 1.f);
+	if (oppDark > 0.f)
+		DarkAura::back(g, oppAt, 1.f, t, oppColor, oppDark);
+	g.doBlob(GEN_ID, heroAt, hd.smoke > 0.01f ? DarkAura::darkenBlob(mHeroColor, hd.smoke) : mHeroColor, LEFT_PLAYER);
+	g.doBlob(GEN_ID, oppAt, oppDark > 0.f ? DarkAura::darkenBlob(oppColor, oppDark) : oppColor, RIGHT_PLAYER);
+	if (hd.smoke > 0.01f)
+		DarkAura::front(g, heroAt, 1.f, t, mHeroColor, hd.smoke, heroEyes);
+	if (heroDivine)
+		DivineAura::front(g, heroAt, 1.f, t, mHeroColor, 1.f);
+	if (oppDark > 0.f)
+		DarkAura::front(g, oppAt, 1.f, t, oppColor, oppDark);
 	g.doText(GEN_ID, Vector2(180, 226), mHeroName, TF_ALIGN_CENTER | TF_HIGHLIGHT);
 	g.doText(GEN_ID, Vector2(620, 226), g.textMgr().translate(m.name), TF_ALIGN_CENTER | TF_HIGHLIGHT);
 	g.doText(GEN_ID, Vector2(620, 262), g.textMgr().translate(m.title), TF_ALIGN_CENTER | TF_SMALL_FONT);
@@ -1013,7 +1095,7 @@ void StorySceneState::drawVersus(float t)
 	if (m.powers.empty())
 	{
 		// the ng+ emperor's own line already says so: no teaser here
-		if (!Story::ngPlus())
+		if (!Story::replay())
 			g.doText(GEN_ID, Vector2(400, 340), g.getText(TextManager::TR_NO_POWERS) + "?", TF_ALIGN_CENTER | TF_HIGHLIGHT);
 	}
 	else
@@ -1024,8 +1106,9 @@ void StorySceneState::drawVersus(float t)
 			powerIcon(g, Vector2(400 + (k - (np - 1) / 2.f) * 74, 380), m.powers[k], 28.f);
 	}
 	g.doText(GEN_ID, Vector2(400, 424),
-	         std::to_string(m.points) + " " + g.getText(TextManager::TR_POINTS) + (m.sets > 0 ? ", " + tr(g, "best of 3 sets") : ""),
-	         TF_ALIGN_CENTER | TF_SMALL_FONT);
+	         std::to_string(m.points) + " " + g.getText(TextManager::TR_POINTS) + (m.sets > 0 ? ", " + tr(g, Story::bestOf(m.sets)) : "") +
+		         (m.decidingPoints > 0 ? ", " + tr(g, "deciding set") + " " + std::to_string(m.decidingPoints) : ""),
+		         TF_ALIGN_CENTER | TF_SMALL_FONT);
 	const std::string threat = g.getText(TextManager::TR_THREAT);
 	const float tw = RenderManager::textWidth(threat, TF_SMALL_FONT);
 	const float x0 = 400 - (tw + 12 + 130) / 2;
@@ -1052,6 +1135,17 @@ void StorySceneState::drawChoice()
 		{
 			playSound("sounds/power.wav", 0.7f);
 			Story::startNgPlus();
+			switchState(new StoryState(0));
+			return;
+		}
+	}
+	else if (mKind == Kind::NGPLUSPLUS)
+	{
+		// the ng++ too, only on purpose
+		if (ui::button(g, Vector2(540, 548), tr(g, "start ng++"), true, 260))
+		{
+			playSound("sounds/power.wav", 0.7f);
+			Story::startNgPlusPlus();
 			switchState(new StoryState(0));
 			return;
 		}
@@ -1204,8 +1298,13 @@ State::Music StorySceneState::music() const
 		return mFallen ? Music::SILENCE : Music::DARK;
 	if (mKind == Kind::DARK_LOSE)
 		return Music::DARK;
-	// the ng+ final: a match between friends (the menu track, faster)
-	if (Story::ngPlus() && Story::isFinal(mMatch) && mKind != Kind::NGPLUS)
+	// the ng++ mirror: the dark self's own track; its win is the light
+	if (Story::isMirror(mMatch) && (mKind == Kind::PRE || mKind == Kind::LOSE))
+		return mPhase == Phase::VERSUS || mKind == Kind::LOSE ? Music::DARK : Music::MENU;
+	if (Story::isMirror(mMatch) && mKind == Kind::WIN)
+		return Music::TRIUMPH;
+	// the ng+ final, the ng++ emperor and pina: a match between friends (the menu track, faster)
+	if (Story::replay() && Story::classicMatch(mMatch) && mKind != Kind::NGPLUS && mKind != Kind::NGPLUSPLUS)
 	{
 		if (mKind == Kind::WIN)
 			return Music::TRIUMPH;
@@ -1213,7 +1312,7 @@ State::Music StorySceneState::music() const
 	}
 	// the final: the triumph after a win (and the epilogue); after a loss the
 	// battle goes on in the music
-	if (Story::isFinal(mMatch))
+	if (Story::isFinal(mMatch) && !Story::ngPlusPlus())
 	{
 		if (mKind == Kind::WIN)
 			return Music::TRIUMPH;
@@ -1223,7 +1322,7 @@ State::Music StorySceneState::music() const
 	// the tense track starts with the versus card of a boss (the emperor's own)
 	if (mPhase != Phase::VERSUS || !Story::isBoss(mMatch))
 		return Music::MENU;
-	return Story::isFinal(mMatch) ? Music::EMPEROR : Music::BOSS;
+	return Story::isFinal(mMatch) && !Story::ngPlusPlus() ? Music::EMPEROR : Music::BOSS;
 }
 
 /* The broadcast breaks up: slices of the picture tear sideways in red and

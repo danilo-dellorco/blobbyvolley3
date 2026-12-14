@@ -1049,4 +1049,86 @@
 	<string english = "learn every lesson of the tutorial" translation = "impara tutte le lezioni del tutorial" />
 	<string english = "dead drop" translation = "palla morta" />
 	<string english = "pass the optional challenge of the tutorial" translation = "supera la sfida facoltativa del tutorial" />
+	<!-- ng++: trust (Story ppList, NG_PLUS_PLUS.md) -->
+	<string english = "divine aura" translation = "aura divina" />
+	<string english = "deciding set" translation = "set decisivo" />
+	<string english = "best of 5 sets" translation = "al meglio dei 5 set" />
+	<string english = "start ng++" translation = "inizia ng++" />
+	<string english = "ng++ complete" translation = "ng++ completato" />
+	<string english = "trust regained" translation = "fiducia ritrovata" />
+	<string english = "finish the ng++: every rival's trust, without powers" translation = "completa l'ng++: la fiducia di ogni rivale, senza poteri" />
+	<string english = "i saw what came out of you on that beach. no powers, or no match." translation = "ho visto cosa ti è uscito da dentro su quella spiaggia. niente poteri, o niente partita." />
+	<string english = "whistle! i watched the broadcast. a black thing with your face. your hands stay empty. my power stays with me." translation = "fischietto! ho visto la diretta. una cosa nera con la tua faccia. le tue mani restano vuote. il mio potere resta con me." />
+	<string english = "i rent shade, and you brought the darkest shade i ever saw. my wall stays up. your powers stay down." translation = "io affitto l'ombra, e tu hai portato l'ombra più nera che abbia mai visto. il mio muro resta su. i tuoi poteri restano giù." />
+	<string english = "i sell ice cream to kids now. then i saw you on every screen, black as tar. two powers for me, none for you. that is the toll." translation = "ora vendo gelati ai bambini. poi ti ho visto su ogni schermo, nero come la pece. due poteri per me, nessuno per te. questo è il pedaggio." />
+	<string english = "form 0004: permit to play without powers. i stamped it myself. you sign, i keep my shot." translation = "modulo 0004: permesso di giocare senza poteri. l'ho timbrato io. tu firmi, io mi tengo il mio tiro." />
+	<string english = "new clause, in very small letters: the champion plays bare-handed until we trust him again. you agreed by breathing." translation = "nuova clausola, in caratteri piccolissimi: il campione gioca a mani nude finché non ci fidiamo di nuovo di lui. hai accettato respirando." />
+	<string english = "up here we saw it from far away: a black cloud on the first beach. my aura stays on. yours, the dark one, goes off." translation = "quassù l'abbiamo vista da lontano: una nube nera sulla prima spiaggia. la mia aura resta accesa. la tua, quella oscura, si spegne." />
+	<string english = "objection: the champion is a danger to the game. motion: he plays without powers. motion granted. by me." translation = "obiezione: il campione è un pericolo per il gioco. istanza: gioca senza poteri. istanza accolta. da me." />
+	<string english = "you are not on the list. not since that broadcast. earn your name back, without powers." translation = "non sei in lista. non dopo quella diretta. riguadagnati il tuo nome, senza poteri." />
+	<string english = "my followers ask one thing: is the champion still the champion? we are live. show them, no powers." translation = "i miei follower chiedono una cosa sola: il campione è ancora il campione? siamo in diretta. faglielo vedere, senza poteri." />
+	<string english = "your subscription to trust: cancelled. renew it bare-handed, one point at a time." translation = "il tuo abbonamento alla fiducia: disdetto. rinnovalo a mani nude, un punto alla volta." />
+	<string english = "i cannot buy trust. you cannot either. earn it, bare-handed." translation = "la fiducia non posso comprarla. e nemmeno tu. guadagnatela, a mani nude." />
+	<string english = "threat detected: champion, dark variant. protocol: you, no powers. me, all of mine." translation = "minaccia rilevata: campione, variante oscura. protocollo: tu, nessun potere. io, tutti i miei." />
+	<string english = "the whole planet saw the dark come out of you, live. now the whole planet watches again. no powers, no cuts." translation = "tutto il pianeta ha visto il buio uscire da te, in diretta. ora tutto il pianeta guarda di nuovo. niente poteri, niente tagli." />
+	<string english = "station security. last time you came up here you were a hero. now i am not sure what you are. hands empty, champion." translation = "sicurezza della stazione. l'ultima volta che sei salito quassù eri un eroe. ora non so più cosa sei. mani vuote, campione." />
+	<string english = "five powers for me, none for you. that is the price of what we saw." translation = "cinque poteri per me, nessuno per te. è il prezzo di quello che abbiamo visto." />
+	<string english = "...ok. you are still the one who opened my gate." translation = "...ok. sei ancora quello che ha aperto il mio cancello." />
+	<string english = "you played clean. lifeguard's honour: you can swim here anytime." translation = "hai giocato pulito. parola di bagnino: puoi nuotare qui quando vuoi." />
+	<string english = "the shade around you is thinner already. fine. i trust you. a little." translation = "l'ombra intorno a te è già più sottile. va bene. mi fido. un po'." />
+	<string english = "no powers, and you still beat both of mine. keep the change, champion. you have paid." translation = "niente poteri, e hai battuto lo stesso tutti e due i miei. tieni il resto, campione. hai pagato." />
+	<string english = "approved. the dark you carry is not in any of my forms. maybe it never was." translation = "approvato. il buio che porti non è in nessuno dei miei moduli. forse non lo è mai stato." />
+	<string english = "clause fulfilled. i will write a new one: trust restored. in big letters, this time." translation = "clausola adempiuta. ne scriverò una nuova: fiducia ristabilita. a caratteri cubitali, stavolta." />
+	<string english = "the cloud is smaller. i will tell the peaks you came up clean." translation = "la nube è più piccola. dirò alle vette che sei salito pulito." />
+	<string english = "objection withdrawn. the court finds you... still yourself. adjourned." translation = "obiezione ritirata. la corte ti trova... ancora te stesso. l'udienza è tolta." />
+	<string english = "your name is back on the list. first line. like before." translation = "il tuo nome è di nuovo in lista. prima riga. come prima." />
+	<string english = "chat is going wild. they trust you again. and so do i." translation = "la chat è impazzita. si fidano di nuovo di te. e anch'io." />
+	<string english = "subscription renewed. lifetime plan. no charge." translation = "abbonamento rinnovato. piano a vita. senza costi." />
+	<string english = "i have seen fortunes made and lost. this one you earned. keep it." translation = "ho visto fortune nascere e sparire. questa te la sei guadagnata. tienila." />
+	<string english = "threat level: lowered. scanning... the champion. original version." translation = "livello di minaccia: ridotto. scansione... il campione. versione originale." />
+	<string english = "the ratings say it: they believe in you again. i am turning off the alarm." translation = "lo dicono gli ascolti: credono di nuovo in te. spengo l'allarme." />
+	<string english = "you came down to earth and stayed there. welcome back aboard." translation = "sei tornato coi piedi per terra e ci sei rimasto. bentornato a bordo." />
+	<string english = "value... you showed me what it really is. again." translation = "il valore... mi hai mostrato cos'è davvero. di nuovo." />
+	<string english = "not yet. i cannot trust you yet." translation = "non ancora. non posso ancora fidarmi di te." />
+	<string english = "the dark is still there. i can see it. try again." translation = "il buio è ancora lì. lo vedo. riprova." />
+	<string english = "without powers you are just a blob. maybe that is the point. come back." translation = "senza poteri sei solo un blob. forse è proprio questo il punto. torna." />
+	<string english = "the one who knows the dark" translation = "colui che conosce il buio" />
+	<string english = "you came back to the first beach with the dark still on you. good: so did i, forty years ago." translation = "sei tornato alla prima spiaggia con il buio ancora addosso. bene: anch'io, quarant'anni fa." />
+	<string english = "he never told you, did he? back then he did not come back alone. someone played him every evening." translation = "non te l'ha mai detto, vero? allora non tornò da solo. qualcuno giocava con lui ogni sera." />
+	<string english = "show me how it ends this time. no powers, no transformation. three sets, friend." translation = "fammi vedere come finisce stavolta. niente poteri, niente trasformazione. tre set, amico." />
+	<string english = "almost gone. almost." translation = "quasi sparito. quasi." />
+	<string english = "the last of it is not mine to take. it is waiting for you over there, in the dark." translation = "l'ultimo pezzo non spetta a me prenderlo. ti aspetta laggiù, nel buio." />
+	<string english = "the shadow on you still plays your weak side. play it back, friend." translation = "l'ombra che hai addosso gioca ancora dal tuo lato debole. ribattila, amico." />
+	<string english = "the last veil" translation = "l'ultimo velo" />
+	<string english = "back again. but look at me: no clone. no powers. no excuses." translation = "di nuovo qui. ma guardami: niente clone. niente poteri. niente scuse." />
+	<string english = "just you, and what you did with them." translation = "solo tu, e quello che ne hai fatto." />
+	<string english = "i am not here to beat you. i am here to take you home. for good." translation = "non sono qui per batterti. sono qui per riportarti a casa. per sempre." />
+	<string english = "no powers... and you still won. there is nothing left of me to feed." translation = "niente poteri... e hai vinto lo stesso. non è rimasto niente di cui nutrirmi." />
+	<string english = "then do not feed. shine." translation = "allora non nutrirti. splendi." />
+	<string english = "the last veil of dark burns away, and where it burned there is light: white, quiet, cold as the morning." translation = "l'ultimo velo di buio brucia via, e dove bruciava c'è luce: bianca, quieta, fredda come il mattino." />
+	<string english = "unlocked: the divine aura!" translation = "sbloccata: l'aura divina!" />
+	<string english = "kid... i have seen that light only once before. come to the first beach. it is my turn." translation = "ragazzo... quella luce l'ho vista solo un'altra volta. vieni alla prima spiaggia. tocca a me." />
+	<string english = "a mirror never loses. it just waits." translation = "uno specchio non perde mai. aspetta e basta." />
+	<string english = "it plays exactly like you. so stop playing like you. surprise yourself." translation = "gioca esattamente come te. quindi smetti di giocare come te. sorprenditi." />
+	<string english = "champion of the first beach, forty years ago" translation = "campionessa della prima spiaggia, quarant'anni fa" />
+	<string english = "i have not been there in forty years, i told you once. that was not the whole truth." translation = "non ci vado da quarant'anni, te l'ho detto una volta. non era tutta la verità." />
+	<string english = "forty years ago i was the champion of this beach. and every evening a red blob crossed the net to lose to me." translation = "quarant'anni fa ero la campionessa di questa spiaggia. e ogni sera un blob rosso passava la rete per perdere contro di me." />
+	<string english = "and to win, once or twice. she taught me everything. then the dark took me, and she put her net away." translation = "e per vincere, una volta o due. mi ha insegnato tutto. poi il buio mi ha preso, e lei ha messo via la sua rete." />
+	<string english = "i watched you fall, kid. i watched the whole planet watch. now show an old woman you are still you." translation = "ti ho visto cadere, ragazzo. ho visto tutto il pianeta guardare. ora fai vedere a una vecchia che sei ancora tu." />
+	<string english = "no powers, no dark. just the game." translation = "niente poteri, niente buio. solo il gioco." />
+	<string english = "three sets. and don't you dare let me win." translation = "tre set. e non osare lasciarmi vincere." />
+	<string english = "ha! my knees... forty years, and i still love this game. thank you, kid." translation = "ah! le mie ginocchia... quarant'anni, e amo ancora questo gioco. grazie, ragazzo." />
+	<string english = "you know what trust is? this: a net, a ball, and someone you are glad to see on the other side." translation = "sai cos'è la fiducia? questo: una rete, una palla, e qualcuno che sei felice di vedere dall'altra parte." />
+	<string english = "the old granny still has a few tricks. again, kid. as many times as you want." translation = "la vecchia nonna ha ancora qualche trucco. ancora, ragazzo. tutte le volte che vuoi." />
+	<string english = "she always plays the ball you did not expect. i lost to her for ten years. you have time." translation = "gioca sempre la palla che non ti aspetti. ho perso contro di lei per dieci anni. hai tempo." />
+	<string english = "kid. we need to talk. the whole planet saw what came out of you on the first beach." translation = "ragazzo. dobbiamo parlare. tutto il pianeta ha visto cosa ti è uscito da dentro sulla prima spiaggia." />
+	<string english = "it went back inside. it did not go away. you carry it now, as i carried mine." translation = "è tornato dentro. non se n'è andato. ora lo porti tu, come io portavo il mio." />
+	<string english = "the rivals were your friends. now they are afraid of you. they keep their powers, just in case." translation = "i rivali erano tuoi amici. ora hanno paura di te. si tengono i loro poteri, non si sa mai." />
+	<string english = "the powers are what fed it. so here is the test: every beach again, and you play without powers. they keep theirs." translation = "i poteri sono ciò che lo ha nutrito. quindi ecco la prova: tutte le spiagge di nuovo, e tu giochi senza poteri. loro si tengono i loro." />
+	<string english = "every win gives you back someone's trust, and takes a little of the dark away. i will be watching." translation = "ogni vittoria ti restituisce la fiducia di qualcuno, e porta via un po' di buio. io ti guarderò." />
+	<string english = "five sets every time, the last one short. and at the end... we will see who is waiting." translation = "cinque set ogni volta, l'ultimo corto. e alla fine... vedremo chi ti aspetta." />
+	<string english = "bare-handed, then." translation = "a mani nude, allora." />
+	<string english = "every rival trusts the champion again. every beach has its net, and nobody is afraid to cross it." translation = "ogni rivale si fida di nuovo del campione. ogni spiaggia ha la sua rete, e nessuno ha paura di passarla." />
+	<string english = "on the first beach, every evening, an old red blob and an old pink one play against the kids. they lose on purpose. sometimes." translation = "sulla prima spiaggia, ogni sera, un vecchio blob rosso e una vecchia blob rosa giocano contro i bambini. perdono apposta. a volte." />
+	<string english = "no fences. no dark. let's play." translation = "niente recinti. niente buio. giochiamo." />
 </language>

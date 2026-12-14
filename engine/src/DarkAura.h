@@ -40,10 +40,15 @@ namespace DarkAura
 	// the story cinematics)
 	constexpr float BLOB_DARKEN = 0.72f;
 
+	/// the eyes of fire (front's \p eyes): the one on the screen's left, the right one
+	constexpr int EYE_LEFT = 1, EYE_RIGHT = 2, EYES_BOTH = EYE_LEFT | EYE_RIGHT;
+
 	void back(RenderManager& rm, const Vector2& blob, float size, float t, const Color& colour, float strength);
-	void front(RenderManager& rm, const Vector2& blob, float size, float t, const Color& colour, float strength);
+	void front(RenderManager& rm, const Vector2& blob, float size, float t, const Color& colour, float strength,
+	           int eyes = EYES_BOTH);
 	void back(IMGUI& g, const Vector2& blob, float size, float t, const Color& colour, float strength);
-	void front(IMGUI& g, const Vector2& blob, float size, float t, const Color& colour, float strength);
+	void front(IMGUI& g, const Vector2& blob, float size, float t, const Color& colour, float strength,
+	           int eyes = EYES_BOTH);
 
 	/// \p blob darkened towards BLOB_DARKEN by \p strength (0..1)
 	inline Color darkenBlob(const Color& blob, float strength)

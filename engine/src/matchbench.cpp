@@ -19,6 +19,7 @@ analysis, <name>.txt to read), plus checks for things that must not happen
                       "dark": the dark self's (the clone and three wild powers)
                       a script with SCRIPT_POWERS = true plays its powers itself
     --story N         the right side is story match N (script, skill, powers, points)
+    --run R           the story's run for --story: story (default), ng+ or ng++
     --points N        default 15 (story: its own)
     --rules FILE      default default.lua
     --serve           advanced serve on
@@ -199,6 +200,11 @@ int main(int argc, char* argv[])
 		else if (a == "--lpowers") o.powers[LEFT_PLAYER] = next();
 		else if (a == "--rpowers") o.powers[RIGHT_PLAYER] = next();
 		else if (a == "--story") o.story = std::atoi(next().c_str());
+		else if (a == "--run")
+		{
+			const std::string r = next();
+			Story::overrideMode(r == "ng++" ? Story::Mode::PLUSPLUS : r == "ng+" ? Story::Mode::PLUS : Story::Mode::STORY);
+		}
 		else if (a == "--points") o.points = std::atoi(next().c_str());
 		else if (a == "--rules") o.rules = next();
 		else if (a == "--serve") o.serve = true;

@@ -1,3 +1,10 @@
+v3.9.0
+storia:
+- ng++ "fiducia": dopo il finale buono il bottone delle run sulla mappa ha una terza run. i 16 rivali tengono i poteri, giocano più forte e meglio, al meglio dei 5 set (con un set decisivo corto); tu giochi senza poteri. la finale ha tre atti: l'imperatore, il tuo dark self come specchio puro (nessun potere per nessuno) e nonna pina.
+- inizi la ng++ ancora con l'aura del dark self: un occhio torna alla prima vittoria, l'altro alla terza, il fumo si dirada vittoria dopo vittoria.
+- battendo lo specchio sblocchi l'aura divina: veli bianchi e calmi e particelle di luce che salgono. si sceglie nell'editor del blob (al posto dell'arcobaleno).
+- nuovo achievement: "fiducia ritrovata".
+
 v3.8.4
 gioco:
 - tempo crescente: ogni colpo del super blob lo fa salire il doppio dello stesso colpo senza il potere.

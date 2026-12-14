@@ -56,7 +56,8 @@ public:
 	/// the final, for its arena), then the map or a retry
 	/// DARK_LOSE goes on with the emperor's offer (his last stand: yes / no);
 	/// LAST_WIN / LAST_LOSE: after the last stand (the emperor on the left)
-	enum class Kind { PRE, WIN, LOSE, REVEAL, NGPLUS, DARK_WIN, DARK_LOSE, LAST_WIN, LAST_LOSE };
+	/// NGPLUSPLUS: the emperor and pina offer the ng++ (\p match: the final), then "start ng++"
+	enum class Kind { PRE, WIN, LOSE, REVEAL, NGPLUS, NGPLUSPLUS, DARK_WIN, DARK_LOSE, LAST_WIN, LAST_LOSE };
 	StorySceneState(int match, Kind kind, bool transformed = false);
 	~StorySceneState() override;
 	void init() override;
@@ -90,6 +91,8 @@ private:
 	std::vector<Story::Line> mLines;
 	int mLine = 0;
 	unsigned mLineStart = 0;           ///< SDL ticks when the line appeared
+	unsigned mSceneStart = 0;          ///< SDL ticks when the scene began
+	int mProgress = 0;                 ///< Story::progress() when the scene began
 	bool mLineComplete = false;
 	int mRight = -1;                   ///< Story::Who on the right, -1 = nobody
 	Color mHeroColor;

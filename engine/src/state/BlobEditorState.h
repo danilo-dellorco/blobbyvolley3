@@ -47,6 +47,8 @@ private:
 	bool mAuraUnlocked = false;
 	bool mDarkAura[2] = {false, false};    ///< the dark aura instead (unlocked by the dark self)
 	bool mDarkUnlocked = false;
+	bool mDivineAura[2] = {false, false};  ///< the divine aura instead (unlocked by the ng++)
+	bool mDivineUnlocked = false;
 
 	std::vector<std::vector<std::string>> mOptions;   ///< per category: "none", names...
 	std::vector<int> mPart[2];                        ///< per side, per category

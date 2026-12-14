@@ -341,23 +341,135 @@ namespace
 		return m;
 	}
 
-	/// ngPlus(): -1 not read yet (config.xml), 0 / 1
-	int& plusFlag()
+	/// the ng++ dark self and granny pina, built on the emperor's match
+	Match mirrorMatch();
+	Match pinaMatch();
+
+	/* The ng++ versions ("trust"): the rivals two script steps above the
+	   story, +30 skill (100 at most), the same powers, best of five sets of
+	   two thirds of the points (5 at least) and a short fifth (half of them,
+	   4 at least); the player has no powers at all (heroPowers). Then the
+	   final in three acts: the emperor (a friend, no powers, no
+	   transformation), the dark self as a pure mirror (nobody has powers) and
+	   granny pina. */
+	std::vector<Match>& ppListMutable()
+	{
+		static std::vector<Match> m = [] {
+			// what each rival says before its match: the planet saw the champion
+			// turn dark on the first beach, and they keep their powers until they
+			// trust him again
+			static const char* const pre[] = {
+				"i saw what came out of you on that beach. no powers, or no match.",
+				"whistle! i watched the broadcast. a black thing with your face. your hands stay empty. my power stays with me.",
+				"i rent shade, and you brought the darkest shade i ever saw. my wall stays up. your powers stay down.",
+				"i sell ice cream to kids now. then i saw you on every screen, black as tar. two powers for me, none for you. that is the toll.",
+				"form 0004: permit to play without powers. i stamped it myself. you sign, i keep my shot.",
+				"new clause, in very small letters: the champion plays bare-handed until we trust him again. you agreed by breathing.",
+				"up here we saw it from far away: a black cloud on the first beach. my aura stays on. yours, the dark one, goes off.",
+				"objection: the champion is a danger to the game. motion: he plays without powers. motion granted. by me.",
+				"you are not on the list. not since that broadcast. earn your name back, without powers.",
+				"my followers ask one thing: is the champion still the champion? we are live. show them, no powers.",
+				"your subscription to trust: cancelled. renew it bare-handed, one point at a time.",
+				"i cannot buy trust. you cannot either. earn it, bare-handed.",
+				"threat detected: champion, dark variant. protocol: you, no powers. me, all of mine.",
+				"the whole planet saw the dark come out of you, live. now the whole planet watches again. no powers, no cuts.",
+				"station security. last time you came up here you were a hero. now i am not sure what you are. hands empty, champion.",
+				"five powers for me, none for you. that is the price of what we saw.",
+			};
+			// and after the win, the trust it gives back
+			static const char* const win[] = {
+				"...ok. you are still the one who opened my gate.",
+				"you played clean. lifeguard's honour: you can swim here anytime.",
+				"the shade around you is thinner already. fine. i trust you. a little.",
+				"no powers, and you still beat both of mine. keep the change, champion. you have paid.",
+				"approved. the dark you carry is not in any of my forms. maybe it never was.",
+				"clause fulfilled. i will write a new one: trust restored. in big letters, this time.",
+				"the cloud is smaller. i will tell the peaks you came up clean.",
+				"objection withdrawn. the court finds you... still yourself. adjourned.",
+				"your name is back on the list. first line. like before.",
+				"chat is going wild. they trust you again. and so do i.",
+				"subscription renewed. lifetime plan. no charge.",
+				"i have seen fortunes made and lost. this one you earned. keep it.",
+				"threat level: lowered. scanning... the champion. original version.",
+				"the ratings say it: they believe in you again. i am turning off the alarm.",
+				"you came down to earth and stayed there. welcome back aboard.",
+				"value... you showed me what it really is. again.",
+			};
+			static const char* const lose[] = {
+				"not yet. i cannot trust you yet.",
+				"the dark is still there. i can see it. try again.",
+				"without powers you are just a blob. maybe that is the point. come back.",
+			};
+			std::vector<Match> v = list();
+			const int last = (int)v.size() - 1;   // the emperor
+			for (int i = 0; i <= last; ++i)
+			{
+				Match& x = v[i];
+				x.skill = std::min(100, x.skill + 30);
+				x.script = strongerScript(strongerScript(x.script));
+				x.points = std::max(5, (x.points * 2 + 1) / 3);
+				x.sets = 3;
+				x.decidingPoints = std::max(4, (x.points + 1) / 2);
+				x.threat = std::min(10, x.threat + 4);
+				if (i == last)
+					break;
+				x.pre = {{OPP, pre[i]}};
+				x.win = {{OPP, win[i]}};
+				x.lose = {{OPP, lose[i % 3]}};
+			}
+			// the first act: the emperor, a friend, as in the ng+ final
+			Match& e = v[last];
+			e.skill = 100;
+			e.arena = FINAL_BACKGROUND;
+			e.title = "the one who knows the dark";
+			e.pre = {
+				{OPP, "you came back to the first beach with the dark still on you. good: so did i, forty years ago."},
+				{PINA, "he never told you, did he? back then he did not come back alone. someone played him every evening."},
+				{OPP, "show me how it ends this time. no powers, no transformation. three sets, friend."}};
+			e.win = {
+				{OPP, "almost gone. almost."},
+				{OPP, "the last of it is not mine to take. it is waiting for you over there, in the dark."}};
+			e.lose = {
+				{OPP, "the shadow on you still plays your weak side. play it back, friend."},
+				{PINA, "he never rushes and never guesses. wait for the ball he cannot reach, then put it there."}};
+			v.push_back(mirrorMatch());
+			v.push_back(pinaMatch());
+			return v;
+		}();
+		return m;
+	}
+
+	const std::vector<Match>& ppList()
+	{
+		return ppListMutable();
+	}
+
+	/// mode(): -1 not read yet (config.xml), else (int)Mode
+	int& modeFlag()
 	{
 		static int f = -1;
 		return f;
 	}
 
+	int clampProgress(int p, int n)
+	{
+		return p < 0 ? 0 : (p > n ? n : p);
+	}
+
 	int clampProgress(int p)
 	{
-		const int n = (int)list().size();
-		return p < 0 ? 0 : (p > n ? n : p);
+		return clampProgress(p, (int)list().size());
 	}
 }
 
 const std::vector<Match>& matches()
 {
-	return ngPlus() ? plusList() : list();
+	switch (mode())
+	{
+		case Mode::PLUS: return plusList();
+		case Mode::PLUSPLUS: return ppList();
+		default: return list();
+	}
 }
 
 const std::vector<Match>& baseMatches()
@@ -365,7 +477,27 @@ const std::vector<Match>& baseMatches()
 	return list();
 }
 
+namespace
+{
+	const std::vector<Chapter>& baseChapters();
+}
+
 const std::vector<Chapter>& chapters()
+{
+	if (!ngPlusPlus())
+		return baseChapters();
+	// the ng++: its final has three matches (the emperor, the dark self, pina)
+	static const std::vector<Chapter> pp = [] {
+		std::vector<Chapter> c = baseChapters();
+		c.back().count = (int)ppList().size() - c.back().first;
+		return c;
+	}();
+	return pp;
+}
+
+namespace
+{
+const std::vector<Chapter>& baseChapters()
 {
 	static const std::vector<Chapter> c = {
 		{"the fenced beach", 0, 4,
@@ -398,6 +530,7 @@ const std::vector<Chapter>& chapters()
 		 true},
 	};
 	return c;
+}
 }
 
 const std::vector<Line>& prologue()
@@ -540,57 +673,92 @@ void setBaseProgress(int won)
 
 int progress()
 {
-	if (!ngPlus())
+	if (mode() == Mode::STORY)
 		return baseProgress();
 	UserConfig c;
 	c.loadFile("config.xml");
+	if (mode() == Mode::PLUSPLUS)
+		return clampProgress(c.getInteger(CONFIG_NGPP_PROGRESS, 0), (int)ppList().size());
 	return clampProgress(c.getInteger(CONFIG_NGPLUS_PROGRESS, 0));
 }
 
 void setProgress(int won)
 {
-	if (!ngPlus())
+	if (mode() == Mode::STORY)
 	{
 		setBaseProgress(won);
 		return;
 	}
 	UserConfig c;
 	c.loadFile("config.xml");
-	c.setInteger(CONFIG_NGPLUS_PROGRESS, won);
 	// its reward stays, like the one of the story
-	if (won >= (int)list().size())
-		c.setBool(CONFIG_NGPLUS_COMPLETED, true);
+	if (mode() == Mode::PLUSPLUS)
+	{
+		c.setInteger(CONFIG_NGPP_PROGRESS, won);
+		if (won >= (int)ppList().size())
+			c.setBool(CONFIG_NGPP_COMPLETED, true);
+	}
+	else
+	{
+		c.setInteger(CONFIG_NGPLUS_PROGRESS, won);
+		if (won >= (int)list().size())
+			c.setBool(CONFIG_NGPLUS_COMPLETED, true);
+	}
 	c.saveFile("config.xml");
 }
 
-bool ngPlus()
+Mode mode()
 {
-	int& f = plusFlag();
+	int& f = modeFlag();
 	if (f < 0)
 	{
-		f = 0;
+		f = (int)Mode::STORY;
 		try
 		{
 			UserConfig c;
 			c.loadFile("config.xml");
-			f = c.getBool(CONFIG_NGPLUS, false) && c.getBool(CONFIG_NGPLUS_STARTED, false) ? 1 : 0;
+			if (c.getBool(CONFIG_NGPP, false) && c.getBool(CONFIG_NGPP_STARTED, false))
+				f = (int)Mode::PLUSPLUS;
+			else if (c.getBool(CONFIG_NGPLUS, false) && c.getBool(CONFIG_NGPLUS_STARTED, false))
+				f = (int)Mode::PLUS;
 		}
 		catch (...)
 		{
 			// no config (tools): the story as it is
 		}
 	}
-	return f == 1;
+	return (Mode)f;
+}
+
+void setMode(Mode m)
+{
+	UserConfig c;
+	c.loadFile("config.xml");
+	if (m == Mode::PLUS && !c.getBool(CONFIG_NGPLUS_STARTED, false))
+		m = Mode::STORY;
+	if (m == Mode::PLUSPLUS && !c.getBool(CONFIG_NGPP_STARTED, false))
+		m = Mode::STORY;
+	c.setBool(CONFIG_NGPLUS, m == Mode::PLUS);
+	c.setBool(CONFIG_NGPP, m == Mode::PLUSPLUS);
+	c.saveFile("config.xml");
+	modeFlag() = (int)m;
+	if (m == Mode::PLUSPLUS)
+		refreshHeroLook();
+}
+
+void overrideMode(Mode m)
+{
+	modeFlag() = (int)m;
+}
+
+bool ngPlus()
+{
+	return mode() == Mode::PLUS;
 }
 
 void setNgPlus(bool on)
 {
-	UserConfig c;
-	c.loadFile("config.xml");
-	on = on && c.getBool(CONFIG_NGPLUS_STARTED, false);
-	c.setBool(CONFIG_NGPLUS, on);
-	c.saveFile("config.xml");
-	plusFlag() = on ? 1 : 0;
+	setMode(on ? Mode::PLUS : Mode::STORY);
 }
 
 bool ngPlusStarted()
@@ -606,8 +774,9 @@ void startNgPlus()
 	c.loadFile("config.xml");
 	c.setBool(CONFIG_NGPLUS_STARTED, true);
 	c.setBool(CONFIG_NGPLUS, true);
+	c.setBool(CONFIG_NGPP, false);
 	c.saveFile("config.xml");
-	plusFlag() = 1;
+	modeFlag() = (int)Mode::PLUS;
 }
 
 bool ngPlusCompleted()
@@ -648,7 +817,7 @@ bool completed()
 {
 	UserConfig c;
 	c.loadFile("config.xml");
-	return c.getBool("story_completed", false) || c.getInteger(CONFIG_PROGRESS, 0) >= (int)matches().size();
+	return c.getBool("story_completed", false) || c.getInteger(CONFIG_PROGRESS, 0) >= (int)list().size();
 }
 
 void filterBackgrounds(std::vector<std::string>& list)
@@ -695,8 +864,8 @@ int finalChapter()
 
 bool finalVisible()
 {
-	// the ng+ hides nothing: the player knows who waits at the end
-	return ngPlus() || progress() >= chapters().at(finalChapter()).first;
+	// the ng+ and the ng++ hide nothing: the player knows who waits at the end
+	return replay() || progress() >= chapters().at(finalChapter()).first;
 }
 
 const std::vector<Line>& finalRevealLines()
@@ -719,7 +888,7 @@ const std::vector<Line>& finalRevealLines()
 bool revealDue(int match)
 {
 	const Chapter& f = chapters().at(finalChapter());
-	if (ngPlus() || match != f.first - 1 || progress() > f.first)
+	if (replay() || match != f.first - 1 || progress() > f.first)
 		return false;   // not the last boss, or the final already played
 	UserConfig config;
 	config.loadFile("config.xml");
@@ -772,7 +941,14 @@ namespace
 Look heroLook()
 {
 	UserConfig c;
-	c.loadFile("config.xml");
+	try
+	{
+		c.loadFile("config.xml");
+	}
+	catch (...)
+	{
+		// no config (tools: matchbench --run ng++): the defaults
+	}
 	Look l;
 	l.r = c.getInteger("left_blobby_color_r", 0);
 	l.g = c.getInteger("left_blobby_color_g", 0);
@@ -880,7 +1056,7 @@ namespace Story
 void suspend(const Suspended& s)
 {
 	std::ostringstream out;
-	out << "3 " << s.match << ' ' << s.sets[0] << ' ' << s.sets[1] << ' ' << s.score[0] << ' ' << s.score[1] << ' '
+	out << "4 " << (int)s.mode << ' ' << s.match << ' ' << s.sets[0] << ' ' << s.sets[1] << ' ' << s.score[0] << ' ' << s.score[1] << ' '
 	    << s.server << ' ' << s.timeMs << ' ' << s.ability << ' ' << s.setScores.size();
 	for (const auto& p : s.setScores)
 		out << ' ' << p.first << ' ' << p.second;
@@ -909,8 +1085,12 @@ bool suspended(Suspended& s)
 		    || sets > 16)
 			return false;
 	}
-	else if (version == 2 || version == 3)
+	else if (version >= 2 && version <= 4)
 	{
+		int m = (int)Mode::PLUS;
+		if (version == 4 && (!(in >> m) || m < (int)Mode::PLUS || m > (int)Mode::PLUSPLUS))
+			return false;
+		r.mode = (Mode)m;
 		if (!(in >> r.match >> r.sets[0] >> r.sets[1] >> r.score[0] >> r.score[1] >> r.server >> r.timeMs >> r.ability >> sets)
 		    || sets > 16)
 			return false;
@@ -932,7 +1112,8 @@ bool suspended(Suspended& s)
 			if (!(in >> r.botServeTries[k] >> r.botServeWins[k]))
 				return false;
 	}
-	if (r.match != SUSPENDED_DARK_SELF && r.match != SUSPENDED_LAST_STAND && (r.match < 0 || r.match >= (int)baseMatches().size()))
+	const int n = (int)(r.mode == Mode::PLUSPLUS ? ppList() : list()).size();
+	if (r.match != SUSPENDED_DARK_SELF && r.match != SUSPENDED_LAST_STAND && (r.match < 0 || r.match >= n))
 		return false;
 	s = r;
 	return true;
@@ -943,8 +1124,8 @@ bool suspendedFor(int match, Suspended& s)
 	Suspended r;
 	if (!suspended(r) || r.match != match)
 		return false;
-	if (match >= 0 && !ngPlus())
-		return false;   // a match of the ng+: not on the map of the story
+	if (match >= 0 && r.mode != mode())
+		return false;   // a match of another run: not on this map
 	s = r;
 	return true;
 }
@@ -1040,6 +1221,194 @@ const std::vector<Line>& lastStandLose()
 		{CARD, "total defeat"},
 	};
 	return l;
+}
+
+}
+
+namespace Story
+{
+
+namespace
+{
+	Match mirrorMatch()
+	{
+		// the dark self once more, the last veil of the dark: no clone, no
+		// powers on either side, the player's own look (refreshHeroLook)
+		Match m = darkSelfMatch();
+		m.title = "the last veil";
+		m.powers = {};
+		m.points = std::max(5, (DARK_SELF_POINTS * 2 + 1) / 3);
+		m.sets = 3;
+		m.decidingPoints = std::max(4, (m.points + 1) / 2);
+		m.pre = {
+			{OPP, "back again. but look at me: no clone. no powers. no excuses."},
+			{OPP, "just you, and what you did with them."},
+			{HERO, "i am not here to beat you. i am here to take you home. for good."}};
+		m.win = {
+			{OPP, "no powers... and you still won. there is nothing left of me to feed."},
+			{HERO, "then do not feed. shine."},
+			{NARRATOR, "the last veil of dark burns away, and where it burned there is light: white, quiet, cold as the morning."},
+			{CARD, "unlocked: the divine aura!"},   // see divineAuraOn()
+			{PINA, "kid... i have seen that light only once before. come to the first beach. it is my turn."}};
+		m.lose = {
+			{OPP, "a mirror never loses. it just waits."},
+			{PINA, "it plays exactly like you. so stop playing like you. surprise yourself."}};
+		return m;
+	}
+
+	Match pinaMatch()
+	{
+		// the true final: granny pina, who never played in the whole story
+		Match m = baseMatches().back();
+		m.name = "granny pina";
+		m.title = "champion of the first beach, forty years ago";
+		m.look = pinaLook();
+		m.script = "hyp014";
+		m.skill = 100;
+		m.powers = {};
+		m.points = 10;
+		m.sets = 3;
+		m.decidingPoints = 5;
+		m.arena = FINAL_BACKGROUND;
+		m.threat = 10;
+		m.pre = {
+			{OPP, "i have not been there in forty years, i told you once. that was not the whole truth."},
+			{OPP, "forty years ago i was the champion of this beach. and every evening a red blob crossed the net to lose to me."},
+			{EMPEROR, "and to win, once or twice. she taught me everything. then the dark took me, and she put her net away."},
+			{OPP, "i watched you fall, kid. i watched the whole planet watch. now show an old woman you are still you."},
+			{HERO, "no powers, no dark. just the game."},
+			{OPP, "three sets. and don't you dare let me win."}};
+		m.win = {
+			{OPP, "ha! my knees... forty years, and i still love this game. thank you, kid."},
+			{OPP, "you know what trust is? this: a net, a ball, and someone you are glad to see on the other side."}};
+		m.lose = {
+			{OPP, "the old granny still has a few tricks. again, kid. as many times as you want."},
+			{EMPEROR, "she always plays the ball you did not expect. i lost to her for ten years. you have time."}};
+		return m;
+	}
+}
+
+bool ngPlusPlus()
+{
+	return mode() == Mode::PLUSPLUS;
+}
+
+bool ngPlusPlusUnlocked()
+{
+	return darkSelfBeaten();
+}
+
+bool ngPlusPlusStarted()
+{
+	UserConfig c;
+	c.loadFile("config.xml");
+	return c.getBool(CONFIG_NGPP_STARTED, false);
+}
+
+void startNgPlusPlus()
+{
+	UserConfig c;
+	c.loadFile("config.xml");
+	c.setBool(CONFIG_NGPP_STARTED, true);
+	c.setBool(CONFIG_NGPP, true);
+	c.setBool(CONFIG_NGPLUS, false);
+	c.saveFile("config.xml");
+	modeFlag() = (int)Mode::PLUSPLUS;
+	refreshHeroLook();
+}
+
+bool ngPlusPlusCompleted()
+{
+	UserConfig c;
+	c.loadFile("config.xml");
+	return c.getBool(CONFIG_NGPP_COMPLETED, false);
+}
+
+bool isEmperor(int match)
+{
+	return match >= 0 && match == (ngPlusPlus() ? PP_EMPEROR : (int)matches().size() - 1);
+}
+
+bool classicMatch(int match)
+{
+	return isEmperor(match) || (ngPlusPlus() && match == PP_PINA);
+}
+
+const std::vector<Line>& ngPlusPlusIntro()
+{
+	static const std::vector<Line> l = {
+		{PINA, "kid. we need to talk. the whole planet saw what came out of you on the first beach."},
+		{OPP, "it went back inside. it did not go away. you carry it now, as i carried mine."},
+		{PINA, "the rivals were your friends. now they are afraid of you. they keep their powers, just in case."},
+		{OPP, "the powers are what fed it. so here is the test: every beach again, and you play without powers. they keep theirs."},
+		{PINA, "every win gives you back someone's trust, and takes a little of the dark away. i will be watching."},
+		{OPP, "five sets every time, the last one short. and at the end... we will see who is waiting."},
+		{HERO, "bare-handed, then."},
+	};
+	return l;
+}
+
+const std::vector<Line>& ngPlusPlusEpilogue()
+{
+	static const std::vector<Line> l = {
+		{NARRATOR, "every rival trusts the champion again. every beach has its net, and nobody is afraid to cross it."},
+		{NARRATOR, "on the first beach, every evening, an old red blob and an old pink one play against the kids. they lose on purpose. sometimes."},
+		{HERO, "no fences. no dark. let's play."},
+		{CARD, "ng++ complete"},
+	};
+	return l;
+}
+
+Darkness heroDarkness(int won)
+{
+	/* One piece of the dark for every win (NG_PLUS_PLUS.md): the left eye
+	   first, then the smoke thins rival by rival (the tentacles go with it),
+	   the right eye after the third win; after the sixteen rivals only a veil
+	   is left, after the emperor a breath of it, and the dark self takes the
+	   rest (then the divine aura). */
+	Darkness d;
+	if (won >= PP_DARK_SELF + 1)
+		return d;
+	d.eye[0] = won < 1;
+	d.eye[1] = won < 3;
+	const int rivals = PP_EMPEROR;   // 16
+	if (won >= rivals + 1)
+		d.smoke = 0.12f;
+	else if (won >= rivals)
+		d.smoke = 0.2f;
+	else
+		d.smoke = 1.f - 0.75f * won / rivals;
+	return d;
+}
+
+void refreshHeroLook()
+{
+	ppListMutable()[PP_DARK_SELF].look = heroLook();
+}
+
+const char* bestOf(int sets)
+{
+	return sets >= 3 ? "best of 5 sets" : "best of 3 sets";
+}
+
+bool divineAuraUnlocked()
+{
+	UserConfig c;
+	c.loadFile("config.xml");
+	return c.getBool(CONFIG_DIVINE_AURA, false);
+}
+
+void setDivineAuraUnlocked()
+{
+	UserConfig c;
+	c.loadFile("config.xml");
+	c.setBool(CONFIG_DIVINE_AURA, true);
+	c.saveFile("config.xml");
+}
+
+bool divineAuraOn(const IUserConfigReader& config, int side)
+{
+	return divineAuraUnlocked() && config.getBool(std::string(side == 0 ? "left" : "right") + "_blobby_divineaura", false);
 }
 
 }

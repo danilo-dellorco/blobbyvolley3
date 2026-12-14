@@ -47,7 +47,9 @@ LocalGameState::~LocalGameState()
 		getApp().getRenderManager().setBlobSquash(side, 1.f, 1.f);
 		getApp().getRenderManager().setBlobClone(side, false, Vector2(), 0.f);
 		getApp().getRenderManager().setBlobAura(side, 0.f, Color(0, 0, 0));
+		getApp().getRenderManager().setBlobAuraEyes(side, DarkAura::EYES_BOTH);
 		getApp().getRenderManager().setBlobSuperAura(side, 0.f, Color(0, 0, 0));
+		getApp().getRenderManager().setBlobDivineAura(side, 0.f, Color(0, 0, 0));
 	}
 	getApp().getRenderManager().setHeavyBall(false);
 	getApp().getRenderManager().setSkyballMarker(false);
@@ -102,7 +104,7 @@ LocalGameState* LocalGameState::resumeStory(int storyMatch)
 
 bool LocalGameState::suspendable() const
 {
-	return !mLan && !mWatch && ((mStory >= 0 && Story::ngPlus()) || mDarkSelf);
+	return !mLan && !mWatch && ((mStory >= 0 && Story::replay()) || mDarkSelf);
 }
 
 bool LocalGameState::suspendNow() const
@@ -121,6 +123,7 @@ bool LocalGameState::suspendNow() const
 void LocalGameState::suspendMatch()
 {
 	Story::Suspended s;
+	s.mode = Story::mode();
 	s.match = mLastStand ? Story::SUSPENDED_LAST_STAND : mDarkSelf ? Story::SUSPENDED_DARK_SELF : mStory;
 	for (int side = 0; side < MAX_PLAYERS; ++side)
 	{
@@ -149,6 +152,7 @@ void LocalGameState::applyResume()
 		mSets[side] = s.sets[side];
 	mSetScores = s.setScores;
 	mMatch->setScore(s.score[LEFT_PLAYER], s.score[RIGHT_PLAYER]);
+	applySetPoints();   // the short deciding set of the ng++
 	mPrevScore[LEFT_PLAYER] = s.score[LEFT_PLAYER];
 	mPrevScore[RIGHT_PLAYER] = s.score[RIGHT_PLAYER];
 	mScoreSum = s.score[LEFT_PLAYER] + s.score[RIGHT_PLAYER];
@@ -291,7 +295,8 @@ void LocalGameState::init()
 		// (the endless mode: faster wave after wave)
 		config->setInteger("gamefps", mEndless ? Endless::gameFps() : 90);   // 120% (UiKit.h: SPEED_FPS, 75 = 100%)
 		scoreToWin = m.points;
-		if (mStory >= 0 && Story::isFinal(mStory))
+		// (and pina's final in the ng++)
+		if (mStory >= 0 && Story::classicMatch(mStory))
 		{
 			// his first half is the classic game too: no advanced serve, no
 			// rising tempo, on top of no powers above. Both come back on when
@@ -373,6 +378,29 @@ void LocalGameState::init()
 	if (mLastStand)
 		mDarkAura[LEFT_PLAYER] = false;   // the emperor has his own fire
 	mDarkAura[RIGHT_PLAYER] = !fixedOpponent() && Story::darkAuraOn(*config, RIGHT_PLAYER);
+	// the divine aura (the reward of the ng++): instead of the other auras and the glow
+	for (PlayerSide side : {LEFT_PLAYER, RIGHT_PLAYER})
+	{
+		mDivine[side] = !mLastStand && !(side == RIGHT_PLAYER && fixedOpponent()) && Story::divineAuraOn(*config, side);
+		if (mDivine[side])
+			mGlow[side] = mAura[side] = mDarkAura[side] = false;
+	}
+	// the ng++: the champion's own rewards are dark too; he wears what is left
+	// of the dark self's aura (one piece less with every win), the mirror all
+	// of it. Against pina the light of the divine aura instead
+	if (mStory >= 0 && Story::ngPlusPlus())
+	{
+		mGlow[LEFT_PLAYER] = mAura[LEFT_PLAYER] = mDivine[LEFT_PLAYER] = false;
+		mHeroDarkness = Story::heroDarkness(Story::progress());
+		mDarkAura[LEFT_PLAYER] = mHeroDarkness.any();
+		if (Story::isMirror(mStory))
+		{
+			Story::refreshHeroLook();
+			mDarkAura[RIGHT_PLAYER] = true;
+		}
+		if (mStory == Story::PP_PINA)
+			mDivine[LEFT_PLAYER] = true;   // whatever the editor says
+	}
 	if (mDarkSelf)
 	{
 		mSetsToWin = opponent().sets;
@@ -381,7 +409,8 @@ void LocalGameState::init()
 	if (mStory >= 0)
 	{
 		mSetsToWin = opponent().sets;
-		mPlusFinal = Story::ngPlus() && Story::isFinal(mStory);
+		// a match between friends: the ng+ final, the ng++ emperor and pina
+		mPlusFinal = Story::replay() && Story::classicMatch(mStory);
 	}
 	if (mLan)
 	{
@@ -393,6 +422,7 @@ void LocalGameState::init()
 			mGlow[side] = p.glow;
 			mAura[side] = p.aura;
 			mDarkAura[side] = p.darkAura;
+			mDivine[side] = false;   // (not in the LAN handshake yet)
 		}
 	}
 	Haptics::reloadSettings();
@@ -406,6 +436,9 @@ void LocalGameState::init()
 		leftPlayer.setOscillating(false);
 		rightPlayer.setOscillating(false);
 	}
+	// nor in the ng++ (the champion's rewards wait for the divine aura)
+	if (mStory >= 0 && Story::ngPlusPlus())
+		leftPlayer.setOscillating(false);
 	mHeroName = leftPlayer.getName();
 	if (mHeroName.empty() || mHeroName == "Left Player")
 		mHeroName = getIMGUI().getText(TextManager::TR_YOU);
@@ -607,8 +640,14 @@ void LocalGameState::init()
 				mMatch->abilities().setSideCooldownScale(LEFT_PLAYER, Story::EMPEROR_COOLDOWN_SCALE);   // (before: it scales them)
 				mMatch->abilities().setAbilities(LEFT_PLAYER, Story::emperorPowers());
 			}
+			// the ng++: the player plays bare-handed (the rivals keep theirs)
+			if (mStory >= 0 && !Story::heroPowers())
+			{
+				mMatch->abilities().setAbilities(LEFT_PLAYER, {});
+				mPick[LEFT_PLAYER] = -1;
+			}
 		}
-		mPicking = (mHuman[LEFT_PLAYER] || mHuman[RIGHT_PLAYER]) && !mLastStand;
+		mPicking = (mHuman[LEFT_PLAYER] || mHuman[RIGHT_PLAYER]) && !mLastStand && !(mStory >= 0 && !Story::heroPowers());
 	}
 	mChat.setup(QuickChat::enabled(*config), mLan.get(), mLanSide, mHuman, mTraining);
 	// the tap that started the match is not game input either
@@ -798,6 +837,9 @@ void LocalGameState::finishMatch()
 		else
 			Story::setLastStandUnlocked();
 	}
+	// the ng++ mirror beaten: the dark burns into light, the divine aura
+	if (mStory >= 0 && Story::isMirror(mStory) && mMatch->winningPlayer() == LEFT_PLAYER)
+		Story::setDivineAuraUnlocked();
 	if (mStatSide == NO_PLAYER)
 		return;
 	const PlayerSide other = mStatSide == LEFT_PLAYER ? RIGHT_PLAYER : LEFT_PLAYER;
@@ -2745,6 +2787,13 @@ State::Music LocalGameState::music() const
 		if (mWinner && mMatch->winningPlayer() == LEFT_PLAYER)
 			return Music::TRIUMPH;
 		return Music::DARK;   // the emperor's track, slowed down: his shadow, not him
+	}
+	// the ng++ mirror: the dark self's track
+	if (mStory >= 0 && Story::isMirror(mStory))
+	{
+		if (mWinner && mMatch->winningPlayer() == LEFT_PLAYER)
+			return Music::TRIUMPH;
+		return Music::DARK;
 	}
 	// the ng+ final: the emperor is a friend now, a match for the joy of it
 	if (mPlusFinal)
