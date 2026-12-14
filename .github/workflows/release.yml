@@ -96,10 +96,13 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
-
+      # the runner's preinstalled SDK (ANDROID_HOME), its sdkmanager
+      # (android-actions/setup-android asks for the removed package "tools")
       - name: SDK platform, NDK, CMake
-        run: sdkmanager "platforms;android-35" "ndk;28.2.13676358" "cmake;3.22.1"
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" --install "platforms;android-35" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
 
       - name: Release key
         env:
