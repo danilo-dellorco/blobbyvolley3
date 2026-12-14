@@ -40,6 +40,8 @@ if (-not (Test-Path "$root/engine/third_party/SDL2-src/CMakeLists.txt") -or
 }
 
 $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA/Android/Sdk" }
+# Windows here, Linux on CI (.github/workflows)
+$gradlew = if ($IsWindows -or $env:OS -eq "Windows_NT") { "./gradlew.bat" } else { "./gradlew" }
 $props = Join-Path $android "local.properties"
 if (-not (Test-Path $props)) {
     "sdk.dir=" + ($sdk -replace '\\', '/' -replace ':', '\:') | Set-Content -Encoding ascii $props
@@ -53,7 +55,7 @@ Push-Location $android
 try {
     # no stale APK from an earlier build can pass for this one
     Remove-Item -Force -ErrorAction SilentlyContinue "$android/app/build/outputs/apk/release/app-release.apk"
-    & ./gradlew.bat $task --console=plain
+    & $gradlew $task --console=plain
     if ($LASTEXITCODE) { throw "gradle $task failed" }
 }
 finally { Pop-Location }

@@ -10,19 +10,23 @@
 #   tools/build/build_linux.sh              release build, test cheats off
 #   tools/build/build_linux.sh --debug      test cheats on (story +1, unlock story)
 #   tools/build/build_linux.sh --package    also dist/out/blobby-linux-<version>.tar.gz
+#   tools/build/build_linux.sh --test       also builds blobby-abilitytest and runs it with
+#                                           no window and no sound (CI: .github/workflows/ci.yml)
 #   the binaries without --package: engine/build-linux/src/blobby (and blobby-server)
 #
-# Not verified on a Linux machine yet: this is the first run on it.
+# Built and tested on Linux by the CI (.github/workflows/ci.yml).
 
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cheats=OFF
 package=0
+test=0
 for arg in "$@"; do
 	case "$arg" in
 		--debug) cheats=ON ;;
 		--package) package=1 ;;
+		--test) test=1 ;;
 		*) echo "unknown argument: $arg" >&2; exit 2 ;;
 	esac
 done
@@ -46,6 +50,16 @@ cmake -S "$root/engine" -B "$build" "${generator[@]}" \
 
 echo "==> build"
 cmake --build "$build" --target blobby blobby-server --parallel
+
+if [ "$test" = 1 ]; then
+	echo "==> test (blobby-abilitytest)"
+	cmake --build "$build" --target blobby-abilitytest --parallel
+	# it reads the game data from data/ in the working folder, as the game does
+	run="$build/test-run"
+	mkdir -p "$run"
+	ln -sfn "$root/assets" "$run/data"
+	(cd "$run" && SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy "$build/src/blobby-abilitytest")
+fi
 
 if [ "$package" = 1 ]; then
 	out="$root/dist/out/blobby-linux-$version"

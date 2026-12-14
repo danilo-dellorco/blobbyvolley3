@@ -202,11 +202,15 @@ Requirements: Visual Studio with the *Desktop development with C++* workload (CM
 ```
 
 ### Linux
-Experimental: the CMake setup is there but has not been tested on a Linux machine yet. Requirements: CMake, a C++17 compiler, and the SDL2, PhysFS and zlib development packages.
+Requirements: CMake, a C++17 compiler, and the SDL2, PhysFS and zlib development packages (built and tested by the CI on Ubuntu 24.04).
 
 ```bash
 ./tools/build/build_linux.sh               # Builds blobby & blobby-server
+./tools/build/build_linux.sh --debug --test  # Also runs the ability tests (headless)
 ```
+
+### CI / CD
+Every push is built and tested on GitHub Actions (Linux with the tests, the Android TEST app, Windows). Pushing a tag `v<VERSION>` builds the signed APK and the Windows zip and publishes the release once approved. Setup of the release key: [doc/CI.md](doc/CI.md).
 
 ### Publishing a release
 With the APK and the Windows zip of the version in `VERSION` built, and the code pushed to `main`:

@@ -14,11 +14,14 @@ $tp = Join-Path $root "engine/third_party"
 $tmp = Join-Path ([IO.Path]::GetTempPath()) "blobby-deps"
 New-Item -ItemType Directory -Force $tp, $tmp | Out-Null
 
+# curl.exe on Windows (plain curl is an alias there), curl elsewhere (CI: Linux)
+$curl = if (Get-Command curl.exe -ErrorAction SilentlyContinue) { "curl.exe" } else { "curl" }
+
 function Fetch($url, $file) {
     $dst = Join-Path $tmp $file
     if (-not (Test-Path $dst)) {
         Write-Host "download $url"
-        curl.exe -sSL -o $dst $url
+        & $curl -sSfL -o $dst $url
         if ($LASTEXITCODE) { throw "download failed: $url" }
     }
     return $dst

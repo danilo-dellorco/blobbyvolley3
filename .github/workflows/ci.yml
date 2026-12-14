@@ -1,0 +1,104 @@
+# Builds and tests every push and every pull request.
+#   linux:   the game, the server and the ability tests (headless), tools/build/build_linux.sh --test
+#   android: the TEST app (debug, it.sixpain.blobby3.test), no signing key needed
+#   windows: the game and the server with MSVC (pull requests and main only: the slowest)
+# No secret is used here: the release key only lives in release.yml.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux build + tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build libsdl2-dev libphysfs-dev zlib1g-dev
+
+      - name: Cache third_party (Boost, SDL, PhysFS sources)
+        uses: actions/cache@v4
+        with:
+          path: engine/third_party
+          key: third-party-${{ hashFiles('tools/build/fetch_deps.ps1') }}
+
+      - name: Fetch dependencies
+        shell: pwsh
+        run: ./tools/build/fetch_deps.ps1
+
+      - name: Build and test
+        run: tools/build/build_linux.sh --debug --test
+
+  android:
+    name: Android TEST APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: SDK platform, NDK, CMake
+        run: sdkmanager "platforms;android-35" "ndk;28.2.13676358" "cmake;3.22.1"
+
+      - name: Cache third_party (Boost, SDL, PhysFS sources)
+        uses: actions/cache@v4
+        with:
+          path: engine/third_party
+          key: third-party-${{ hashFiles('tools/build/fetch_deps.ps1') }}
+
+      - name: Build
+        shell: pwsh
+        run: ./tools/build/build_android.ps1 --debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blobby3-test-apk
+          path: dist/out/blobby3-test.apk
+          retention-days: 14
+
+  windows:
+    name: Windows build
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: vcpkg (the baseline of engine/vcpkg.json)
+        shell: pwsh
+        run: |
+          git clone --quiet https://github.com/microsoft/vcpkg "$env:RUNNER_TEMP/vcpkg"
+          & "$env:RUNNER_TEMP/vcpkg/bootstrap-vcpkg.bat" -disableMetrics
+          "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Cache third_party (Boost)
+        uses: actions/cache@v4
+        with:
+          path: engine/third_party
+          key: third-party-win-${{ hashFiles('tools/build/fetch_deps.ps1') }}
+
+      - name: Build
+        shell: pwsh
+        run: ./tools/build/build_windows.ps1
