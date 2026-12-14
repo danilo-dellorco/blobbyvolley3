@@ -28,9 +28,12 @@ namespace
 	constexpr float CENTRE_DY = 104.f - 158.f;  // sprite centre - the blob's centre in it (152x208)
 	constexpr int MOTES = 7;
 	constexpr float EYE_DX = 13.f, EYE_DY = -14.f;   // the eyes on the face (DarkAura.cpp)
-	// the drawing's flat tones, each taking a trace of the blob's colour (auraart.py: DIVINE, DIVINE_HUE)
+	// the drawing's flat tones, each taking some of the blob's colour, lightened:
+	// the blurred edge mostly (a pink blob, a pink light), the white core a trace
+	// (auraart.py: DIVINE, DIVINE_HUE, DIVINE_LIGHTEN)
 	const int TONES[LEVELS][3] = {{101, 208, 251}, {218, 247, 253}, {218, 247, 253}};
-	constexpr float HUE = 0.1f;
+	const float HUE[LEVELS] = {0.7f, 0.1f, 0.1f};
+	constexpr float LIGHTEN = 0.4f;
 	// soft sprites drawn as a tint (their grey is the opacity) and added (the white
 	// glows): an angelic light (auraart.py: blend)
 	const float TINT_ALPHA[LEVELS] = {0.85f, 0.9f, 0.f};
@@ -45,7 +48,11 @@ namespace
 
 	Color tone(int level, const Color& blob)
 	{
-		auto ch = [](int base, int c) { return std::max(0, std::min(255, int((1.f - HUE) * base + HUE * c))); };
+		const float h = HUE[level];
+		auto ch = [h](int base, int c) {
+			const float light = c + (255 - c) * LIGHTEN;
+			return std::max(0, std::min(255, int((1.f - h) * base + h * light)));
+		};
 		return Color(ch(TONES[level][0], blob.r), ch(TONES[level][1], blob.g), ch(TONES[level][2], blob.b));
 	}
 

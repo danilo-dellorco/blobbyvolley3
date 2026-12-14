@@ -62,11 +62,11 @@ namespace
 		return Color(channel(blob.r), channel(blob.g), channel(blob.b));
 	}
 
-	/// the rim of the flames: a dark mauve (#4A3B47 on the sprite's grey),
-	/// leaning a little to the blob's hue
+	/// the rim of the flames: a dark mauve (#4A3B47 on the sprite's grey) that
+	/// takes a little of the blob's colour, darkened (auraart.py: DARK_RIM_HUE)
 	Color rimColour(const Color& blob)
 	{
-		auto ch = [](float base, int c) { return std::max(0, std::min(255, int(0.75f * base + 0.25f * 0.35f * c))); };
+		auto ch = [](float base, int c) { return std::max(0, std::min(255, int(0.7f * base + 0.3f * 0.55f * c))); };
 		return Color(ch(82.f, blob.r), ch(65.f, blob.g), ch(79.f, blob.b));
 	}
 	/// their fill: a dark plum smoke, nearly black at its edge (#1F181E on
