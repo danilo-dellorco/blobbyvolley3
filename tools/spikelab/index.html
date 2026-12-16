@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio schiacciate</title>
+<meta name="claude:search" content="Banco di prova statico per le super schiacciate di Blobby Volley 3: potere, clone ninja e battuta in salto. Si fissa il punto d'impatto (distanza dalla rete, altezza del salto, palla davanti alla testa, rincorsa, direzione) trascinando la palla sul campo o con i cursori, e si vedono le traiettorie del modello attuale e di quello proposto, con la rosa dell'imprevedibilità, i tempi di volo e se il difensore ci arriva. Cursori per ogni parametro, grafici e costanti C++ da copiare.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b1220;--panel:#271a2e;--line:#3d2b45;--ink:#f6ede4;--mute:#bba9b8;--sand:#f6c98a;--cur:#ff8a5c;--new:#4fd1c5;--warn:#ffd166;--bad:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{background:var(--bg)}
+body{color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(18px,3vw,36px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);font-weight:800}
+h2{font-size:24px;font-weight:800;margin-bottom:12px}
+h3{font-size:18px;font-weight:600}
+.top{padding-bottom:8px}
+.top p{color:var(--mute);margin:.5em 0 0;max-width:72ch}
+.court{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start;padding-top:12px}
+@media(max-width:980px){.court{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:10px;align-items:center}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{font:800 15px Nunito,sans-serif;color:var(--mute);background:none;border:0;border-radius:9px;padding:8px 13px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sand);color:#2a1a10}
+.seg button:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid var(--new);outline-offset:2px}
+canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:14px;background:#f7d79a;touch-action:none;cursor:grab;box-shadow:0 0 0 6px #2f2036,0 14px 40px rgba(0,0,0,.45)}
+.hint{color:var(--mute);font-size:14px;margin:10px 0 0}
+.nudge{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:12px}
+.nudge div{display:flex;gap:6px;align-items:center}
+.nudge span{color:var(--mute);font-size:14px;margin-right:4px}
+.nudge .btn{min-width:48px;min-height:48px;font-size:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.btn{font:800 15px Nunito,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+.btn:active{filter:brightness(1.25)}
+.cmp{margin-top:14px;overflow-x:auto}
+.cmp table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.cmp th,.cmp td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.cmp th:first-child,.cmp td:first-child{text-align:left;color:var(--mute);font-weight:600}
+.cmp thead th{font:800 15px Nunito,sans-serif}
+.cmp .c{color:var(--cur)}.cmp .n{color:var(--new)}
+.cmp td small{color:var(--mute);font-size:13px}
+.why{color:var(--warn);font-size:14px;margin-top:6px}
+aside{display:flex;flex-direction:column;gap:12px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px}
+summary{cursor:pointer;font:800 17px "Baloo 2",Nunito,sans-serif;padding:8px 0;list-style:none;display:flex;justify-content:space-between;gap:8px}
+summary::after{content:"–";color:var(--mute)}
+details:not([open]) summary::after{content:"+"}
+.sl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;margin:8px 0 2px;font-size:14px;align-items:baseline}
+.sl .lab{color:var(--mute);flex:1 1 60%}
+.sl output{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;flex:none}
+.sl input{flex:1 1 100%;width:100%;accent-color:var(--sand);height:28px;margin:0}
+.ck{display:flex;gap:10px;align-items:center;font-size:14px;margin:10px 0;min-height:28px;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:var(--sand);flex:none}
+.lbl{font-size:14px;color:var(--mute);margin:12px 0 6px}
+.note{font-size:13px;color:var(--warn);margin:6px 0 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row .btn{min-height:40px;font-size:14px}
+.charts .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.charts .grid{grid-template-columns:minmax(0,1fr)}}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.chart p{margin:2px 0 8px;color:var(--mute);font-size:14px}
+.chart svg{width:100%;height:210px;display:block}
+.chart text{font:12px Nunito,sans-serif;fill:var(--mute)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:12px}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.split ul{margin:0;padding-left:1.1em;color:var(--mute)}
+.split li{margin:.35em 0}
+.split li b{color:var(--ink)}
+pre{overflow-x:auto;background:#140d18;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:13px;line-height:1.45;color:#e9dccf;max-height:420px}
+</style>
+</head>
+<body>
+
+<header class="band top"><div class="wrap">
+<h1>Laboratorio schiacciate</h1>
+<p>Fissa il punto d'impatto e guarda dove va la palla. In <b style="color:var(--cur)">arancio</b> il gioco di oggi (<code>fastShot</code> / <code>serveShot</code>), in <b style="color:var(--new)">verde acqua</b> la proposta: la linea piena è il colpo neutro, quelle sottili sono le varianti dovute all'imprevedibilità.</p>
+</div></header>
+
+<main class="band court wrap">
+<section>
+  <div class="bar">
+    <div class="seg" id="seg-mode" role="group" aria-label="Colpo"><button data-v="power">Potere</button><button data-v="clone">Clone</button><button data-v="serve">Battuta</button></div>
+    <div class="seg" id="seg-pre" role="group" aria-label="Posizioni"><button data-d="45">Sotto rete</button><button data-d="180">Metà campo</button><button data-d="330">Fondo</button></div>
+  </div>
+  <canvas id="cv" tabindex="0" aria-label="Campo: trascina la palla per spostare l'impatto, il blob blu per spostare il difensore"></canvas>
+  <div class="nudge">
+    <div><span>Palla</span><button class="btn" data-n="d,5" aria-label="Palla più lontana dalla rete">◀</button><button class="btn" data-n="d,-5" aria-label="Palla più vicina alla rete">▶</button><button class="btn" data-n="lift,5" aria-label="Salto più alto">▲</button><button class="btn" data-n="lift,-5" aria-label="Salto più basso">▼</button></div>
+    <div><span>Difensore</span><button class="btn" data-n="defX,-10" aria-label="Difensore verso la rete">◀</button><button class="btn" data-n="defX,10" aria-label="Difensore verso il fondo">▶</button></div>
+  </div>
+  <p class="hint">Tocca o trascina nella metà sinistra per spostare la <b>palla</b> (distanza dalla rete e altezza del salto), nella metà destra per spostare il <b>difensore</b>. Oppure usa i pulsanti. La fascia sotto il difensore indica fin dove arriva prima che la palla tocchi terra.</p>
+  <div class="cmp" id="cmp"></div>
+  <div class="why" id="why"></div>
+</section>
+
+<aside>
+  <details open><summary>Impatto</summary><div id="g-hit"></div>
+    <div class="lbl">Direzione premuta</div>
+    <div class="seg" id="seg-dir" role="group" aria-label="Direzione"><button data-v="-1">Indietro</button><button data-v="0">Nessuna</button><button data-v="1">Verso la rete</button></div>
+  </details>
+  <details open><summary>Vista</summary><div id="g-view"></div>
+    <div class="row"><button class="btn" id="replay">Riproduci</button></div></details>
+  <details open><summary id="t-title">Proposta</summary>
+    <label class="ck" id="same-wrap"><input type="checkbox" id="c-clone-same"> Il clone usa gli stessi valori del potere</label>
+    <div id="g-type"></div>
+    <p class="note" id="same-note" hidden>Stai modificando i valori del potere: il clone li usa uguali.</p>
+    <div class="row"><button class="btn" id="rst-type">Ripristina questo colpo</button></div></details>
+  <details><summary>Proposta · comune a tutti i colpi</summary><div id="g-shared"></div>
+    <div class="row"><button class="btn" id="rst-all">Ripristina tutto</button></div></details>
+</aside>
+</main>
+
+<section class="band charts"><div class="wrap">
+  <h2 id="ch-title">Come cambia con la distanza dalla rete</h2>
+  <div class="legend"><span><i style="background:var(--cur)"></i>Attuale</span><span><i style="background:var(--new)"></i>Proposta, colpo neutro</span><span><i style="background:rgba(79,209,197,.3);height:10px"></i>Proposta, estremi dell'imprevedibilità</span></div>
+  <div class="grid">
+    <div class="chart"><h3>Velocità della palla</h3><p>× il colpo normale</p><svg id="ch-speed"></svg></div>
+    <div class="chart"><h3>Tempo di volo</h3><p>ms dall'impatto a terra</p><svg id="ch-time"></svg></div>
+    <div class="chart"><h3>Punto di atterraggio</h3><p>px oltre la rete (400 = muro di fondo)</p><svg id="ch-land"></svg></div>
+  </div>
+  <p class="hint">I grafici usano l'impatto impostato (salto, palla davanti alla testa, rincorsa, direzione) e cambiano solo la distanza dalla rete.</p>
+</div></section>
+
+<section class="band"><div class="wrap split">
+  <div>
+    <h2>Cosa fa la proposta</h2>
+    <ul>
+      <li><b>La forza dipende dalla distanza.</b> Entro «piena potenza» dalla rete il colpo va alla velocità massima, poi cala fino al valore «da lontano».</li>
+      <li><b>Da lontano può salire di più.</b> Da fondo campo il colpo deve passare sopra la rete: può partire più in alto, poi la rotazione lo fa scendere.</li>
+      <li><b>Il volo minimo cresce con la distanza.</b> Da lontano il risolutore non può scegliere traiettorie più rapide del volo minimo.</li>
+      <li><b>Palla presa alta: colpo teso.</b> Più il centro della palla è sopra la linea che passa appena la rete, meno conta la distanza: da fondo campo una battuta presa in alto va tesa e veloce, presa bassa diventa un pallonetto.</li>
+      <li><b>Lob forte contro il muro.</b> Da lontano, se il difensore aspetta a rete, il colpo diventa un lob veloce che passa sopra la zona del muro e cade in fondo prima che lui torni. Anche con il difensore in fondo ogni tanto parte a sorpresa, più spesso più si è lontani.</li>
+      <li><b>Imprevedibilità.</b> Il punto di mira si sposta a caso di ± px e la velocità di ± %. Vale anche per la battuta.</li>
+      <li><b>Reazione garantita.</b> Se il difensore non può arrivarci (reazione + corsa a 4,5 px a passo), il colpo viene rallentato o spostato verso di lui.</li>
+      <li><b>Il clone è uguale al potere.</b> Stessa formula e, di base, stessi valori.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Costanti per il gioco</h2>
+    <div class="row" style="margin:0 0 10px"><button class="btn" id="copy">Copia</button><span id="copied" class="hint" style="margin:0;align-self:center"></span></div>
+    <pre id="export"></pre>
+  </div>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+// --- engine constants (GameConstants.h, Serve.h, Abilities.h) ---
+const G=0.287,BCV=Math.sqrt(0.75*800*G),GMAX=500,GP=500-89/2,US=19,UR=25,LS=13,LR=33,R=31.5,NX=400,NT=284,NR=7,SPD=4.5,JUMP=-15.1;
+const STDLIFT=185,MAXJ=GP-206.375,BGRAV=JUMP*JUMP/MAXJ,BUF=BGRAV/2,FPS=75,SMASHY=GP-US-UR-R-150;
+const clamp01=v=>Math.max(0,Math.min(1,v)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,rand=(a,b)=>a+Math.random()*(b-a);
+
+const DEF={
+  shared:{near:60,far:330,curve:1,climb:20,fair:1,react:200,reach:45,blockZone:120},
+  power:{speedNear:1.6,speedFar:1.0,flightNear:200,flightFar:520,jumpBonus:0.12,keep:300,minLow:130,minHigh:65,maxX:375,bias:35,deltaNear:60,deltaFar:110,jitter:0.08,highFull:60,highGain:0.6,lobMinDist:150,lobChance:0.35,lobSpeed:1.3,lobSpread:90,lobTight:3},
+  clone:{same:1,speedNear:1.6,speedFar:1.0,flightNear:200,flightFar:520,jumpBonus:0.12,keep:300,minLow:130,minHigh:65,maxX:375,bias:35,deltaNear:60,deltaFar:110,jitter:0.08,highFull:60,highGain:0.6,lobMinDist:150,lobChance:0.35,lobSpeed:1.3,lobSpread:90,lobTight:3},
+  serve:{speedNear:1.35,speedFar:1.05,flightNear:240,flightFar:560,jumpBonus:0.12,keep:400,minLow:150,minHigh:95,maxX:370,bias:90,deltaNear:90,deltaFar:150,jitter:0.08,highFull:60,highGain:0.85,lobMinDist:150,lobChance:0.3,lobSpeed:1.25,lobSpread:90,lobTight:3},
+  hit:{d:120,lift:185,dx:16,run:0,dir:0,fall:12,defX:600},
+  view:{spread:1,loop:1,slow:1,fanCur:0,fanNew:0},
+  ui:{mode:'power'}
+};
+const KEY='bv3-spike-lab-v5';
+const P=JSON.parse(JSON.stringify(DEF));
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)for(const g in DEF)Object.assign(P[g],s[g]||{});}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const prm=t=>t==='clone'&&P.clone.same?P.power:P[t];
+
+// --- flight simulation, as DuelMatch::simulateSpikeLanding (attacker on the left) ---
+function simulate(pos,v,gf,path){
+  const g=G*gf;let x=pos.x,y=pos.y,vx=v.x,vy=v.y;
+  if(path)path.push([x,y]);
+  for(let t=1;t<=300;t++){
+    y+=0.5*g+vy;x+=vx;vy+=g;
+    if(path)path.push([x,y]);
+    if(x-R<=0||x+R>=800)return{valid:false,steps:t};
+    const inZone=Math.abs(x-NX)<R+NR+4,onTop=Math.hypot(x-NX,y-NT)<R+NR+4;
+    if((inZone&&y>NT)||onTop)return{valid:false,steps:t};
+    if(y+R>=GMAX){const past=x-NX;return past>R?{valid:true,land:past,steps:t}:{valid:false,steps:t};}
+  }
+  return{valid:false,steps:300};
+}
+function flightSteps(pos,v,gf){const g=G*gf;let y=pos.y,vy=v.y;for(let t=1;t<=300;t++){y+=0.5*g+vy;vy+=g;if(y+R>=GMAX)return t;}return 300;}
+// DuelMatch::solveBestSpike (angles -0.2 .. 0.755), plus an optional fairness
+// cost and, for the proposal, a wider climb (aMin) from far away
+function solve(pos,base,baseG,target,minSteps,ks,spins,penalty,fair,aMin=-0.2){
+  let best=null,fb=null;
+  for(const k of ks)for(const s of spins)for(let a=aMin;a<=0.755;a+=0.04){
+    const v={x:base*k*Math.cos(a),y:base*k*Math.sin(a)},g=baseG*s,r=simulate(pos,v,g);
+    if(!r.valid)continue;
+    let score=Math.abs(r.land-target)+(1-k)*penalty;
+    if(fair)score+=fair(r);
+    const c={v,g,land:r.land,steps:r.steps,k,score};
+    if(r.steps>=minSteps&&(!best||score<best.score))best=c;
+    if(!fb||score<fb.score)fb=c;
+  }
+  return best||fb;
+}
+function attackWhy(h){
+  if(h.onGround)return'a terra';
+  if(h.lift<70)return'salto troppo basso';
+  if(h.dx<-6)return'palla dietro';
+  if(h.ballY>h.blobY)return'palla troppo bassa';
+  if(h.vel.x<-2)return'giocata all\'indietro';
+  return'';
+}
+// --- the game today: DuelMatch::fastShot / serveShot ---
+function curTarget(dx,lift,inputDir,serve){
+  const dxN=clamp(dx/32,-0.5,1),lN=clamp01(lift/150);
+  const minX=serve?160+(95-160)*lN:130+(65-130)*lN,maxX=serve?370:375;
+  let t=minX+(maxX-minX)*clamp01(0.65-0.65*dxN);
+  if(inputDir>0)t-=35;else if(inputDir<0)t+=35;
+  return clamp(t,minX,maxX);
+}
+function shotCur(type,h){
+  const lN=clamp01(h.lift/150),rN=clamp01(h.runup/4.5);
+  if(type!=='serve'){
+    const why=attackWhy(h);if(why)return{ok:false,why};
+    const baseMax=type==='clone'?1.35:1.6;
+    const base=Math.hypot(h.vel.x,h.vel.y)*baseMax*(0.88+0.07*lN+0.05*rN);
+    const target=curTarget(h.dx,h.lift,h.inputDir,false);
+    const f=solve(h.pos,base,1,target,25,[1,.96,.92,.86,.8],[1,1.25,1.5,1.7],100,null);
+    return f?{ok:true,...f,target,base}:{ok:false,why:'nessun volo oltre la rete'};
+  }
+  const fN=clamp01((h.fall-4)/10);
+  let s=clamp(1.15+0.08*lN+0.08*rN+0.02*fN,1.15,1.3);
+  if(h.vel.x<0)s=Math.min(s,1);
+  while(s>0.9&&flightSteps(h.pos,{x:h.vel.x*s,y:h.vel.y*s},1.1)<20)s-=0.02;
+  const out={x:h.vel.x*s,y:h.vel.y*s};
+  if(out.x<=0.5)return{ok:false,why:'non in avanti'};
+  const base=Math.hypot(out.x,out.y),target=curTarget(h.dx,h.lift,h.inputDir,true);
+  const f=solve(h.pos,base,1.1,target,24,[1,.96,.92,.86],[1,1.25,1.5,1.7],400,null);
+  return f?{ok:true,...f,target,base}:{ok:false,why:'nessun volo oltre la rete'};
+}
+// --- the proposal ---
+function distT(d){const S=P.shared;return Math.pow(clamp01((d-S.near)/Math.max(1,S.far-S.near)),S.curve);}
+function shotNew(type,h,rnd){
+  const T=prm(type),S=P.shared,d=NX-h.pos.x,t=distT(d);
+  // from far, the strong lob: always when the defender already waits at the
+  // net (it punishes the early block), else now and then (lobChance, more
+  // the farther away): standing deep no longer covers everything
+  const atNet=h.defX-NX<S.blockZone,lobP=d>=T.lobMinDist?(atNet?1:T.lobChance*t):0;
+  if((rnd[2]==null?0.5:rnd[2])<lobP&&(type==='serve'||!attackWhy(h))){const L=lobShot(h,rnd,T);if(L)return L;}
+  // met high (the ball well above the line that just clears the net) a fast,
+  // flat ball goes over: the distance costs less pace there (te < t)
+  const above=(NT-R-NR-4)-h.ballY,te=t*(1-clamp01(above/Math.max(1,T.highFull))*T.highGain);
+  if(type!=='serve'){const why=attackWhy(h);if(why)return{ok:false,why};}
+  else if(h.vel.x<=0.3)return{ok:false,why:'non in avanti'};
+  const lN=clamp01(h.lift/150),rN=clamp01(h.runup/4.5);
+  const bonus=1-T.jumpBonus+T.jumpBonus*(0.58*lN+0.42*rN);
+  const base=BCV*lerp(T.speedNear,T.speedFar,te)*bonus*(1+rnd[0]*T.jitter);
+  const minSteps=Math.round(lerp(T.flightNear,T.flightFar,te)*FPS/1000);
+  const minX=lerp(T.minLow,T.minHigh,lN),maxX=Math.max(minX,T.maxX);
+  const dxN=clamp(h.dx/32,-0.5,1);
+  let target=minX+(maxX-minX)*clamp01(0.65-0.65*dxN)-h.inputDir*T.bias+rnd[1]*lerp(T.deltaNear,T.deltaFar,t);
+  target=clamp(target,minX,maxX);
+  const react=S.react*FPS/1000;
+  const fair=S.fair?r=>Math.max(0,react+Math.max(0,Math.abs(NX+r.land-h.defX)-S.reach)/SPD-r.steps)*40:null;
+  const aMin=-0.2-S.climb*Math.PI/180*te;
+  const f=solve(h.pos,base,type==='serve'?1.1:1,target,minSteps,[1,.96,.92,.88,.84,.8,.75,.7,.65],[1,1.25,1.5,1.7],T.keep,fair,aMin);
+  return f?{ok:true,...f,target,base,fam:'spike'}:{ok:false,why:'nessun volo oltre la rete'};
+}
+// the strong lob: over the block (the whole flight above where a blob at the
+// net reaches), deep in the court, the shortest flight that does it (lobSpeed
+// is the most it may be hit with)
+function lobShot(h,rnd,T){
+  const base=BCV*T.lobSpeed*(1+rnd[0]*T.jitter),target=clamp(T.maxX-15-(rnd[1]+1)/2*T.lobSpread,150,385);
+  let best=null;
+  for(const k of [1,.92,.85,.78,.72,.66,.6,.55,.5])for(const sp of [1,1.25,1.5,1.7])for(let a=-1.25;a<=0.1;a+=0.03){
+    const v={x:base*k*Math.cos(a),y:base*k*Math.sin(a)},path=[],res=simulate(h.pos,v,sp,path);
+    if(!res.valid||blockable(path))continue;
+    // as tight as it gets over the block: the shorter flight wins (lobTight per step)
+    const score=Math.abs(res.land-target)+res.steps*T.lobTight;
+    if(!best||score<best.score)best={v,g:sp,land:res.land,steps:res.steps,k,score};
+  }
+  return best&&{ok:true,...best,target,base,fam:'lob'};
+}
+// a blob waiting at the net (on the ground or jumping) reaches every ball that
+// passes close behind it lower than its top of jump plus the ball
+const BLOCK_X0=NX+NR,BLOCK_X1=NX+NR+LR+UR+R,BLOCK_TOP=GP-206.375-US-UR-R;
+const blockable=path=>path.some(([x,y])=>x>BLOCK_X0&&x<BLOCK_X1&&y>BLOCK_TOP);
+const shot=(model,type,h,rnd)=>model==='cur'?shotCur(type,h):shotNew(type,h,rnd||[rand(-1,1),rand(-1,1),Math.random()]);
+function reactMs(s,defX){return Math.round((s.steps-Math.max(0,Math.abs(NX+s.land-defX)-P.shared.reach)/SPD)*1000/FPS);}
+
+
+// the hit set by the controls: the blob at the top of its jump, the ball on its head
+function hitFrom(H,d){
+  d=d==null?H.d:d;
+  const ballX=NX-d,bx=clamp(ballX-H.dx,0,NX-NR-LR),dx=ballX-bx,by=GP-H.lift;
+  const cy=by-US-Math.sqrt(56*56-Math.min(55,Math.abs(dx))**2),cx=bx+dx;
+  const n=Math.hypot(cx-bx,cy-(by-US)),vel={x:(cx-bx)/n*BCV,y:(cy-(by-US))/n*BCV};
+  return{pos:{x:cx+vel.x,y:cy+vel.y},contact:{x:cx,y:cy},blob:{x:bx,y:by},vel,dx,lift:H.lift,runup:H.run,inputDir:H.dir,ballY:cy,blobY:by,onGround:H.lift<4,fall:H.fall,defX:H.defX};
+}
+
+// --- controls ---
+const fmt=(v,u)=>u==='°'?Math.round(v)+'°':u==='×'?v.toFixed(2)+'×':u==='± %'?'± '+Math.round(v*100)+'%':u===''?(+v).toFixed(2):`${Math.round(v)} ${u}`;
+const SHARED=[['near','Piena potenza fino a',0,200,5,'px dalla rete'],['far','Potenza minima da',150,400,5,'px dalla rete'],['curve','Curva del calo (1 = lineare)',0.4,2.5,0.05,''],['climb','Salita in più concessa da lontano',0,40,1,'°'],['react','Reazione garantita',0,400,10,'ms'],['reach','Portata del difensore',0,80,1,'px'],['blockZone','Difensore «a muro» se entro',40,250,5,'px dalla rete']];
+const TYPE=[['speedNear','Velocità vicino alla rete',0.8,2.2,0.01,'×'],['speedFar','Velocità da lontano',0.8,2.2,0.01,'×'],['flightNear','Volo minimo vicino',150,900,10,'ms'],['flightFar','Volo minimo da lontano',150,900,10,'ms'],['jumpBonus','Peso di salto e rincorsa',0,0.3,0.01,''],['keep','Quanto tiene la velocità (contro la precisione)',0,800,10,'punti'],['minLow','Atterraggio più corto, salto basso',40,320,5,'px'],['minHigh','Atterraggio più corto, salto alto',40,320,5,'px'],['maxX','Atterraggio più lungo',250,385,5,'px'],['bias','Spostamento con la direzione',0,150,5,'px'],['deltaNear','Imprevedibilità vicino',0,300,5,'± px'],['deltaFar','Imprevedibilità da lontano',0,300,5,'± px'],['jitter','Variazione di velocità',0,0.2,0.01,'± %'],['highFull','Palla alta: piena spinta oltre la linea della rete di',10,120,5,'px'],['highGain','Palla alta: quanto annulla il calo da lontano',0,1,0.05,''],['lobMinDist','Lob forte possibile da',0,390,5,'px dalla rete'],['lobChance','Lob forte a sorpresa (da lontano)',0,1,0.05,''],['lobSpeed','Lob forte: velocità massima',0.7,1.6,0.01,'×'],['lobSpread','Lob forte: variazione di profondità',0,200,5,'px'],['lobTight','Lob forte: quanto deve essere teso',0,10,0.25,'']];
+const HIT=[['d','Distanza dalla rete',20,395,1,'px',''],['lift','Altezza del salto',0,206,1,'px',''],['dx','Palla davanti alla testa',-10,45,1,'px',''],['run','Rincorsa',0,4.5,4.5,'px/passo',''],['fall','Velocità di caduta del lancio',2,16,0.5,'px/passo','serve'],['defX','Difensore a',440,800,5,'px dal muro sinistro','']];
+const VIEW=[['slow','Velocità di riproduzione',0.1,1,0.05,'×']];
+const VCHK=[['spread','Mostra le varianti dell\'imprevedibilità'],['loop','Riproduci in continuo'],['fanCur','Ventaglio da tutte le distanze: attuale'],['fanNew','Ventaglio da tutte le distanze: proposta']];
+
+function sliders(el,group,spec){
+  el.innerHTML=spec.map(([k,l,mi,ma,st,u,show])=>`<label class="sl" data-show="${show||''}"><span class="lab">${l}</span><output id="o-${group}-${k}"></output><input type="range" id="p-${group}-${k}" min="${mi}" max="${ma}" step="${st}"></label>`).join('');
+  for(const [k,,,,,u] of spec){
+    const i=$(`#p-${group}-${k}`),o=$(`#o-${group}-${k}`);
+    i.value=P[group][k];o.textContent=fmt(+i.value,u);
+    i.addEventListener('input',()=>{P[group][k]=+i.value;o.textContent=fmt(+i.value,u);changed(group);});
+  }
+}
+function setSlider(group,k,v){P[group][k]=v;const i=$(`#p-${group}-${k}`);if(i){i.value=v;const sp=[...HIT,...VIEW].find(s=>s[0]===k);$(`#o-${group}-${k}`).textContent=fmt(+i.value,sp?sp[5]:'');}}
+function checks(el,group,spec){
+  el.insertAdjacentHTML('beforeend',spec.map(([k,l])=>`<label class="ck"><input type="checkbox" id="c-${group}-${k}"> ${l}</label>`).join(''));
+  for(const [k] of spec){const i=$(`#c-${group}-${k}`);i.checked=!!P[group][k];i.addEventListener('change',()=>{P[group][k]=i.checked?1:0;changed(group);});}
+}
+function renderType(){
+  const m=P.ui.mode,grp=m==='clone'&&P.clone.same?'power':m;
+  $('#t-title').textContent='Proposta · '+({power:'potere',clone:'clone',serve:'battuta in salto'})[m];
+  $('#same-wrap').hidden=m!=='clone';$('#same-note').hidden=!(m==='clone'&&P.clone.same);
+  $('#c-clone-same').checked=!!P.clone.same;
+  sliders($('#g-type'),grp,TYPE);
+}
+$('#c-clone-same').addEventListener('change',e=>{P.clone.same=e.target.checked?1:0;if(!P.clone.same)for(const [k] of TYPE)P.clone[k]=P.power[k];renderType();changed();});
+function visibility(){
+  document.querySelectorAll('[data-show]').forEach(e=>{const s=e.dataset.show;e.hidden=!(s===''||s===P.ui.mode);});
+  document.querySelectorAll('#seg-mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===P.ui.mode));
+  document.querySelectorAll('#seg-dir button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===P.hit.dir));
+}
+let chartTimer=0,res=null;
+function changed(group){
+  save();visibility();res=null;fanCache=null;
+  if(group!=='view'){play=0;}
+  if(group!=='view'&&!(group==='hit'&&dragging)){clearTimeout(chartTimer);chartTimer=setTimeout(charts,150);}
+  exportText();table();
+}
+$('#seg-mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.ui.mode=b.dataset.v;renderType();changed();charts();});
+$('#seg-dir').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.hit.dir=+b.dataset.v;changed('hit');});
+$('#seg-pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setSlider('hit','d',+b.dataset.d);changed('hit');});
+$('#rst-type').addEventListener('click',()=>{const m=P.ui.mode,grp=m==='clone'&&P.clone.same?'power':m;Object.assign(P[grp],DEF[grp]);renderType();changed();});
+$('#rst-all').addEventListener('click',()=>{for(const g of ['shared','power','clone','serve'])Object.assign(P[g],DEF[g]);renderType();sliders($('#g-shared'),'shared',SHARED);checks($('#g-shared'),'shared',[['fair','Garantisci la reazione (rallenta o sposta i colpi irraggiungibili)']]);changed();});
+$('#replay').addEventListener('click',()=>{play=0;});
+
+// --- the shots for the current settings ---
+const SPREAD=[];for(const a of [-1,-0.5,0,0.5,1])for(const b of [-1,-0.5,0.5,1])SPREAD.push([a,b,((SPREAD.length*7)%20+0.5)/20]);
+function results(){
+  if(res)return res;
+  const type=P.ui.mode,h=hitFrom(P.hit);
+  const path=s=>{if(!s.ok)return s;const p=[];simulate(h.pos,s.v,s.g,p);return{...s,path:p};};
+  const cur=path(shotCur(type,h)),nw=path(shotNew(type,h,[0,0]));
+  const spread=P.view.spread&&nw.ok?SPREAD.map(r=>path(shotNew(type,h,r))).filter(s=>s.ok):[];
+  res={h,cur,nw,spread};
+  return res;
+}
+let fanCache=null;
+function fan(){
+  if(fanCache)return fanCache;
+  fanCache={cur:[],nw:[]};
+  for(let d=40;d<=360;d+=40){
+    const h=hitFrom(P.hit,d);
+    for(const [k,f] of [['cur',x=>shotCur(P.ui.mode,x)],['nw',x=>shotNew(P.ui.mode,x,[0,0])]]){
+      if(!P.view[k==='cur'?'fanCur':'fanNew'])continue;
+      const s=f(h);if(!s.ok)continue;const p=[];simulate(h.pos,s.v,s.g,p);fanCache[k].push({path:p,s});
+    }
+  }
+  return fanCache;
+}
+
+// --- drawing ---
+const cv=$('#cv'),ctx=cv.getContext('2d');
+function circle(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+function blobShape(x,y,grow){
+  ctx.beginPath();ctx.arc(x,y+LS,LR+grow,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(x,y-US,UR+grow,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(x-UR-grow,y-US);ctx.lineTo(x+UR+grow,y-US);ctx.lineTo(x+LR+grow,y+LS);ctx.lineTo(x-LR-grow,y+LS);ctx.fill();
+}
+function drawBlob(x,y,col,dark,face){
+  const h=clamp01((GP-y)/220);
+  ctx.fillStyle='rgba(90,40,20,.22)';ctx.beginPath();ctx.ellipse(x,GMAX+2,36*(1-h*0.5),7*(1-h*0.5),0,0,7);ctx.fill();
+  ctx.fillStyle=dark;blobShape(x,y,2.5);ctx.fillStyle=col;blobShape(x,y,0);
+  ctx.fillStyle='rgba(0,0,0,.16)';ctx.beginPath();ctx.ellipse(x+8*face,y+26,22,12,0,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(x-12*face,y-30,7,5,-0.5*face,0,7);ctx.fill();
+  for(const ex of [4,17]){ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x+ex*face,y-20,5,7,0,0,7);ctx.fill();ctx.fillStyle='#1b1220';circle(x+(ex+2)*face,y-19,2.6);}
+}
+function drawBall(x,y,rot,alpha,ring){
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);
+  if(ring){ctx.fillStyle=ring;circle(0,0,R+7);}
+  ctx.rotate(rot);
+  ctx.fillStyle='#2b1d24';circle(0,0,R+2);ctx.fillStyle='#fbfaf4';circle(0,0,R);
+  ctx.lineWidth=9;ctx.lineCap='round';
+  ctx.strokeStyle='#f2b632';ctx.beginPath();ctx.arc(-R*0.9,-R*0.2,R*0.95,-0.9,0.7);ctx.stroke();
+  ctx.strokeStyle='#3c6fd8';ctx.beginPath();ctx.arc(R*0.55,R*0.85,R*0.9,-2.6,-1.1);ctx.stroke();
+  ctx.strokeStyle='#f2b632';ctx.beginPath();ctx.arc(R*0.6,-R*0.9,R*0.8,1.3,2.8);ctx.stroke();
+  ctx.restore();
+}
+function scene(){
+  const sky=ctx.createLinearGradient(0,0,0,500);sky.addColorStop(0,'#f4b763');sky.addColorStop(1,'#fbe0a6');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,800,600);
+  ctx.fillStyle='#fff3cf';circle(640,150,62);
+  ctx.fillStyle='#e9a06e';ctx.beginPath();ctx.moveTo(30,360);ctx.lineTo(80,250);ctx.lineTo(210,250);ctx.lineTo(260,360);ctx.fill();
+  ctx.beginPath();ctx.moveTo(540,360);ctx.lineTo(580,280);ctx.lineTo(690,280);ctx.lineTo(720,360);ctx.fill();
+  ctx.fillStyle='#efb07a';ctx.beginPath();ctx.moveTo(0,400);ctx.quadraticCurveTo(200,350,420,390);ctx.quadraticCurveTo(620,425,800,375);ctx.lineTo(800,600);ctx.lineTo(0,600);ctx.fill();
+  ctx.fillStyle='#f3c38a';ctx.beginPath();ctx.moveTo(0,450);ctx.quadraticCurveTo(300,420,800,455);ctx.lineTo(800,600);ctx.lineTo(0,600);ctx.fill();
+  ctx.fillStyle='#f6cf98';ctx.fillRect(0,GMAX,800,100);
+  ctx.fillStyle='rgba(120,60,40,.6)';ctx.font='700 13px Nunito,sans-serif';ctx.textAlign='center';
+  for(let d=100;d<400;d+=100){ctx.fillRect(NX-d-1,GMAX,2,10);ctx.fillText(d,NX-d,GMAX+24);ctx.fillRect(NX+d-1,GMAX,2,10);ctx.fillText(d,NX+d,GMAX+24);}
+  for(let y=NT;y<GMAX;y+=18){ctx.fillStyle=((y-NT)/18)%2?'#fff':'#d8453a';ctx.fillRect(NX-NR,y,NR*2,18);}
+  ctx.fillStyle='#d8453a';circle(NX,NT,NR+1);
+}
+function drawPath(path,col,w,alpha){
+  ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineJoin='round';ctx.beginPath();
+  path.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.restore();
+}
+function landMark(x,col,ok,label,row){
+  ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=4;
+  if(ok){ctx.beginPath();ctx.arc(x,GMAX,8,0,7);ctx.stroke();}
+  else{ctx.beginPath();ctx.moveTo(x-8,GMAX-8);ctx.lineTo(x+8,GMAX+8);ctx.moveTo(x+8,GMAX-8);ctx.lineTo(x-8,GMAX+8);ctx.stroke();}
+  if(label){const y=GMAX+48+row*26;ctx.font='800 16px Nunito,sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle='rgba(43,29,36,.9)';ctx.strokeText(label,x,y);ctx.fillText(label,x,y);}
+  ctx.restore();
+}
+const canReach=s=>reactMs(s,P.hit.defX)>=P.shared.react;
+let play=0,prev=performance.now(),dragging=null;
+function draw(now){
+  const dt=Math.min(0.1,(now-prev)/1000);prev=now;
+  const w=cv.clientWidth,dpr=Math.min(2,window.devicePixelRatio||1);
+  if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(w*0.75*dpr);}
+  ctx.setTransform(cv.width/800,0,0,cv.width/800,0,0);
+  scene();
+  const r=results(),H=P.hit;
+  // where the defender gets before the proposal's ball comes down
+  if(r.nw.ok){const avail=Math.max(0,r.nw.steps-P.shared.react*FPS/1000)*SPD+P.shared.reach;ctx.fillStyle='rgba(79,209,197,.28)';ctx.fillRect(Math.max(NX+NR,H.defX-avail),GMAX-4,Math.min(800,H.defX+avail)-Math.max(NX+NR,H.defX-avail),8);}
+  ctx.save();ctx.fillStyle='rgba(216,69,58,.10)';ctx.strokeStyle='rgba(216,69,58,.55)';ctx.setLineDash([6,5]);ctx.lineWidth=2;
+  ctx.fillRect(BLOCK_X0,BLOCK_TOP,BLOCK_X1-BLOCK_X0,GMAX-BLOCK_TOP);ctx.strokeRect(BLOCK_X0,BLOCK_TOP,BLOCK_X1-BLOCK_X0,GMAX-BLOCK_TOP);
+  ctx.setLineDash([]);ctx.fillStyle='rgba(150,40,30,.8)';ctx.font='800 13px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('zona muro',(BLOCK_X0+BLOCK_X1)/2,BLOCK_TOP-8);ctx.restore();
+  const F=fan();
+  for(const f of F.cur){drawPath(f.path,'#e0643a',2,0.55);}
+  for(const f of F.nw){drawPath(f.path,'#1f9e94',2,0.55);}
+  for(const s of r.spread){drawPath(s.path,'#1f9e94',1.5,0.35);landMark(NX+s.land,'#1f9e94',canReach(s),'',0);}
+  if(r.cur.ok){drawPath(r.cur.path,'#e0643a',4,1);}
+  if(r.nw.ok){drawPath(r.nw.path,'#14857c',4,1);}
+  drawBlob(H.defX,GP,'#3c5ae6','#1a2a78',-1);
+  drawBlob(r.h.blob.x,r.h.blob.y,'#a2367a','#4a1438',1);
+  drawBall(r.h.contact.x,r.h.contact.y,0,1,dragging==='ball'?'rgba(255,255,255,.5)':null);
+  if(r.cur.ok)landMark(NX+r.cur.land,'#d9542a',canReach(r.cur),Math.round(r.cur.steps*1000/FPS)+' ms',0);
+  if(r.nw.ok)landMark(NX+r.nw.land,'#14857c',canReach(r.nw),Math.round(r.nw.steps*1000/FPS)+' ms',1);
+  // the two balls in flight, at the game's pace
+  const total=Math.max(r.cur.ok?r.cur.path.length:0,r.nw.ok?r.nw.path.length:0);
+  if(total&&!dragging){
+    play+=dt*FPS*P.view.slow;
+    if(play>total+FPS*0.7&&P.view.loop)play=0;
+    const t=Math.floor(play);
+    for(const [s,col] of [[r.cur,'rgba(255,138,92,.85)'],[r.nw,'rgba(79,209,197,.85)']]){
+      if(!s.ok||t>=s.path.length)continue;const [x,y]=s.path[t];drawBall(x,y,t*0.25,0.95,col);
+    }
+  }
+  ctx.font='800 18px "Baloo 2",Nunito,sans-serif';ctx.textAlign='left';ctx.fillStyle='rgba(43,29,36,.8)';
+  ctx.fillText(({power:'POTERE',clone:'CLONE',serve:'BATTUTA IN SALTO'})[P.ui.mode]+` · impatto a ${Math.round(H.d)} px dalla rete, salto ${Math.round(H.lift)} px`,16,30);
+  requestAnimationFrame(draw);
+}
+function table(){
+  const r=results(),ms=s=>Math.round(s.steps*1000/FPS);
+  const sp=s=>(s.base*s.k/BCV).toFixed(2)+'×';
+  const rng=(f,u)=>{if(!r.spread.length)return'';const v=r.spread.map(f);return`<br><small>${Math.round(Math.min(...v)*100)/100}–${Math.round(Math.max(...v)*100)/100}${u}</small>`;};
+  const cell=(s,f)=>s.ok?f(s):'—';
+  const react=s=>{const v=reactMs(s,P.hit.defX),c=v>=P.shared.react?'var(--new)':v>=0?'var(--warn)':'var(--bad)';return`<b style="color:${c}">${v} ms</b>`;};
+  $('#cmp').innerHTML=`<table><thead><tr><th></th><th class="c">Attuale</th><th class="n">Proposta</th></tr></thead><tbody>
+  <tr><td>Velocità</td><td>${cell(r.cur,sp)}</td><td>${cell(r.nw,sp)}${rng(s=>s.base*s.k/BCV,'×')}</td></tr>
+  <tr><td>Volo</td><td>${cell(r.cur,s=>ms(s)+' ms')}</td><td>${cell(r.nw,s=>ms(s)+' ms')}${rng(ms,' ms')}</td></tr>
+  <tr><td>Atterra oltre la rete</td><td>${cell(r.cur,s=>Math.round(s.land)+' px')}</td><td>${cell(r.nw,s=>Math.round(s.land)+' px')}${rng(s=>Math.round(s.land),' px')}</td></tr>
+  <tr><td>Rotazione (gravità)</td><td>${cell(r.cur,s=>s.g.toFixed(2)+'×')}</td><td>${cell(r.nw,s=>s.g.toFixed(2)+'×')}</td></tr>
+  <tr><td>Tempo per reagire</td><td>${cell(r.cur,react)}</td><td>${cell(r.nw,react)}</td></tr>
+  <tr><td>Tipo di colpo</td><td>schiacciata</td><td>${r.nw.ok?(r.nw.fam==='lob'?'<b style="color:var(--warn)">lob forte</b>':'schiacciata'):'—'}${r.spread.length?`<br><small>${r.spread.filter(s=>s.fam==='lob').length} lob su ${r.spread.length} varianti</small>`:''}</td></tr>
+  <tr><td>Murabile da chi è a rete</td><td>${r.cur.ok?(blockable(r.cur.path)?'<b style="color:var(--bad)">sì</b>':'no'):'—'}</td><td>${r.nw.ok?(blockable(r.nw.path)?'<b style="color:var(--bad)">sì</b>':'no'):'—'}${r.spread.length?`<br><small>${r.spread.filter(s=>blockable(s.path)).length} / ${r.spread.length} varianti</small>`:''}</td></tr>
+  <tr><td>Varianti prese da fermo</td><td>${r.cur.ok?(Math.abs(NX+r.cur.land-P.hit.defX)<=P.shared.reach?'sì':'no'):'—'}</td><td>${r.spread.length?r.spread.filter(s=>Math.abs(NX+s.land-P.hit.defX)<=P.shared.reach).length+' / '+r.spread.length:'—'}</td></tr>
+  <tr><td>Palla sopra la linea della rete</td><td colspan="2" style="text-align:center">${Math.round((NT-R-NR-4)-r.h.ballY)} px</td></tr>
+  </tbody></table>`;
+  const why=[];if(!r.cur.ok)why.push('Attuale: il colpo non parte ('+r.cur.why+'), resta un tocco normale.');if(!r.nw.ok)why.push('Proposta: il colpo non parte ('+r.nw.why+').');
+  $('#why').textContent=why.join(' ');
+}
+
+// --- dragging on the court ---
+function toCourt(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width*800,y:(e.clientY-b.top)/b.height*600};}
+// the left half drags the ball, the right half the defender (big targets on a phone)
+function grab(p){dragging=p.x<NX?'ball':'def';move(p);}
+const stop=()=>{if(!dragging)return;dragging=null;play=0;clearTimeout(chartTimer);chartTimer=setTimeout(charts,50);};
+// touch: its own events, cancelled so that the page or the app around it doesn't take the gesture
+cv.addEventListener('touchstart',e=>{e.preventDefault();grab(toCourt(e.touches[0]));},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();if(dragging)move(toCourt(e.touches[0]));},{passive:false});
+cv.addEventListener('touchend',e=>{e.preventDefault();stop();},{passive:false});
+cv.addEventListener('touchcancel',stop);
+// mouse and pen
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;try{cv.setPointerCapture(e.pointerId);}catch(x){}grab(toCourt(e));});
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&dragging)move(toCourt(e));});
+cv.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')stop();});
+cv.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')stop();});
+// the buttons: a tap moves a step, holding repeats
+document.querySelectorAll('[data-n]').forEach(b=>{
+  const [k,step]=b.dataset.n.split(','),sp=HIT.find(x=>x[0]===k);let t1=0,t2=0;
+  const nudge=()=>{setSlider('hit',k,clamp(P.hit[k]+(+step),sp[2],sp[3]));changed('hit');};
+  const end=()=>{clearTimeout(t1);clearInterval(t2);if(t1||t2){t1=t2=0;clearTimeout(chartTimer);chartTimer=setTimeout(charts,80);}};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();nudge();t1=setTimeout(()=>{t2=setInterval(nudge,60);},350);});
+  b.addEventListener('pointerup',end);b.addEventListener('pointerleave',end);b.addEventListener('pointercancel',end);
+  b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();nudge();charts();}});
+});
+function move(p){
+  if(dragging==='def')setSlider('hit','defX',Math.round(clamp(p.x,440,800)/5)*5);
+  else{
+    setSlider('hit','d',Math.round(clamp(NX-p.x,20,395)));
+    const dx=clamp(P.hit.dx,-10,45),by=p.y+US+Math.sqrt(56*56-Math.min(55,Math.abs(dx))**2);
+    setSlider('hit','lift',Math.round(clamp(GP-by,0,206)));
+  }
+  changed('hit');
+}
+cv.addEventListener('keydown',e=>{
+  const k={ArrowLeft:['d',5],ArrowRight:['d',-5],ArrowUp:['lift',5],ArrowDown:['lift',-5]}[e.key];if(!k)return;e.preventDefault();
+  const sp=HIT.find(s=>s[0]===k[0]);setSlider('hit',k[0],clamp(P.hit[k[0]]+k[1],sp[2],sp[3]));changed('hit');
+});
+
+// --- charts over the distance, with the set hit ---
+function charts(){
+  const type=P.ui.mode,ds=[];for(let d=20;d<=380;d+=15)ds.push(d);
+  const S={cur:[],nw:[],lo:[],hi:[]};
+  for(const d of ds){
+    const h=hitFrom(P.hit,d),a=shotCur(type,h),b=shotNew(type,h,[0,0]),b1=shotNew(type,h,[1,-1]),b2=shotNew(type,h,[-1,1]);
+    S.cur.push(a.ok?a:null);S.nw.push(b.ok?b:null);S.lo.push(b1.ok?b1:null);S.hi.push(b2.ok?b2:null);
+  }
+  const sp=s=>s&&s.base*s.k/BCV,tm=s=>s&&s.steps*1000/FPS,ld=s=>s&&s.land;
+  const band=f=>ds.map((_,i)=>{const v=[S.lo[i],S.hi[i],S.nw[i]].map(f).filter(x=>x!=null);return v.length?[Math.min(...v),Math.max(...v)]:null;});
+  chart($('#ch-speed'),ds,[S.cur.map(sp),S.nw.map(sp)],band(sp),v=>v.toFixed(1));
+  chart($('#ch-time'),ds,[S.cur.map(tm),S.nw.map(tm)],band(tm),v=>Math.round(v));
+  chart($('#ch-land'),ds,[S.cur.map(ld),S.nw.map(ld)],band(ld),v=>Math.round(v));
+  $('#ch-title').textContent='Come cambia con la distanza dalla rete · '+({power:'potere',clone:'clone',serve:'battuta in salto'})[type];
+}
+function chart(svg,xs,lines,band,yf){
+  const W=svg.clientWidth||300,H=210,l=40,r=10,t=10,b=28;
+  const vals=[...lines.flat(),...band.flat(2)].filter(v=>v!=null);
+  let y0=Math.min(...vals),y1=Math.max(...vals);const pad=(y1-y0)*0.12||1;y0-=pad;y1+=pad;
+  const X=x=>l+(x-20)/(380-20)*(W-l-r),Y=y=>t+(1-(y-y0)/(y1-y0))*(H-t-b);
+  let s='';
+  for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4;s+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#3d2b45"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${yf(v)}</text>`;}
+  for(const x of [100,200,300])s+=`<text x="${X(x)}" y="${H-8}" text-anchor="middle">${x} px</text>`;
+  let up='',dn='';band.forEach((v,i)=>{if(v){up+=(up?'L':'M')+X(xs[i])+','+Y(v[1]);}});
+  for(let i=band.length-1;i>=0;i--)if(band[i])dn+='L'+X(xs[i])+','+Y(band[i][0]);
+  if(up)s+=`<path d="${up}${dn}Z" fill="rgba(79,209,197,.22)"/>`;
+  ['#ff8a5c','#4fd1c5'].forEach((c,k)=>{let d='',pen=false;lines[k].forEach((v,i)=>{if(v==null){pen=false;return;}d+=(pen?'L':'M')+X(xs[i])+','+Y(v);pen=true;});s+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`;});
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+}
+
+const chartObs=new ResizeObserver(()=>{clearTimeout(chartTimer);chartTimer=setTimeout(charts,150);});
+chartObs.observe($('#ch-time'));
+
+// --- export ---
+function exportText(){
+  const S=P.shared,f=v=>(+v).toFixed(2)+'f',ms=v=>Math.round(v*FPS/1000);
+  const shotLine=(n,T)=>`\tconstexpr SpikeTuning ${n}{${f(T.speedNear)}, ${f(T.speedFar)}, ${ms(T.flightNear)}, ${ms(T.flightFar)}, ${f(T.jumpBonus)}, ${f(T.keep)},\n\t                          ${f(T.minLow)}, ${f(T.minHigh)}, ${f(T.maxX)}, ${f(T.bias)}, ${f(T.deltaNear)}, ${f(T.deltaFar)}, ${f(T.jitter)},\n\t                          ${f(T.highFull)}, ${f(T.highGain)},\n\t                          ${f(T.lobMinDist)}, ${f(T.lobChance)}, ${f(T.lobSpeed)}, ${f(T.lobSpread)}, ${f(T.lobTight)}};`;
+  $('#export').textContent=`// Laboratorio schiacciate: proposta
+namespace Spike
+{
+\t// forza in base alla distanza dell'impatto dalla rete (px)
+\tconstexpr float FULL_POWER_DIST = ${f(S.near)};   // fin qui piena potenza
+\tconstexpr float MIN_POWER_DIST = ${f(S.far)};    // da qui potenza minima
+\tconstexpr float POWER_CURVE = ${f(S.curve)};
+\tconstexpr float CLIMB_FAR = ${f(S.climb*Math.PI/180)};   // rad di salita in più da lontano (${S.climb}°)
+\t// reazione garantita al difensore (passi a 75 fps) e la sua portata (px)
+\tconstexpr bool FAIR = ${S.fair?'true':'false'};
+\tconstexpr int REACT_STEPS = ${ms(S.react)};      // ${S.react} ms
+\tconstexpr float DEFENDER_REACH = ${f(S.reach)};
+\tconstexpr float BLOCK_ZONE = ${f(S.blockZone)};   // difensore «a muro» entro questi px dalla rete: da lontano arriva il lob forte
+
+\tstruct SpikeTuning
+\t{
+\t\tfloat speedNear, speedFar;     // × il colpo normale
+\t\tint flightNear, flightFar;     // volo minimo (passi)
+\t\tfloat jumpBonus;               // peso di salto e rincorsa sulla velocità
+\t\tfloat keepPace;                // costo per (1 - k) nel risolutore (oggi 100 attacco, 400 battuta)
+\t\tfloat minLow, minHigh, maxX;   // atterraggio oltre la rete (px)
+\t\tfloat inputBias;               // ± px con la direzione premuta
+\t\tfloat deltaNear, deltaFar;     // ± px casuali sul punto di mira
+\t\tfloat jitter;                  // ± velocità casuale (frazione)
+\t\tfloat lobMinDist, lobChance;   // lob forte: da che distanza, probabilità a sorpresa (× distanza)
+\t\tfloat lobSpeed, lobSpread, lobTight;   // lob forte: velocità, variazione di profondità (px), costo per passo di volo
+\t\tfloat highFull, highGain;      // palla alta sopra la linea della rete: px per la spinta piena, quanto annulla il calo
+\t};
+${shotLine('POWER',P.power)}
+${shotLine('CLONE',prm('clone'))}
+${shotLine('SERVE',P.serve)}
+}`;
+}
+$('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#export').textContent);$('#copied').textContent='Copiato.';}catch(e){$('#copied').textContent='Non riesco a copiare: seleziona il testo.';}});
+
+
+sliders($('#g-hit'),'hit',HIT);
+sliders($('#g-view'),'view',VIEW);checks($('#g-view'),'view',VCHK);
+renderType();
+sliders($('#g-shared'),'shared',SHARED);checks($('#g-shared'),'shared',[['fair','Garantisci la reazione (rallenta o sposta i colpi irraggiungibili)']]);
+visibility();table();exportText();charts();
+requestAnimationFrame(draw);
+}
+</script>
+
+</body>
+</html>
