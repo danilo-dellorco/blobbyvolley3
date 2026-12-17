@@ -286,6 +286,8 @@ int main(int argc, char* argv[])
 		UserConfig gameConfig;
 		gameConfig.loadFile("config.xml");
 		UpdateChecker::setAutoCheck(gameConfig.getBool(UpdateChecker::CONFIG_AUTO, true));
+		// a beta installed: its channel on (else it would never hear of the next beta)
+		UpdateChecker::setBetaChannel(gameConfig.getBool(UpdateChecker::CONFIG_BETA, std::string(BLOBBY3_VERSION).find('-') != std::string::npos));
 		UpdateChecker::setSkippedVersion(gameConfig.getString(UpdateChecker::CONFIG_SKIP, ""));
 		UpdateChecker::autoCheck();
 
@@ -321,6 +323,10 @@ int main(int argc, char* argv[])
 					std::string(start) == "lastwin" ? StorySceneState::Kind::LAST_WIN : StorySceneState::Kind::LAST_LOSE)));
 			else if (std::string(start) == "laststand")
 				app.switchToState(std::unique_ptr<State>(LocalGameState::lastStand()));
+			else if (std::string(start) == "training")   // the free training (BV_BOTVSBOT: bot vs bot)
+				app.switchToState(std::unique_ptr<State>(LocalGameState::training(LocalGameState::TRAIN_FREE)));
+			else if (std::string(start) == "servetraining")   // the left side serves again and again (BV_LOCKTARGET 0.99: jump serves)
+				app.switchToState(std::unique_ptr<State>(LocalGameState::training(LocalGameState::TRAIN_SERVE)));
 			else if (std::string(start) == "match")   // a match vs the bot (its power picker)
 				app.switchToState(std::unique_ptr<State>(new LocalGameState()));
 			else if (std::string(start) == "lan")   // the LAN screen (BV_LANAUTO: host / an address)

@@ -251,7 +251,13 @@ class DuelMatch : public ObjectCounter<DuelMatch>
 
 		static BestSpikeFit solveBestSpike(PlayerSide side, const Vector2& pos, float baseSpeed,
 		                                   float baseGravity, float targetX, int minFlightSteps,
-		                                   const FieldConfig& field, bool serve = false);
+		                                   const FieldConfig& field, bool serve = false, bool varied = false);
+		/// the spike as in solveBestSpike, then moved: where it lands goes up to
+		/// Serve::SPIKE_LAND_SPREAD either way (a hash of the touch, \p a..d), so
+		/// a defender standing still where they always land does not get them
+		static BestSpikeFit solveVariedSpike(PlayerSide side, const Vector2& pos, float baseSpeed,
+		                                     float baseGravity, float targetX, int minFlightSteps,
+		                                     const FieldConfig& field, bool serve, float a, float b, float c, float d);
 
 		/// a flight from \p pos at \p v (ball gravity \p gravity) clears the net, lands
 		/// in the other half before the wall and lasts at least \p minSteps

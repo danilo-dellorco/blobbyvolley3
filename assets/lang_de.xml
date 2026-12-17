@@ -378,6 +378,7 @@
 	<!-- update check: settings and main menu -->
 	<string english = "update" translation = "aktualisieren" />
 	<string english = "auto update check" translation = "automatisch nach updates suchen" />
+	<string english = "beta updates" translation = "beta-updates" />
 	<string english = "checking for updates..." translation = "suche nach updates..." />
 	<string english = "up to date" translation = "aktuell" />
 	<string english = "update available" translation = "update verfügbar" />

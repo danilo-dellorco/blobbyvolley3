@@ -1,3 +1,16 @@
+v3.9.1-beta
+beta: try it before everyone else. settings -> "beta updates" on: the game offers the betas too, with the same automatic download.
+gameplay:
+- spikes (power shot, the ninja's smash, the jump serve) no longer land always in the same place: up to a blob and a half further or shorter, so standing where they always land is not enough. read the flight and move.
+- the ninja's shadow sets the ball where you are when you stand still or go back (you smash from the back line too); ahead at the net only when you run at it.
+- a spike blocked at the net comes back playable for the attacker at once (a quick block was a sure point).
+- the perfect float: pale copies of the ball on its path and a pale ball ahead that sways around the line the eye expects, and goes on along it when the real ball drops dead.
+story:
+- ng++: the dark interference. you get a random power, a different one after every recharge, recharging twice as slowly; a dark "?" while it recharges.
+- ng++: stamp is no longer a copy of the toll collector: a stronger bot.
+- the toll collector, stamp and every rival with the union bot no longer run to the net on a deep serve from below: they take the ball.
+- between two sets: quit match too, under suspend.
+
 v3.9.0
 story:
 - ng++ "trust": after the good ending, the run button on the map has a third run. the 16 rivals keep their powers, play smarter and harder, best of 5 sets (a short deciding set); you play without powers. the final has three acts: the emperor, your dark self as a pure mirror (no powers for anyone) and granny pina.

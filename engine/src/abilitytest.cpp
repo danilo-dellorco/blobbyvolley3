@@ -110,6 +110,14 @@ namespace
 		place(m, ball, vel, left, right, touchesL, touchesR);
 	}
 
+	/// the touch before was the player's own (the ninja's shadow then sets)
+	void firstTouchByPlayer(DuelMatch& m, PlayerSide side)
+	{
+		DuelMatchState st = m.getState();
+		st.flow.firstTouchByPlayer[side] = true;
+		m.setState(st);
+	}
+
 	/// the ball kept still high up in the left half until every power is ready
 	void warmUp(DuelMatch& m)
 	{
@@ -572,6 +580,85 @@ namespace
 		      "the point ends it");
 	}
 
+	/* A spike blocked at once: the attacker, still at the net, can play the
+	   ball the block sends back (a power shot ignores the attacker's body for
+	   a moment so it doesn't hit it on the way out; a quick block used to go
+	   straight through it: a sure point) */
+	void testBlockedSpikeIsPlayable()
+	{
+		std::cout << "a quick block: the attacker can play it back\n";
+		Setup s = makeMatch();
+		DuelMatch& m = *s.match;
+		// the attacker in the air at the net, the ball just blocked coming back at its head
+		const Vector2 attacker(NET_POSITION_X - 60.f, GROUND - 150.f);
+		place(m, Vector2(attacker.x + 30.f, attacker.y - 75.f), Vector2(-6.f, 2.f), attacker, Vector2(NET_POSITION_X + 50.f, GROUND - 150.f), 1, 1);
+		DuelMatchState st = m.getState();
+		st.worldState.ignoreBlob[LEFT_PLAYER] = 15;   // the power shot left 2 steps ago
+		m.setState(st);
+		bool touched = false;
+		for (int i = 0; i < 15 && !touched; ++i)
+		{
+			m.step();
+			touched = hasEvent(m, MatchEvent::BALL_HIT_BLOB, LEFT_PLAYER);
+		}
+		check(touched, "the attacker plays the blocked ball");
+	}
+
+	/* The ninja's shadow sets where a standing player is: at the back of the
+	   court too (it smashes from there), never over the net */
+	void testNinjaStandingSet()
+	{
+		std::cout << "ninja: the set for a player standing at the back\n";
+		int nearPlayer = 0, over = 0, sets = 0;
+		for (int k = 0; k < 14; ++k)
+		{
+			Setup s = makeMatch();
+			DuelMatch& m = *s.match;
+			m.abilities().setAbility(LEFT_PLAYER, Ability::NINJA);
+			m.abilities().setAbility(RIGHT_PLAYER, Ability::GIANT);
+			warmUp(m);
+			check(m.useAbility(LEFT_PLAYER), "ninja activated");
+			const float player = 70.f + 8.f * (k % 4);
+			const float bx = 250.f + 7.f * k;
+			settle(m, Vector2(bx, 200), Vector2(0.25f * ((k % 7) - 3), -2.f - 0.5f * (k % 3)), Vector2(player, GROUND),
+			       Vector2(700, GROUND), 1, 0);
+			firstTouchByPlayer(m, LEFT_PLAYER);
+			s.in[LEFT_PLAYER]->setInput(PlayerInput(false, false, false));
+			bool set = false;
+			for (int i = 0; i < 150 && !set; ++i)
+			{
+				m.step();
+				if (hasEvent(m, MatchEvent::BALL_HIT_BLOB, LEFT_PLAYER) && !m.getWorld().lastTouchByClone(LEFT_PLAYER))
+					break;
+				set = hasEvent(m, MatchEvent::BALL_HIT_BLOB, LEFT_PLAYER) && m.getWorld().lastTouchByClone(LEFT_PLAYER);
+			}
+			if (!set)
+				continue;
+			++sets;
+			const float at = m.getBlobPosition(LEFT_PLAYER).x;
+			Vector2 b = m.getBallPosition(), v = m.getBallVelocity();
+			const float head = GROUND - BLOBBY_UPPER_SPHERE - BLOBBY_UPPER_RADIUS - BALL_RADIUS;
+			bool crossed = false;
+			for (int i = 0; i < 300; ++i)
+			{
+				b += Vector2(0, 0.5f * BALL_GRAVITATION) + v;
+				v.y += BALL_GRAVITATION;
+				crossed = crossed || b.x > NET_POSITION_X;
+				if (v.y > 0 && b.y >= head)
+					break;
+			}
+			std::printf("  player at %.0f: the set comes down at x %.0f%s\n", at, b.x, crossed ? " (over the net)" : "");
+			if (crossed)
+				++over;
+			else if (std::fabs(b.x - at) < 90.f)
+				++nearPlayer;
+		}
+		std::printf("  %d sets, %d at the player, %d over the net\n", sets, nearPlayer, over);
+		check(sets >= 6, "the shadow sets the ball");
+		check(over == 0, "the set never goes over the net");
+		check(nearPlayer >= sets - 1, "a standing player gets the set where it is");
+	}
+
 	/* The ninja's shadow sets for where the player is going: running at the
 	   net (a run-up) from the back of the court, the set comes down close to
 	   the net; never over it */
@@ -592,6 +679,7 @@ namespace
 			const float bx = 250.f + 7.f * k;
 			settle(m, Vector2(bx, 200), Vector2(0.25f * ((k % 7) - 3), -2.f - 0.5f * (k % 3)), Vector2(40.f + 10.f * (k % 4), GROUND),
 			       Vector2(700, GROUND), 1, 0);
+			firstTouchByPlayer(m, LEFT_PLAYER);
 			s.in[LEFT_PLAYER]->setInput(PlayerInput(false, true, false));
 			bool set = false;
 			for (int i = 0; i < 150 && !set; ++i)
@@ -3476,6 +3564,62 @@ int main(int argc, char* argv[])
 	FileSystem filesys(argv[0]);
 	filesys.addToSearchPath(argc > 1 ? argv[1] : "data");
 
+	if (std::getenv("BV_SPREADTMP"))
+	{
+		// TEMP: where spikes land; how many a blob standing still gets (its best spot)
+		auto gap = [](Vector2 b, Vector2 v, float g, float x) {
+			float closest = 1e9f; g *= BALL_GRAVITATION;
+			for (int t = 0; t < 200 && b.y + BALL_RADIUS < GROUND_PLANE_HEIGHT_MAX; ++t)
+			{
+				b += Vector2(0, 0.5f * g) + v; v.y += g;
+				const Vector2 up(x, GROUND_PLANE_HEIGHT - BLOBBY_UPPER_SPHERE), lo(x, GROUND_PLANE_HEIGHT + BLOBBY_LOWER_SPHERE);
+				closest = std::min({closest, (b - up).length() - BLOBBY_UPPER_RADIUS - BALL_RADIUS, (b - lo).length() - BLOBBY_LOWER_RADIUS - BALL_RADIUS});
+			}
+			return closest;
+		};
+		for (int kind = 0; kind < 2; ++kind)
+		{
+			std::vector<std::pair<Vector2, Vector2>> shots; std::vector<float> gs;
+			float mn = 1e9f, mx = -1e9f;
+			for (int k = 0; k < 60; ++k)
+			{
+				Vector2 pos, v; float g = 1.f;
+				if (kind == 0)
+				{
+					pos = Vector2(60.f + 3.1f * (k % 9), 150.f + 2.3f * (k % 7));
+					const Vector2 touch(9.f + 0.37f * (k % 5), -6.f + 0.41f * (k % 6));
+					Serve::Hit hit; hit.lift = 110.f + 3.f * (k % 4); hit.dx = 14.f + (k % 3); hit.runup = 3.f;
+					v = DuelMatch::serveShot(LEFT_PLAYER, 0.99f, pos, touch, g, false, hit);
+				}
+				else
+				{
+					pos = Vector2(300.f + 4.f * (k % 9), 180.f + 3.f * (k % 7));
+					const Vector2 vel(8.f + 0.5f * (k % 5), 6.f + 0.7f * (k % 6));
+					const float tx = Serve::spikeTargetX(16.f, 120.f, 2.f, 0, false);
+					const auto f = DuelMatch::solveVariedSpike(LEFT_PLAYER, pos, vel.length() * 1.4f, 1.f, tx, Serve::ATTACK_MIN_FLIGHT_STEPS, FieldConfig(), false, pos.x, pos.y, vel.x, vel.y);
+					v = f.vel; g = f.gravity;
+				}
+				const auto res = DuelMatch::simulateSpikeLanding(LEFT_PLAYER, pos, v, g, FieldConfig());
+				if (std::getenv("BV_SPREADV"))
+					std::printf("  %s %2d: lands %.0f, %d steps, speed %.1f, angle %.0f deg, spin %.2f\n", kind ? "power" : "serve", k,
+					            res.landingXPastNet, res.flightSteps, v.length(), std::atan2(v.y, v.x) * 57.3f, g);
+				mn = std::min(mn, res.landingXPastNet); mx = std::max(mx, res.landingXPastNet);
+				shots.push_back({pos, v}); gs.push_back(g);
+			}
+			int bestHits = 0; float bestX = 0;
+			for (float x = 450.f; x <= 780.f; x += 5.f)
+			{
+				int hits = 0;
+				for (size_t i = 0; i < shots.size(); ++i)
+					hits += gap(shots[i].first, shots[i].second, gs[i], x) <= 0.f;
+				if (hits > bestHits) { bestHits = hits; bestX = x; }
+			}
+			std::printf("%s: lands %.0f .. %.0f past the net; standing still the best spot (%.0f px past the net) gets %d/%zu\n",
+			            kind == 0 ? "jump serve" : "power", mn, mx, bestX - NET_POSITION_X, bestHits, shots.size());
+		}
+		return 0;
+	}
+
 	if (std::getenv("BV_TUTORIAL"))
 	{
 		testTutorial();
@@ -3536,6 +3680,8 @@ int main(int argc, char* argv[])
 		testHeavyBallBlock();
 		testSuperBlob();
 		testNinjaRunUpSet();
+		testNinjaStandingSet();
+		testBlockedSpikeIsPlayable();
 		testExtraTouches();
 		std::cout << "\n" << gChecks - gFails << "/" << gChecks << " checks passed\n";
 		return gFails ? EXIT_FAILURE : EXIT_SUCCESS;
@@ -3561,6 +3707,8 @@ int main(int argc, char* argv[])
 		testHeavyBallBlock();
 		testSuperBlob();
 		testNinjaRunUpSet();
+		testNinjaStandingSet();
+		testBlockedSpikeIsPlayable();
 		testShieldUnderJump();
 		testTempo();
 		testNinja();

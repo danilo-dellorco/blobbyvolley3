@@ -23,6 +23,11 @@ namespace UpdateChecker
 	/// is less than RECHECK_MS old.
 	void checkAsync(bool force = false);
 
+	/// the beta channel (config "update_beta", off by default): the pre-releases
+	/// too (update/beta.json), when newer than the release
+	constexpr const char* CONFIG_BETA = "update_beta";
+	void setBetaChannel(bool enabled);
+
 	/// the automatic check (config "auto_update_check"), on by default
 	void setAutoCheck(bool enabled);
 	/// checkAsync(false) when the automatic check is on: cheap, call it every frame

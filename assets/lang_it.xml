@@ -915,6 +915,7 @@
 	<!-- update check: settings and main menu -->
 	<string english = "update" translation = "aggiorna" />
 	<string english = "auto update check" translation = "controllo aggiornamenti automatico" />
+	<string english = "beta updates" translation = "aggiornamenti beta" />
 	<string english = "checking for updates..." translation = "controllo aggiornamenti..." />
 	<string english = "up to date" translation = "aggiornato" />
 	<string english = "update available" translation = "aggiornamento disponibile" />

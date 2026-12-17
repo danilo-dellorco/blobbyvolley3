@@ -287,9 +287,10 @@ bool DuelMatch::powerShot(PlayerSide side, const char** why)
    smash): not the bare bounce off its head, which went wherever the player
    stood (often backwards), but a set like a setter's. High, and down where
    the player can smash it:
-   - at the net (a spike at the net) when the opponent waits far from it and
-     the player gets there in time;
-   - else a little in front of the player.
+   - at the net (a spike at the net) when the player runs at it, the
+     opponent waits far from it and the player gets there in time;
+   - else a little in front of the player, wherever it is: standing at the
+     back it smashes from the back.
    Always in the own half, well short of the net (it never goes over), never
    much above the top of the screen. Without a net (soccer): the bounce. */
 void DuelMatch::shadowSet(PlayerSide side)
@@ -327,11 +328,14 @@ void DuelMatch::shadowSet(PlayerSide side)
 	constexpr float MAX_RUN = 150.f;
 	const float run = std::min(MAX_RUN, BLOBBY_SPEED * 0.45f * t);
 	float target = inside(player + dir * (AHEAD + 14.f));
+	// a player standing (or going back) gets the set where it is, at the back
+	// too: it smashes from there. Only one running at the net gets it ahead
+	const bool running = mPhysicWorld->getBlobVelocity(side).x * dir > 1.f;
 	const bool opponentDeep = std::fabs(opponent - NET_POSITION_X) > 200.f;
 	const float toNet = ((netSpot - dir * AHEAD) - player) * dir;   // forward distance to the place under it
-	if (opponentDeep && toNet <= run)
+	if (running && opponentDeep && toNet <= run)
 		target = netSpot;
-	else if (toNet > run)
+	else if (running && toNet > run)
 		target = inside(player + dir * std::min(AHEAD + 14.f, run));   // never farther ahead than it can run
 	const float vx = std::max(-6.f, std::min(6.f, (target - ball.x) / t));
 	mPhysicWorld->setBallVelocity(Vector2(vx, vy));
@@ -400,8 +404,8 @@ bool DuelMatch::fastShot(PlayerSide side, Vector2 vel, float baseMax, float star
 
 	const float targetX = Serve::spikeTargetX(dx, lift, runup, inputDir, false);
 
-	BestSpikeFit fit = solveBestSpike(side, pos, baseSpeed, 1.0f, targetX,
-	                                  Serve::ATTACK_MIN_FLIGHT_STEPS, mField());
+	BestSpikeFit fit = solveVariedSpike(side, pos, baseSpeed, 1.0f, targetX,
+	                                    Serve::ATTACK_MIN_FLIGHT_STEPS, mField(), false, pos.x, pos.y, vel.x, vel.y);
 	if (fit.found)
 	{
 		mPhysicWorld->setBallVelocity(fit.vel);
@@ -2160,7 +2164,7 @@ DuelMatch::SpikeLandingResult DuelMatch::simulateSpikeLanding(PlayerSide side, c
 
 DuelMatch::BestSpikeFit DuelMatch::solveBestSpike(PlayerSide side, const Vector2& pos, float baseSpeed,
                                                  float baseGravity, float targetX, int minFlightSteps,
-                                                 const FieldConfig& field, bool serve)
+                                                 const FieldConfig& field, bool serve, bool varied)
 {
 	const float dir = side == LEFT_PLAYER ? 1.f : -1.f;
 	BestSpikeFit best;
@@ -2179,7 +2183,12 @@ DuelMatch::BestSpikeFit DuelMatch::solveBestSpike(PlayerSide side, const Vector2
 	const float* kRatios = serve ? serveK : attackK;
 	const int kCount = serve ? 4 : 5;
 	const float* spins = serve ? serveSpin : attackSpin;
-	const int spinCount = 4;
+	// the varied spike (solveVariedSpike) may land shorter than the plain one
+	// at full pace: more topspin then
+	static const float variedSpin[] = {1.0f, 1.25f, 1.5f, 1.7f, 2.0f, 2.35f, 2.7f};
+	const int spinCount = varied ? 7 : 4;
+	if (varied)
+		spins = variedSpin;
 	const float penalty = serve ? Serve::SPIKE_SERVE_SPEED_PENALTY : Serve::SPIKE_SPEED_PENALTY;
 
 	for (int ki = 0; ki < kCount; ++ki)
@@ -2228,6 +2237,21 @@ DuelMatch::BestSpikeFit DuelMatch::solveBestSpike(PlayerSide side, const Vector2
 	if (best.found)
 		return best;
 	return fallback;
+}
+
+DuelMatch::BestSpikeFit DuelMatch::solveVariedSpike(PlayerSide side, const Vector2& pos, float baseSpeed,
+                                                   float baseGravity, float targetX, int minFlightSteps,
+                                                   const FieldConfig& field, bool serve, float a, float b, float c, float d)
+{
+	// the plain spike first (it often can't reach its target: it lands as
+	// short as its pace allows, always in the same place), then the place it
+	// really lands moved by the spread
+	const BestSpikeFit plain = solveBestSpike(side, pos, baseSpeed, baseGravity, targetX, minFlightSteps, field, serve);
+	if (!plain.found)
+		return plain;
+	const float moved = Serve::spikeVariedTarget(plain.landingXPastNet, serve, a, b, c, d);
+	const BestSpikeFit fit = solveBestSpike(side, pos, baseSpeed, baseGravity, moved, minFlightSteps, field, serve, true);
+	return fit.found ? fit : plain;
 }
 
 bool DuelMatch::serveLands(PlayerSide side, const Vector2& pos, const Vector2& v, float gravity, int minSteps)
@@ -2321,8 +2345,8 @@ Vector2 DuelMatch::serveShot(PlayerSide side, float power, const Vector2& pos, c
 		const float baseSpeed = out.length();
 		const float baseGravity = Serve::gravity(power);
 
-		BestSpikeFit fit = solveBestSpike(side, pos, baseSpeed, baseGravity, targetX,
-		                                  Serve::SPIKE_MIN_FLIGHT_STEPS, FieldConfig(), true);
+		BestSpikeFit fit = solveVariedSpike(side, pos, baseSpeed, baseGravity, targetX,
+		                                    Serve::SPIKE_MIN_FLIGHT_STEPS, FieldConfig(), true, pos.x, pos.y, v.x, v.y);
 		if (fit.found)
 		{
 			gravity = fit.gravity;

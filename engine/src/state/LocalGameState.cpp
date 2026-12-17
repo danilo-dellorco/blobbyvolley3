@@ -343,6 +343,24 @@ void LocalGameState::init()
 		else if (mTrainSetup != TRAIN_FREE)
 			config->setBool(Serve::CONFIG, true);   // the serve drills are the advanced serve's
 	}
+#ifdef BLOBBY_CHEATS
+	// test builds: BV_BOTVSBOT=1 two bots play each other (to watch; with
+	// BV_START=training in the training: no score, quick cooldowns)
+	if (std::getenv("BV_BOTVSBOT") && !mLan && mStory < 0)
+	{
+		for (const std::string side : {"left", "right"})
+		{
+			config->setBool(side + "_player_human", false);
+			config->setString(side + "_script_name", "hyp014");
+			config->setInteger(side + "_script_strength", 0);
+			config->setInteger(side + "_bot_skill", 100);
+		}
+	}
+	// test builds: BV_GAMEFPS the game speed (75 = 100%, 90 = 120%)
+	if (const char* fps = std::getenv("BV_GAMEFPS"))
+		if (std::atoi(fps) > 0)
+			config->setInteger("gamefps", std::atoi(fps));
+#endif
 	// the sets of a vs bot match (a LAN match has the host's, applyLanConfig)
 	if (!mLan && mStory < 0)
 		mSetsToWin = setsToWinOf(config->getInteger("match_sets", 1));
@@ -622,6 +640,30 @@ void LocalGameState::init()
 				mPick[side] = mDraft[side][0];
 			}
 			mMatch->abilities().setAbility(side, (Ability)mPick[side]);
+#ifdef BLOBBY_CHEATS
+			// test builds: BV_BOTPOWERS=power,ninja every bot gets these powers
+			if (const char* list = std::getenv("BV_BOTPOWERS"))
+				if (!mHuman[side] && !fixedOpponent())
+				{
+					std::vector<Ability> powers;
+					std::string all = list;
+					for (size_t at = 0; at <= all.size();)
+					{
+						size_t end = all.find(',', at);
+						if (end == std::string::npos)
+							end = all.size();
+						const Ability a = Abilities::fromId(all.substr(at, end - at));
+						if (a != Ability::NONE)
+							powers.push_back(a);
+						at = end + 1;
+					}
+					if (!powers.empty())
+					{
+						mPick[side] = (int)powers.front();
+						mMatch->abilities().setAbilities(side, powers);
+					}
+				}
+#endif
 		}
 		// the story opponent has its own powers (a boss several at once)
 		if (fixedOpponent())
@@ -640,11 +682,16 @@ void LocalGameState::init()
 				mMatch->abilities().setSideCooldownScale(LEFT_PLAYER, Story::EMPEROR_COOLDOWN_SCALE);   // (before: it scales them)
 				mMatch->abilities().setAbilities(LEFT_PLAYER, Story::emperorPowers());
 			}
-			// the ng++: the player plays bare-handed (the rivals keep theirs)
+			// the ng++: no power to choose. The dark interference gives the
+			// player a random one, another after every recharge, twice as slow
+			// (updateInterference); the rivals keep theirs
 			if (mStory >= 0 && !Story::heroPowers())
 			{
-				mMatch->abilities().setAbilities(LEFT_PLAYER, {});
+				mMatch->abilities().setSideCooldownScale(LEFT_PLAYER, Story::INTERFERENCE_COOLDOWN_SCALE);   // (before: it scales them)
+				mMatch->abilities().setAbilities(LEFT_PLAYER, {(Ability)(std::rand() % Abilities::count())});
 				mPick[LEFT_PLAYER] = -1;
+				mInterference = true;
+				mInterferenceDrawn = false;
 			}
 		}
 		mPicking = (mHuman[LEFT_PLAYER] || mHuman[RIGHT_PLAYER]) && !mLastStand && !(mStory >= 0 && !Story::heroPowers());
@@ -2046,6 +2093,14 @@ void LocalGameState::drawAbilityHud()
 			imgui.doOverlay(GEN_ID, c - Vector2(half, half), c + Vector2(half, half), Color(60, 56, 80), 0.6f);
 			imgui.doText(GEN_ID, c - Vector2(0, 13), "?", TF_ALIGN_CENTER | TF_HIGHLIGHT);
 		}
+		else if (mInterference && side == LEFT_PLAYER && !mInterferenceDrawn)
+		{
+			// the dark interference while it recharges: a dark "?", flickering
+			const float flicker = 0.5f + 0.5f * std::sin(SDL_GetTicks() / 90.f) * std::sin(SDL_GetTicks() / 37.f);
+			getApp().getRenderManager().drawGlow(c, half * 1.6f, Color(70, 20, 110), 0.35f + 0.25f * flicker);
+			imgui.doOverlay(GEN_ID, c - Vector2(half, half), c + Vector2(half, half), Color(40, 12, 60), 0.6f + 0.2f * flicker);
+			imgui.doText(GEN_ID, c - Vector2(0, 13), "?", TF_ALIGN_CENTER | TF_HIGHLIGHT);
+		}
 		else if (mMystery && side == LEFT_PLAYER && !mMysteryRevealed)
 		{
 			// the mystery power while it recharges: a glowing rainbow "?". Keyed
@@ -2322,6 +2377,7 @@ void LocalGameState::step_impl()
 	else
 	{
 		updateMysteryPower();
+		updateInterference();
 		darkPowersStep();
 #ifdef BLOBBY_CHEATS
 		// test builds: BV_SUSPENDTEST suspends the match the first moment it may

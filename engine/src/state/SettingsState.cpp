@@ -137,6 +137,7 @@ void SettingsState::init()
 
 	// --- more
 	mAutoUpdate = mConfig.getBool(UpdateChecker::CONFIG_AUTO, true);
+	mBetaUpdates = mConfig.getBool(UpdateChecker::CONFIG_BETA, std::string(BLOBBY3_VERSION).find('-') != std::string::npos);
 }
 
 void SettingsState::save()
@@ -184,6 +185,8 @@ void SettingsState::save()
 	mConfig.setBool(QuickChat::CONFIG, mQuickChat);
 	mConfig.setBool(UpdateChecker::CONFIG_AUTO, mAutoUpdate);
 	UpdateChecker::setAutoCheck(mAutoUpdate);
+	mConfig.setBool(UpdateChecker::CONFIG_BETA, mBetaUpdates);
+	UpdateChecker::setBetaChannel(mBetaUpdates);
 
 	// the story progress is written by its reset row into mConfig;
 	// nothing to force here (a forced value would undo a reset)
@@ -557,6 +560,17 @@ void SettingsState::stepMore(float y)
 	y += ROW_STEP;
 	ui::toggle(g, y, g.textMgr().translate("auto update check"), mAutoUpdate);
 	y += ROW_STEP;
+	// the beta channel: switched on, a check at once
+	{
+		const bool was = mBetaUpdates;
+		ui::toggle(g, y, g.textMgr().translate("beta updates"), mBetaUpdates);
+		if (mBetaUpdates != was)
+		{
+			UpdateChecker::setBetaChannel(mBetaUpdates);
+			UpdateChecker::checkAsync(true);
+		}
+	}
+	y += ROW_STEP;
 	{
 		const UpdateStatus st = UpdateChecker::status();
 		std::string label;
@@ -589,14 +603,27 @@ void SettingsState::stepMore(float y)
 	}
 	y += ROW_STEP;
 #ifdef BLOBBY_CHEATS
-	// cheat: every story match open, up to the final (to test the emperor)
+	// cheat: every story match open, up to the final (to test the emperor);
+	// the ng+ and the ng++ started too, every match open up to their finals
+	// (the ng+ emperor, granny pina), the map can switch to them
 	{
-		const bool unlocked = Story::baseProgress() >= (int)Story::baseMatches().size();
-		if (ui::linkRow(g, y, std::string("unlock story (debug)") + (unlocked ? "  -  ok!" : "")) && !unlocked)
+		const int ngPlusLast = (int)Story::baseMatches().size() - 1;
+		const bool unlocked = Story::baseProgress() >= (int)Story::baseMatches().size()
+		                      && mConfig.getBool(Story::CONFIG_NGPP_STARTED, false)
+		                      && mConfig.getInteger(Story::CONFIG_NGPLUS_PROGRESS, 0) >= ngPlusLast
+		                      && mConfig.getInteger(Story::CONFIG_NGPP_PROGRESS, 0) >= Story::PP_PINA;
+		if (ui::linkRow(g, y, std::string("unlock story, ng+, ng++ (debug)") + (unlocked ? "  -  ok!" : "")) && !unlocked)
 		{
 			const int target = (int)Story::baseMatches().size();
 			Story::setBaseProgress(target);
 			mConfig.setInteger(Story::CONFIG_PROGRESS, target);   // save() writes mConfig back
+			mConfig.setBool("story_completed", true);
+			mConfig.setBool(Story::CONFIG_NGPLUS_STARTED, true);
+			mConfig.setBool(Story::CONFIG_NGPLUS_COMPLETED, true);   // (the dark self and the ng++ need it)
+			mConfig.setInteger(Story::CONFIG_NGPLUS_PROGRESS, std::max(ngPlusLast, mConfig.getInteger(Story::CONFIG_NGPLUS_PROGRESS, 0)));
+			mConfig.setBool(Story::CONFIG_DARKSELF_BEATEN, true);
+			mConfig.setBool(Story::CONFIG_NGPP_STARTED, true);
+			mConfig.setInteger(Story::CONFIG_NGPP_PROGRESS, std::max((int)Story::PP_PINA, mConfig.getInteger(Story::CONFIG_NGPP_PROGRESS, 0)));
 			mBackgrounds = FileSystem::getSingleton().enumerateFiles("backgrounds", ".bmp", true);
 			Story::filterBackgrounds(mBackgrounds);
 			std::sort(mBackgrounds.begin(), mBackgrounds.end());

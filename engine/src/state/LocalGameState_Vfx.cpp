@@ -1108,19 +1108,32 @@ void LocalGameState::skyFlightStep()
 		mSkyFlight = false;
 }
 
-/* The perfect float: a few pale copies of the ball where it was, and a pale
-   ball ahead where it seems to go (its plain line), wavering a little: the
-   ball the receiver reads, while the real one hangs and then drops dead.
-   At the break the copies get stronger, then they fade with the ball. */
+/* The perfect float (tuned in doc/dev/vfx/float_vfx.html: afterimages,
+   the classic ones, and the "finta"): three pale copies of the ball on its
+   path, far apart (one every FLOAT_GHOST_GAP steps), and a pale ball ahead
+   on the plain line the eye expects, swaying above and below it, a little
+   unsteady, and going on along that line after the break while the real one
+   drops dead. The effect grows towards the net, gets stronger at the break,
+   then fades. */
 namespace
 {
 	const int FLOAT_GHOSTS = 3;           // copies behind ...
-	const int FLOAT_GHOST_GAP = 5;        // ... one every this many steps
-	const float FLOAT_GHOST_ALPHA = 0.58f;
-	const float FLOAT_PALE = 0.55f;       // 0 = the ball's colours, 1 = all pale
-	const int FLOAT_LEAD_STEPS = 8;       // the ball ahead: where it would be in this many steps
-	const float FLOAT_LEAD_ALPHA = 0.3f;
-	const float FLOAT_LEAD_JITTER = 2.f;  // px
+	const int FLOAT_GHOST_GAP = 10;       // ... one every this many steps
+	const float FLOAT_GHOST_ALPHA = 0.9f;
+	const float FLOAT_PALE = 0.3f;        // 0 = the ball's colours, 1 = all pale
+	const int FLOAT_LEAD_STEPS = 7;       // the ball ahead: where the plain line is this many steps on
+	const float FLOAT_LEAD_ALPHA = 0.8f;
+	const float FLOAT_LEAD_SPREAD = 48.f; // px it sways above / below that line
+	const float FLOAT_LEAD_HALF = 30.f;   // steps from above to below
+	const float FLOAT_LEAD_BEND = 0.85f;  // a slower sine bends the sway (0 = regular)
+	const float FLOAT_LEAD_JITTER = 5.5f; // px
+	const float FLOAT_FADE_IN = 140.f;    // px after the touch to full strength
+
+	float smooth01(float x)
+	{
+		x = std::max(0.f, std::min(1.f, x));
+		return x * x * (3.f - 2.f * x);
+	}
 }
 
 void LocalGameState::floatFxStep()
@@ -1143,6 +1156,14 @@ void LocalGameState::floatFxStep()
 	if (f.brokeSince >= 0 || mMatch->floatBroken())
 		++f.brokeSince;
 	++f.steps;
+	if (f.steps == 1)
+	{
+		f.start = mMatch->getBallPosition();
+		f.startVel = mMatch->getBallVelocity();
+		const unsigned id = (unsigned)mMatch->serveId();
+		f.phase = 6.283f * hash01(id * 7919u + 13u);
+		f.phase2 = 6.283f * hash01(id * 104729u + 7u);
+	}
 	f.trail.push_back(mMatch->getBallPosition());
 	const std::size_t keep = FLOAT_GHOSTS * FLOAT_GHOST_GAP + 1;
 	if (f.trail.size() > keep)
@@ -1154,12 +1175,15 @@ void LocalGameState::queueFloatFx()
 	const FloatFx& f = mFloatFx;
 	if (!mImpactFx || !f.on || f.trail.empty())
 		return;
-	// the strength: 1, a little more just after the break, then fading
-	float k = 1.f;
+	// the strength: growing towards the net, a little more just after the
+	// break, then fading
+	const Vector2 ball = f.trail.back();
+	float k = std::max(0.f, std::min(1.f, std::fabs(ball.x - f.start.x) / FLOAT_FADE_IN + 0.15f));
 	if (f.brokeSince >= 0)
 		k = f.brokeSince < 8 ? 1.25f : std::max(0.f, 1.25f - (f.brokeSince - 8) / 22.f);
 	if (f.endSince >= 0)
 		k *= std::max(0.f, 1.f - f.endSince / 12.f);
+	k = std::min(1.25f, k);
 	if (k <= 0.f)
 		return;
 	RenderManager& rm = getApp().getRenderManager();
@@ -1170,6 +1194,8 @@ void LocalGameState::queueFloatFx()
 			rm.addBallGhost(at, pale, a * (1.f - 0.5f * FLOAT_PALE), a * FLOAT_PALE * 0.8f);
 	};
 	const float boost = f.brokeSince >= 0 ? 1.3f : 1.f;
+	const float st = (float)f.steps;
+	// the copies: on the path, the older the fainter
 	const int n = (int)f.trail.size() - 1;
 	for (int i = FLOAT_GHOSTS; i >= 1; --i)
 	{
@@ -1179,17 +1205,21 @@ void LocalGameState::queueFloatFx()
 		const float t = i / float(FLOAT_GHOSTS + 1);
 		ghost(f.trail[idx], FLOAT_GHOST_ALPHA * k * boost * (1.f - t));
 	}
-	// ahead: the plain flight from here (no hang, no dead), while it flies
+	// ahead: the plain line from the first step (no hang, no dead: after the
+	// break it goes on deep), swaying across it
 	if (f.endSince < 0)
 	{
-		const Vector2 b = mMatch->getBallPosition(), v = mMatch->getBallVelocity();
-		const float s = (float)FLOAT_LEAD_STEPS;
+		// (after the break it fades with the rest, k)
+		const float a = FLOAT_LEAD_ALPHA * std::min(1.f, k);
+		const float s = st - 1.f + FLOAT_LEAD_STEPS;   // steps since the first one
 		const float g = BALL_GRAVITATION * Serve::FLOAT_BASE_GRAVITY;
-		Vector2 at(b.x + v.x * s, std::min(GROUND_PLANE_HEIGHT_MAX - BALL_RADIUS, b.y + v.y * s + 0.5f * g * s * s));
-		const float now = SDL_GetTicks() / 1000.f, st = (float)f.steps;
-		at.x += FLOAT_LEAD_JITTER * (0.6f * std::sin(st * 0.53f + now * 2.1f) + 0.4f * std::sin(st * 1.31f + 2.f));
-		at.y += FLOAT_LEAD_JITTER * (0.6f * std::sin(st * 0.41f + 1.f + now * 1.7f) + 0.4f * std::sin(st * 1.17f + 4.f));
-		ghost(at, FLOAT_LEAD_ALPHA * std::min(1.f, k));
+		Vector2 at = f.start + f.startVel * s + Vector2(0.f, 0.5f * g * s * s);
+		const float w = 3.14159265f / FLOAT_LEAD_HALF;
+		const float sway = (1.f - FLOAT_LEAD_BEND) * std::sin(st * w + f.phase) + FLOAT_LEAD_BEND * std::sin(st * w * 0.47f + f.phase2);
+		at.y = std::min(GROUND_PLANE_HEIGHT_MAX - BALL_RADIUS, at.y + sway * FLOAT_LEAD_SPREAD * smooth01(st / 18.f));
+		at.x += FLOAT_LEAD_JITTER * (0.6f * std::sin(st * 0.21f + 0.7f) + 0.4f * std::sin(st * 0.37f + 2.f));
+		at.y += FLOAT_LEAD_JITTER * (0.6f * std::sin(st * 0.17f + 1.f) + 0.4f * std::sin(st * 0.31f + 4.f));
+		ghost(at, a);
 	}
 }
 

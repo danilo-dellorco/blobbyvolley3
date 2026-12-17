@@ -341,6 +341,7 @@ class LocalGameState : public GameState
 		void drawCineDialogue(int who, const std::string& english);
 		bool cineTalk(const std::vector<Story::Line>& lines);   ///< true when read
 		void updateMysteryPower();          ///< "?" while recharging, random when ready
+		void updateInterference();          ///< ng++: the same, dark, without the stack
 		bool mEmperorAwake = false;
 		bool mHeroTransformed = false;
 		bool mHeroRainbow = false;
@@ -357,6 +358,8 @@ class LocalGameState : public GameState
 		unsigned mCineLineStart = 0;
 		bool mCineLineDone = false;         ///< the typewriter finished the line
 		bool mCineFlag = false;             ///< one-shot event of a phase done
+		bool mInterference = false;         ///< ng++: the dark interference draws the hero's power
+		bool mInterferenceDrawn = false;    ///< its power is shown (ready), a dark "?" while it recharges
 		bool mMystery = false;              ///< the hero's power is the mystery "?"
 		bool mMysteryRevealed = false;
 		std::vector<Ability> mStack;        ///< mystery powers stacked, fired with the next
@@ -442,9 +445,9 @@ class LocalGameState : public GameState
 		int mSkyServeId = 0;
 		int mSkySteps = 0;
 		void drawServeFx(const Vector2& ball);   ///< game world: ring of the held ball, trail of the toss
-		/// the perfect float: its pale afterimages behind and the pale ball
-		/// ahead where it seems to go (floatFxStep after every step, queueFloatFx
-		/// before drawGame: they go behind the ball)
+		/// the perfect float: two pale decoys well above and below the ball and
+		/// a pale ball ahead swaying across the line it seems to go (floatFxStep
+		/// after every step, queueFloatFx before drawGame: they go behind the ball)
 		void floatFxStep();
 		void queueFloatFx();
 		struct FloatFx
@@ -454,6 +457,8 @@ class LocalGameState : public GameState
 			int brokeSince = -1;          ///< steps since the break (-1: not yet)
 			int endSince = -1;            ///< steps since it ended (-1: still in the air)
 			int steps = 0;
+			Vector2 start, startVel;      ///< the ball at its first step: the plain line from there
+			float phase = 0.f, phase2 = 0.f;   ///< the sway of the ball ahead (from the serve id)
 		};
 		FloatFx mFloatFx;
 		/// a smash is armed (power shot, the ninja's super smash, a perfect spike

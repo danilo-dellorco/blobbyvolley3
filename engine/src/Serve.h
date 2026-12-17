@@ -11,6 +11,8 @@ the Free Software Foundation; either version 2 of the License, or
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 
 /*! \brief Advanced serve (config "advanced_serve_beta", BATTUTA_SYSTEM_DESIGN.md).
 
@@ -301,6 +303,38 @@ namespace Serve
 			targetX += SPIKE_INPUT_BIAS; // pressing backward (away from net) -> deeper shot
 
 		return std::max(minX, std::min(maxX, targetX));
+	}
+	/// the landing of a spike (power shot, clone smash, jump serve) moves at
+	/// random up to SPIKE_LAND_SPREAD (about a blob and a half)
+	/// either way along the court: the defender reads the flight and moves
+	/// (no short lob under the net: unplayable)
+	constexpr float SPIKE_LAND_SPREAD = 100.0f;
+
+	/// where a spike lands, px past the net, from where its plain flight
+	/// lands (\p plainX). The "chance" is a hash of the touch (\p a..d: the
+	/// ball's position and speed at it), not a random generator: the same
+	/// touch lands in the same place, so every LAN peer, a replay and the
+	/// bots' predictions agree
+	inline float spikeVariedTarget(float plainX, bool isServe, float a, float b, float c, float d)
+	{
+		uint32_t h = 2166136261u;
+		for (float f : {a, b, c, d})
+		{
+			uint32_t bits;
+			std::memcpy(&bits, &f, sizeof bits);
+			h = (h ^ bits) * 16777619u;
+			h ^= h >> 15;
+		}
+		auto mix = [](uint32_t x) { x *= 0x2c1b3c6du; x ^= x >> 12; x *= 0x297a2d39u; x ^= x >> 15; return x; };
+		h = mix(h);
+		const float u = (h & 0xffffffu) / float(0xffffff);   // 0 .. 1
+		const float off = (2.f * u - 1.f) * SPIKE_LAND_SPREAD;
+		const float lo = isServe ? 80.f : 45.f;               // never right on the net
+		const float hi = isServe ? 400.f - 30.f : 400.f - 25.f;   // as spikeTargetX: short of the back wall
+		float t = plainX + off;
+		if (t < lo || t > hi)
+			t = plainX - off;   // against a limit: the other side, so the spread stays as wide
+		return std::max(lo, std::min(hi, t));
 	}
 	/// the gauge while jump is held (CHARGE), \p step steps after the press: it
 	/// starts in the middle, goes up to the spike, down to the float and back:

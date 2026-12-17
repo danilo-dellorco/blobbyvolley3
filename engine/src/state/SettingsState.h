@@ -98,4 +98,5 @@ private:
 
 	// more
 	bool mAutoUpdate = true;
+	bool mBetaUpdates = false;   ///< the beta channel (UpdateChecker::CONFIG_BETA)
 };

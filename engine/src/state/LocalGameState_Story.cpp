@@ -240,7 +240,8 @@ void LocalGameState::stepSetBreak()
 	const bool deciding = fixedOpponent() && opponent().decidingPoints > 0 && mSetsToWin > 0 &&
 	                      mSets[LEFT_PLAYER] == mSetsToWin - 1 && mSets[RIGHT_PLAYER] == mSetsToWin - 1;
 	const float h = 118.f + 30.f * sets + (deciding ? 30.f : 0.f);
-	const float y0 = 300.f - h / 2 - 30.f * (1.f - in);
+	// (with the three buttons under it the card goes up: they fit after the fourth set too)
+	const float y0 = 300.f - h / 2 - 30.f * (1.f - in) - (suspendable() ? 60.f : 0.f);
 	g.doOverlay(GEN_ID, Vector2(0, 0), Vector2(800, 600), Color(0, 0, 0), 0.35f * k);
 	g.doOverlay(GEN_ID, Vector2(220, y0), Vector2(580, y0 + h), Color(10, 10, 24), 0.9f * k);
 	g.doOverlay(GEN_ID, Vector2(220, y0), Vector2(580, y0 + 5), ui::ACCENT, k);
@@ -269,7 +270,8 @@ void LocalGameState::stepSetBreak()
 			         TF_ALIGN_CENTER | TF_SMALL_FONT);
 	}
 	// the long matches: put it aside here, between the sets
-	// the next set first (the main way on), the suspend under it
+	// the next set first (the main way on), under it the suspend, then the
+	// quit (it leaves as the pause menu's does)
 	const bool canSuspend = suspendable();
 	bool next = false;
 	if (canSuspend && k > 0.5f)
@@ -279,6 +281,13 @@ void LocalGameState::stepSetBreak()
 		{
 			mSetBreak = SET_BREAK_NONE;
 			suspendMatch();
+			return;
+		}
+		if (!next && ui::button(g, Vector2(400, y0 + h + 150.f), g.getText(TextManager::PAUSE_QUIT), false, 240))
+		{
+			mSetBreak = SET_BREAK_NONE;
+			mSetReplay.clear();
+			switchState(exitState());
 			return;
 		}
 	}
@@ -490,6 +499,29 @@ void LocalGameState::updateMysteryPower()
 		if (!running)
 			ab.truncateSlots(LEFT_PLAYER, 1);
 	}
+}
+
+void LocalGameState::updateInterference()
+{
+	if (!mInterference)
+		return;
+	AbilityState& ab = mMatch->abilities();
+	if (ab.slots(LEFT_PLAYER) < 1)
+		return;
+	const bool ready = ab.ready(LEFT_PLAYER, 0);
+	if (ready && !mInterferenceDrawn)
+	{
+		// recharged: the dark draws the power, never the one just used
+		const Ability last = ab.ability(LEFT_PLAYER, 0);
+		Ability next = last;
+		for (int tries = 0; tries < 8 && next == last; ++tries)
+			next = (Ability)(std::rand() % Abilities::count());
+		ab.replaceAbility(LEFT_PLAYER, 0, next);
+		mInterferenceDrawn = true;
+		playSound(SND_ABILITY, 0.35f);
+	}
+	else if (!ready && !ab.slotActive(LEFT_PLAYER, 0))
+		mInterferenceDrawn = false;   // used and spent: a dark "?" again while it recharges
 }
 
 bool LocalGameState::canStack() const

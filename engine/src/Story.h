@@ -214,8 +214,11 @@ namespace Story
 	bool classicMatch(int match);
 	/// the ng++ dark self (a pure mirror, a story match with no powers at all)
 	inline bool isMirror(int match) { return ngPlusPlus() && match == PP_DARK_SELF; }
-	/// the player may choose a power (never in the ng++)
+	/// the player may choose a power (never in the ng++: the dark interference)
 	inline bool heroPowers() { return !ngPlusPlus(); }
+	/// the ng++ dark interference: the player's one power is a random one,
+	/// another after every recharge, and it recharges this much slower
+	constexpr float INTERFERENCE_COOLDOWN_SCALE = 2.f;
 	/// the emperor and pina offer the ng++ (then the player chooses to start it)
 	const std::vector<Line>& ngPlusPlusIntro();
 	const std::vector<Line>& ngPlusPlusEpilogue();

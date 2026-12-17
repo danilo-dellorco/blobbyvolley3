@@ -407,6 +407,10 @@ namespace
 				Match& x = v[i];
 				x.skill = std::min(100, x.skill + 30);
 				x.script = strongerScript(strongerScript(x.script));
+				// stamp opens the peaks: one step more, else he was the toll
+				// collector again (the same script, two skill points apart)
+				if (std::string(x.name) == "stamp")
+					x.script = strongerScript(x.script);
 				x.points = std::max(5, (x.points * 2 + 1) / 3);
 				x.sets = 3;
 				x.decidingPoints = std::max(4, (x.points + 1) / 2);

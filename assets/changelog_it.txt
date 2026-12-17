@@ -1,3 +1,16 @@
+v3.9.1-beta
+beta: provala prima di tutti. impostazioni -> "aggiornamenti beta" attivo: il gioco propone anche le beta, con lo stesso download automatico.
+gioco:
+- le schiacciate (power shot, la schiacciata del ninja, la battuta in salto) non cadono più sempre nello stesso punto: fino a un blob e mezzo più lunghe o più corte, quindi stare fermi dove cadono sempre non basta. leggi il volo e muoviti.
+- l'ombra del ninja alza la palla dove sei quando stai fermo o vai indietro (schiacci anche da fondo campo); avanti a rete solo se ci corri.
+- una schiacciata murata a rete torna subito giocabile per chi attacca (un muro rapido era un punto sicuro).
+- la float perfetta: copie pallide della palla sulla sua traiettoria e una palla pallida davanti che ondeggia attorno alla linea che l'occhio si aspetta, e la segue anche quando la palla vera cade morta.
+storia:
+- ng++: l'interferenza oscura. hai un potere casuale, diverso dopo ogni ricarica, che si ricarica il doppio più lentamente; un "?" scuro mentre ricarica.
+- ng++: stamp non è più una copia del toll collector: un bot più forte.
+- il toll collector, stamp e tutti i rivali con il bot union non corrono più a rete su una battuta da sotto verso il fondo: prendono la palla.
+- tra un set e l'altro: anche esci dalla partita, sotto sospendi.
+
 v3.9.0
 storia:
 - ng++ "fiducia": dopo il finale buono il bottone delle run sulla mappa ha una terza run. i 16 rivali tengono i poteri, giocano più forte e meglio, al meglio dei 5 set (con un set decisivo corto); tu giochi senza poteri. la finale ha tre atti: l'imperatore, il tuo dark self come specchio puro (nessun potere per nessuno) e nonna pina.

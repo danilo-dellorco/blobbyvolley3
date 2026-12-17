@@ -32,6 +32,12 @@ namespace
 	/// limit (60 an hour per address on api.github.com)
 	constexpr const char* MANIFEST_URL =
 		"https://raw.githubusercontent.com/danilo-dellorco/blobbyvolley3/main/update/latest.json";
+	/// the beta channel (Settings -> "beta updates"): update/beta.json, the last
+	/// pre-release (publish_release.ps1 -Beta); the newer of the two is offered
+	constexpr const char* BETA_MANIFEST_URL =
+		"https://raw.githubusercontent.com/danilo-dellorco/blobbyvolley3/main/update/beta.json";
+	bool gBeta = false;
+	std::string gReleaseUrl;   ///< the page of the version offered (under gMutex)
 
 	std::mutex gMutex;
 	UpdateStatus gStatus = UpdateStatus::Idle;
@@ -157,11 +163,13 @@ namespace
 		}
 	}
 
-	std::string fetchLatestJson()
+	std::wstring widen(const std::string& utf8);
+
+	std::string fetchJson(const char* url)
 	{
 		std::string body;
 		const bool ok = winHttpGet(
-			L"https://raw.githubusercontent.com/danilo-dellorco/blobbyvolley3/main/update/latest.json",
+			widen(url),
 			nullptr, 5000,
 			[&body](const char* data, DWORD n, unsigned long long) {
 				body.append(data, n);
@@ -266,7 +274,7 @@ Start-Process -FilePath (Join-Path $Dest 'blobby.exe') -WorkingDirectory $Dest
 		setInstall(UpdateChecker::Install::Restart);
 	}
 #elif defined(__ANDROID__)
-	std::string fetchLatestJson()
+	std::string fetchJson(const char* url)
 	{
 		JNIEnv* env = static_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
 		jobject activity = static_cast<jobject>(SDL_AndroidGetActivity());
@@ -280,7 +288,7 @@ Start-Process -FilePath (Join-Path $Dest 'blobby.exe') -WorkingDirectory $Dest
 			jmethodID mid = env->GetMethodID(cls, "fetchHttps", "(Ljava/lang/String;)Ljava/lang/String;");
 			if (mid)
 			{
-				jstring jUrl = env->NewStringUTF(MANIFEST_URL);
+				jstring jUrl = env->NewStringUTF(url);
 				auto jResp = static_cast<jstring>(env->CallObjectMethod(activity, mid, jUrl));
 				if (env->ExceptionCheck())
 				{
@@ -304,10 +312,10 @@ Start-Process -FilePath (Join-Path $Dest 'blobby.exe') -WorkingDirectory $Dest
 		return result;
 	}
 #else
-	std::string fetchLatestJson()
+	std::string fetchJson(const char* url)
 	{
 		std::string cmd =
-			std::string("curl -fsSL -m 5 -H 'User-Agent: BlobbyVolley3' '") + MANIFEST_URL + "'";
+			std::string("curl -fsSL -m 5 -H 'User-Agent: BlobbyVolley3' '") + url + "'";
 		FILE* pipe = popen(cmd.c_str(), "r");
 		if (!pipe)
 			return {};
@@ -374,9 +382,11 @@ Start-Process -FilePath (Join-Path $Dest 'blobby.exe') -WorkingDirectory $Dest
 		return tag;
 	}
 
-	std::array<int, 3> parseSemver(const std::string& ver)
+	/// major, minor, patch, and 1 for a release / 0 for a pre-release
+	/// ("3.9.1-beta" comes before "3.9.1", after "3.9.0")
+	std::array<int, 4> parseSemver(const std::string& ver)
 	{
-		std::array<int, 3> parts{0, 0, 0};
+		std::array<int, 4> parts{0, 0, 0, ver.find('-') == std::string::npos ? 1 : 0};
 		std::istringstream iss(ver);
 		std::string token;
 		for (int i = 0; i < 3 && std::getline(iss, token, '.'); ++i)
@@ -413,8 +423,26 @@ namespace UpdateChecker
 		}
 
 		std::thread([]() {
-			const std::string json = fetchLatestJson();
-			const std::string tag = extractTagName(json);
+			bool beta;
+			{
+				std::lock_guard<std::mutex> lock(gMutex);
+				beta = gBeta;
+			}
+			std::string json = fetchJson(MANIFEST_URL);
+			std::string tag = extractTagName(json);
+			bool isBeta = false;
+			// the beta channel: the pre-release when it is newer than the release
+			if (beta)
+			{
+				const std::string betaJson = fetchJson(BETA_MANIFEST_URL);
+				const std::string betaTag = extractTagName(betaJson);
+				if (!betaTag.empty() && (tag.empty() || isNewerVersion(betaTag, tag)))
+				{
+					json = betaJson;
+					tag = betaTag;
+					isBeta = true;
+				}
+			}
 			const std::string body = extractJsonString(json, "notes");
 
 			std::lock_guard<std::mutex> lock(gMutex);
@@ -428,10 +456,17 @@ namespace UpdateChecker
 			gLatestVersion = tag;
 			gLatestNotes = body;
 			gAssetUrl = findAsset(json);
+			gReleaseUrl = isBeta ? std::string("https://github.com/danilo-dellorco/blobbyvolley3/releases/tag/v") + tag : std::string();
 			gStatus = isNewerVersion(tag, BLOBBY3_VERSION)
 				? UpdateStatus::UpdateAvailable
 				: UpdateStatus::UpToDate;
 		}).detach();
+	}
+
+	void setBetaChannel(bool enabled)
+	{
+		std::lock_guard<std::mutex> lock(gMutex);
+		gBeta = enabled;
 	}
 
 	void setAutoCheck(bool enabled)
@@ -497,7 +532,12 @@ namespace UpdateChecker
 
 	void openReleasePage()
 	{
-		SDL_OpenURL(RELEASE_URL);
+		std::string url;
+		{
+			std::lock_guard<std::mutex> lock(gMutex);
+			url = gReleaseUrl;
+		}
+		SDL_OpenURL(url.empty() ? RELEASE_URL : url.c_str());
 	}
 
 	void reopenPrompt()

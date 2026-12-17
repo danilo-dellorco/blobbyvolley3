@@ -332,7 +332,13 @@ void PhysicWorld::step(const PlayerInput& leftInput, const PlayerInput& rightInp
 	}
 	for (int p = 0; p < MAX_PLAYERS; ++p)
 		if (mIgnoreBlob[p] > 0)
+		{
 			--mIgnoreBlob[p];
+			// sent back (a block at the net): the attacker can play it again
+			// at once, else a quick block went through it, a sure point
+			if (mBallVelocity.x * (p == LEFT_PLAYER ? 1.f : -1.f) < 0.f)
+				mIgnoreBlob[p] = 0;
+		}
 
 	handleBallWorldCollisions();
 	handleAbilityWalls();

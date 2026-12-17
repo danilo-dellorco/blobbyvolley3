@@ -13,6 +13,7 @@ decision=0
 funcs=4
 oldtouches=0
 oldbspeedx=0
+oldfar=false
 serve=false
 
 --Weltkonstanten definieren
@@ -81,12 +82,19 @@ function OnGame()
         serve=false --Aufschlagende erzwingen
         --Make an end to the serve
     end
-    if (touches()~=oldtouches) or (math.abs(oldbspeedx)~=math.abs(bspeedx())) then --Hat sich die Situation geändert
+    -- Blobby Volley 3: also when the ball now comes down on the other side of
+    -- the net than it seemed. A serve from below starts low: at the serve the
+    -- first crossing of head height is still the far half, the bot chose to
+    -- wait and kept running back to it (off the back wall |bspeedx| stays the same)
+    local est = estimatex(CONST_BALL_BLOBBY_HEAD)
+    local far = est ~= math.huge and est > 424.5
+    if (touches()~=oldtouches) or (math.abs(oldbspeedx)~=math.abs(bspeedx())) or (far~=oldfar) then --Hat sich die Situation geändert
         --If the situation has changed
         OGinit=false --gleich Entscheidung neu fällen
         --redo decision
         oldtouches=touches()
         oldbspeedx=bspeedx()
+        oldfar=far
     end
 end
 
